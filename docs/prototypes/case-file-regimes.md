@@ -126,12 +126,14 @@ The rows are distinct patients. The file only has district, onset week, age in y
 5. Ship the regime calendar as a small static table next to the panel: one row per regime with start and end epi-week and a code. The modeler decides whether to use it as a feature, a break or a weight.
 6. Treat A97.1 and A97.2 shares as meaningful only from 2011.
 
-## Decisions needed
+## Decisions (2026-11-29)
 
-1. Duplicates: count every row (recommended), or something else?
-2. 2009 SE 53: re-key to 2010 SE 1 with a flag (recommended), fold into 2009 SE 52, or drop?
-3. Case columns: separate confirmed and probable counts (recommended), or a single total?
-4. Regime calendar: ship it as a static table next to the panel (recommended), or keep it in docs only?
+All four recommendations were accepted on [#9](https://github.com/Goberlab/dengue-data-pipeline/issues/9):
+
+1. Count every row as one case, the way the Observatorio and CDC's bulletins do. No deduplication; monitor each release instead.
+2. Re-key the 81 rows of 2009 SE 53 to 2010 SE 1, with a flag.
+3. Carry `cases_confirmed` and `cases_probable` as separate panel values.
+4. Ship the regime calendar as a static table next to the panel.
 
 ## Reproduce
 
