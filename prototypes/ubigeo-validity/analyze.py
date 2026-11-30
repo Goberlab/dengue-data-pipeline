@@ -300,6 +300,11 @@ h("8. diresa: notifier or jurisdiction of the ubigeo?")
 dy = c.groupby(["ubigeo", "ano"]).diresa.agg(["nunique", lambda x: x.value_counts().iloc[0], "size"])
 dy.columns = ["n_diresa", "modal_rows", "rows"]
 print("district-years with more than one diresa, by year:", dy[dy.n_diresa > 1].reset_index().ano.value_counts().sort_index().to_dict())
+multi = dy[dy.n_diresa > 1].reset_index()[["ubigeo", "ano"]]
+mm = c.merge(multi, on=["ubigeo", "ano"])
+print("those district-years by year, province and the codes they carry:")
+for (y, d, pv, ds), g in mm.groupby(["ano", "departamento", "provincia", "distrito"]):
+    print(y, d, pv, ds, {k or "blank": int(v) for k, v in g.diresa.value_counts().items()})
 print(f"district-years with more than one diresa: {int((dy.n_diresa > 1).sum())} of {len(dy)}; "
       f"rows outside the modal diresa of their district-year: {int((dy.rows - dy.modal_rows).sum())}")
 for u, n in [("200114", "Tambogrande"), ("200111", "Las Lomas"), ("200101", "Piura"), ("200601", "Sullana")]:
