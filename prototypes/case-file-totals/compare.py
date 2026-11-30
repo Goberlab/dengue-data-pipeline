@@ -17,8 +17,8 @@ Prints:
   1. every official figure against the latest release, with the gap;
   2. live year-end vs closed, with net confirmed/probable movement;
   3. CDC's latest closed figure per year and geography against the file;
-  4. release-check replay: each release against the CDC closed figures that
-     were already published on its release date;
+  4. release-check replay: each release against the CDC closed figures (from
+     tables) already published on its release date, with the proposed statuses;
   5. each year's row count in every release, and the 999999 rows;
   6. 2025 rows by onset week (is the last year truncated?).
 """
@@ -62,30 +62,35 @@ def counts(view: str) -> str:
 con.sql(f"create table filecounts as {counts('r20261022')}")
 con.sql("create table relcounts as " + " union all ".join(
     f"select '{r}' as release, * from ({counts('r' + r.replace('-', ''))})" for r in RELEASES))
-# `published` is a day where the PDF metadata gives one, a month otherwise; month-only
-# dates are taken as the 1st, which only matters for the replay in section 4.
+# `published` is the PDF's creation date, or its modification date where it has no
+# creation date (`date_basis` says which). Both are lower bounds on when the public
+# could see the figure.
 con.sql(f"""
 create table official as
-select *, cast(case when length(published) = 7 then published || '-01' else published end as date) as pub_date
+select *, cast(published as date) as pub_date
 from read_csv('{HERE / 'official_totals.csv'}', header=true, all_varchar=true,
-              columns={{'year':'INT','geo':'VARCHAR','vintage':'VARCHAR','source':'VARCHAR',
-                        'published':'VARCHAR','geo_basis':'VARCHAR','total':'INT',
-                        'confirmed':'INT','probable':'INT','ref':'VARCHAR'}})
+              columns={{'year':'INT','geo':'VARCHAR','stage':'VARCHAR','source':'VARCHAR',
+                        'published':'VARCHAR','date_basis':'VARCHAR','geo_basis':'VARCHAR',
+                        'table_type':'VARCHAR','total':'INT','confirmed':'INT','probable':'INT',
+                        'ref':'VARCHAR'}})
 """)
+# Reference figures for the release check: closed figures from CDC tables only. Summary
+# charts and figure labels disagree with CDC's own department tables (2016: 25,187 vs 25,160).
+con.sql("create view closed_tables as select * from official where stage = 'closed' and table_type = 'table'")
 
 
 def show(rel):
-    rel.show(max_rows=200, max_width=250)
+    rel.show(max_rows=250, max_width=250)
 
 
 print("\n== 1. Every official figure against the file (release 2026-10-22) ==")
 show(con.sql("""
-select o.year, o.geo, o.vintage, o.source, o.published, o.geo_basis,
+select o.year, o.geo, o.stage, o.source, o.published, o.geo_basis, o.table_type,
        o.total as official, f.total as file, f.total - o.total as diff,
        round(100.0 * (f.total - o.total) / o.total, 1) as pct_of_official
 from official o join filecounts f using (year, geo)
 order by o.year, o.geo <> 'PERU', o.geo,
-         case o.vintage when 'live' then 0 when 'closed' then 1 else 2 end, o.pub_date
+         case o.stage when 'live' then 0 when 'closed' then 1 else 2 end, o.pub_date, o.source
 """))
 
 print("\n== 2. Live year-end vs file: net confirmed and probable movement ==")
@@ -102,53 +107,78 @@ select o.year, o.geo, o.geo_basis, o.total as live, f.total as file,
        case when f.confirmed >= o.confirmed
             then round(100.0 * (f.total - o.confirmed) / o.probable, 1) end as p_kept_est
 from official o join filecounts f using (year, geo)
-where o.vintage = 'live'
+where o.stage = 'live'
 order by o.geo <> 'PERU', o.geo, o.year
 """))
 
-print("\n== 3. CDC's latest published closed figure per year and geography vs the file ==")
+print("\n== 3. CDC's latest closed figure from a table, per year and geography, vs the file ==")
 show(con.sql("""
 with latest as (
-  select * from official where vintage = 'closed'
+  select * from closed_tables
   qualify row_number() over (partition by year, geo order by pub_date desc, source) = 1
 )
 select l.year, l.geo, l.source, l.published, l.total as cdc_latest, f.total as file,
        f.total - l.total as diff,
-       (select string_agg(distinct o.total::varchar || ' (' || o.source || ')', ', ')
-        from official o where o.vintage = 'closed' and o.year = l.year and o.geo = l.geo
-          and o.total <> l.total) as earlier_different
+       (select string_agg(distinct o.total::varchar || ' (' || o.source || ')', ', '
+                          order by o.total::varchar || ' (' || o.source || ')')
+        from official o where o.stage = 'closed' and o.year = l.year and o.geo = l.geo
+          and o.total <> l.total) as other_closed_figures
 from latest l join filecounts f using (year, geo)
 order by l.geo <> 'PERU', l.geo, l.year
 """))
 
-print("\n== 4. Release-check replay: CDC closed figures already published on each release date ==")
-print("Each (year, geo) uses the latest closed figure with pub_date <= release date;")
-print("same-day ties go to the alphabetically first source (department table before p.1 summary).")
-show(con.sql("""
-with known as (
-  select r.release, o.year, o.geo, o.total, o.source,
+# The proposed release check, replayed. Raw `ano`, before #9's 2009 SE 53 re-keying.
+#   pending: CDC has closed the year but the release doesn't cover it yet (year absent
+#            from both this release and the previous one)
+#   hold:    year present in the previous release but absent now; pilot department with
+#            0 rows where CDC's figure is above 25; or |diff| > 25 rows AND > 1%
+#   warn:    any other nonzero difference
+#   ok:      exact
+FLOOR, PCT = 25, 1.0
+con.sql(f"""
+create table replay as
+with rel as (
+  select release, lag(release) over (order by release) as prev
+  from (select distinct release from relcounts)
+),
+known as (
+  select r.release, r.prev, o.year, o.geo, o.total, o.source,
          row_number() over (partition by r.release, o.year, o.geo order by o.pub_date desc, o.source) as rn
-  from (select distinct release from relcounts) r
-  join official o on o.vintage = 'closed' and o.pub_date <= cast(r.release as date)
+  from rel r join closed_tables o on o.pub_date <= cast(r.release as date)
+),
+flags as (
+  select k.release, k.year, k.geo, k.source, k.total as cdc_known, c.total as release_rows,
+         c.total - k.total as diff, round(100.0 * (c.total - k.total) / k.total, 2) as pct,
+         exists (select 1 from relcounts x where x.release = k.release and x.year = k.year and x.geo = 'PERU') as year_in_release,
+         exists (select 1 from relcounts x where x.release = k.prev and x.year = k.year and x.geo = 'PERU') as year_in_prev
+  from known k left join relcounts c using (release, year, geo)
+  where k.rn = 1
 )
-select k.release, k.year, k.geo, k.source, k.total as cdc_known, c.total as release_rows,
-       c.total - k.total as diff, round(100.0 * (c.total - k.total) / k.total, 2) as pct
-from known k left join relcounts c using (release, year, geo)
-where k.rn = 1
-order by k.release, k.geo <> 'PERU', k.geo, k.year
+select *,
+       case
+         when release_rows is null and not year_in_release and year_in_prev then 'hold: year dropped'
+         when release_rows is null and not year_in_release then 'pending'
+         when release_rows is null and cdc_known > {FLOOR} then 'hold: department missing'
+         when release_rows is null then 'warn'
+         when abs(diff) > {FLOOR} and abs(pct) > {PCT} then 'hold: difference'
+         when diff <> 0 then 'warn'
+         else 'ok'
+       end as status
+from flags
+""")
+print("\n== 4. Release-check replay: CDC closed figures (tables) already published on each release date ==")
+print(f"hold = year dropped since the previous release, pilot department missing, or |diff| > {FLOOR} rows and > {PCT}%;")
+print("pending = closed by CDC but not yet in datosabiertos; warn = any other difference. Raw ano, before #9's re-keying.")
+show(con.sql("""
+select release, year, geo, source, cdc_known, release_rows, diff, pct, status
+from replay order by release, geo <> 'PERU', geo, year
 """))
 show(con.sql("""
-with known as (
-  select r.release, o.year, o.geo, o.total,
-         row_number() over (partition by r.release, o.year, o.geo order by o.pub_date desc, o.source) as rn
-  from (select distinct release from relcounts) r
-  join official o on o.vintage = 'closed' and o.pub_date <= cast(r.release as date)
-)
-select k.release, count(c.total) as checked, sum((c.total = k.total)::int) as exact,
-       max(abs(c.total - k.total)) as max_abs_diff,
-       round(max(abs(100.0 * (c.total - k.total) / k.total)), 2) as max_abs_pct
-from known k left join relcounts c using (release, year, geo)
-where k.rn = 1 group by 1 order by 1
+select release, count(*) as reference_figures,
+       sum((status = 'ok')::int) as ok, sum((status = 'warn')::int) as warn,
+       sum((status = 'pending')::int) as pending, sum((status like 'hold%')::int) as hold,
+       max(abs(diff)) as max_abs_diff, max(abs(pct)) as max_abs_pct
+from replay group by 1 order by 1
 """))
 
 print("\n== 5. Rows per year in each release (national), and ubigeo 999999 rows ==")

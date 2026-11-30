@@ -1,13 +1,13 @@
 # The case file's annual totals against CDC Perú's published figures
 
-Prototype for ticket [#10](https://github.com/Goberlab/dengue-data-pipeline/issues/10). Scripts and the hand-copied official figures are in [`prototypes/case-file-totals/`](../../prototypes/case-file-totals/). Every number below comes from `compare.py`, run on 2026-11-29 against the live file `datos_abiertos_vigilancia_dengue_2000_2025_0.csv` (Last-Modified 2026-10-22) and its four earlier releases. Reviewed by a three-model council (Opus 5.5, GPT-6.1 Sol, Gemini 4 Neon); their corrections are folded in.
+Prototype for ticket [#10](https://github.com/Goberlab/dengue-data-pipeline/issues/10). Scripts and the hand-copied official figures are in [`prototypes/case-file-totals/`](../../prototypes/case-file-totals/). Every number below comes from `compare.py`, run on 2026-11-29 against the live file `datos_abiertos_vigilancia_dengue_2000_2025_0.csv` (Last-Modified 2026-10-22) and its four earlier releases. Reviewed over two rounds by a three-model council (Opus 5.5, GPT-6.1 Sol, Gemini 4 Neon); their corrections are folded in.
 
 ## Short answer
 
 Yes, once you compare like with like. CDC publishes two different numbers for each year, and the file matches one of them.
 
-- **The file equals CDC's latest closed figure.** A CDC report published after a year's closure gives that year's closed count in its prior-year columns. Taking the latest such figure for each year and geography, 22 of 25 equal the file's row count exactly, nationally and for Piura, Tumbes and Lambayeque. The other three are off by 1 to 3 rows (2015, 2019 and 2025 national).
-- **CDC's closed figures still move a little.** Earlier closed figures for the same year can differ from the latest one by up to 76 rows. 2022 national was 63,168 in CDC's 2024 reports and 63,217 in the November 2026 sala. One PDF even disagrees with itself: the 2020 SE 53 sala prints 25,187 for 2016 on its first page and 25,160 in its department table.
+- **The file equals CDC's latest closed figure.** A CDC report published after a year's closure gives that year's closed count in its prior-year columns. Taking the latest such figure from a CDC table for each year and geography, 37 of 39 equal the file's row count exactly, nationally and for Piura, Tumbes and Lambayeque. The other two are 1 row off (2015 and 2025 national).
+- **CDC's closed figures still move a little, and its summary charts disagree with its tables.** Earlier closed figures for the same year differ from the latest by up to 76 rows. 2022 national was 63,168 in CDC's 2024 reports and 63,217 in the November 2026 sala. CDC's summary charts carry 25,187 for 2016 (2020 SE 53 sala, page 1; 2024 SE 19 report, page 17) against 25,160 in the department tables of the same PDFs.
 - **Live year-end figures are always higher.** The current-year column of a year's last bulletin is what surveillance held before closure. The file is below it in all 30 comparisons. Nationally the closed count is 3.3 to 21% below live (live is 3.4 to 26.7% above closed). For one pilot department in one year, closed runs 0.2 to 65% below live (live up to 188% above, Tumbes 2022).
 - **Most of the gap is probables leaving at closure.** Probable counts collapse between the two, and confirmed counts usually rise as some probables get confirmed. Not always: Lambayeque had 2,400 confirmed at the 2022 year end and 2,385 in the file. Totals can't follow individual cases, so they can't separate discarded probables from late additions or cases moved between departments.
 
@@ -16,11 +16,11 @@ Yes, once you compare like with like. CDC publishes two different numbers for ea
 For the ticket's two side questions:
 
 - **Duplicates.** CDC's closed totals equal the file's row count, exact copies included. CDC counts every row as a case. Totals alone can't prove the copies are distinct patients, since a double entry in CDC's database would sit in CDC's totals too. That part rests on #9's case-ID test (99.2% of copies matched by distinct GERESA Loreto IDs). What the totals do rule out is any deduplication between CDC's figures and the published file.
-- **No sign that a recent year is cut short.** 2023 and 2024 equal CDC's closed figure; 2025 agrees within one row. 2025 has rows in all 53 onset weeks with a normal end-of-year tail (200 to 380 a week from SE 37 on). CDC's own live count at 2025 SE 53 was 39,211, so 2025 is a small season after the 2024 record, not a partial year. This says the file holds all of what CDC counted, not that CDC caught every case.
+- **No sign that a recent year is cut short.** 2023 and 2024 equal CDC's closed figure; 2025 agrees within one row. 2025 has rows in all 53 onset weeks with a normal end-of-year tail (200 to 380 a week from SE 37 on). CDC's own live count at 2025 SE 53 was 39,211, so 2025 is a small season after the 2024 record, not a partial year. This says the file holds what CDC counted, not that CDC caught every case.
 
 ## The two numbers CDC publishes
 
-| Vintage | Where it comes from | What it is |
+| Stage | Where it comes from | What it is |
 |---|---|---|
 | Live year-end | Current-year column of the year's SE 52 or 53 bulletin, sala or dengue report | Surveillance before closure: confirmed plus probables still pending |
 | Closed | Prior-year columns of a report published after the closure deadline (SE 9 of the next year, DS 046) | The closed database, the same one datosabiertos publishes, give or take later CDC revisions |
@@ -60,50 +60,66 @@ How hard closure cuts depends on the department and the year, not on a national 
 
 ## Smaller findings
 
-**The December 2024 release removed 444 rows with an unknown place of infection.** The July 2024 release had 444 rows with `ubigeo` 999999 (`diresa` 99, no department) across 2009 to 2022, 193 of them in 2015 and 76 in 2016. The December 2024 release dropped exactly those, and no later release has any. CDC's own closed figures already excluded them: the 2020 SE 53 sala gives 25,160 for 2016, the count without them. The 2017 bulletin's 25,236 for 2016 matches the count with them, which the July 2024 release still carried.
+**The December 2024 release removed 444 rows with an unknown place of infection.** The July 2024 release had 444 rows with `ubigeo` 999999 (`diresa` 99, no department) across 2009 to 2022, 193 of them in 2015 and 76 in 2016. The December 2024 release dropped all of them (and added one row in 2022), and no later release has any. CDC's department tables already excluded them: the 2020 SE 53 sala's table gives 25,160 for 2016, the count without them. The 2017 bulletin's 25,236 for 2016 matches the count with them, which the July 2024 release still carried.
 
 **After that cleanup, a closed year barely moves.** From the 2024-12-11 release on, no closed year's national count changed by more than 1 row between releases (table 5 in `compare.py`).
 
-**A year enters the file about 10 to 11.5 months after it ends.** CDC's figures were closed by May 2024 for 2023, but 2023 first appears in the 2024-12-11 release, 2024 in 2025-12-16 and 2025 in 2026-10-21.
+**A year enters the file within about 10 to 11.5 months of its end.** CDC's figures were closed by May 2024 for 2023, but 2023 first appears in the captured 2024-12-11 release, 2024 in 2025-12-16 and 2025 in 2026-10-21. Releases nobody captured could have added a year sooner, so these are upper bounds.
 
-**A release check replayed on the five releases.** Table 4 compares each release with the CDC closed figures already published on its release date, using the latest one for each year and geography. The July 2024 release is off by up to 192 rows (0.54%, the 999999 rows). Every later release is off by at most 49 rows nationally (2022) and 8 in the pilot, never more than 0.17%. A check that blocked at more than 2 rows would have stopped every release.
+**The proposed release check, replayed on the five releases.** Table 4 applies recommendation 1's rule to each release, against the CDC closed figures from tables already published on its release date. No release would have been held. The July 2024 release gets 11 warnings (up to 192 rows, 0.54%, mostly the 999999 rows) and 4 "pending" for 2023, which CDC had closed but datosabiertos hadn't loaded yet. Every later release gets 4 warnings: 2015 at 1 row, and 2022 at 4 to 49 rows (up to 0.17%) against the 2024 figures CDC later revised. A check that blocked at more than 2 rows would have stopped every release.
 
-**Secondary sources mix vintages.** WHO's global dengue file (downloaded 2026-09-18) holds the live count for 2017 (76,093) and 2025 (39,211) but the closed count for 2023 and 2024. OpenDengue's national series comes from PAHO and tracks the live count (76,223 vs 76,093 for 2017, 275,881 vs 274,246 for 2023, 280,726 exactly for 2024); its Admin2 rows for the pilot match the closed file within 12 cases. Its 2011 national figure (31,439, MOH) matches neither CDC number. Any validation against these has to pick the matching vintage first.
+**Secondary sources mix the two numbers.** WHO's global dengue file (downloaded 2026-09-18) holds the live count for 2017 (76,093) and 2025 (39,211) but the closed count for 2023 and 2024. OpenDengue's national series comes from PAHO and tracks the live count (76,223 vs 76,093 for 2017, 275,881 vs 274,246 for 2023, 280,726 exactly for 2024); its Admin2 rows for the pilot match the closed file within 12 cases. Its 2011 national figure (31,439, MOH) matches neither CDC number. Any validation against these has to pick the matching stage first.
 
-**Bulletins and salas cut departments differently, and imported cases barely show in either.** The weekly bulletin's Tabla 2-A counts by notifying directorate and splits Piura into three (Piura, Luciano Castillo, Morropón-Huancabamba). The salas use departments, and their closed columns match the file's `ubigeo` prefix exactly. #11 asked whether bulletins counting imported cases where they were notified run above the file in non-endemic regions. They barely do: the live 2024 bulletin has Tacna 0, Moquegua 0 and Arequipa 50 (file 21), and Lima's DIRIS plus Lima Región sum to 88,104 against 87,864 in the file. The 2025 bulletin has 0 for all three. So the near-absence of cross-department cases that #11 found is already in CDC's live notification counts, not something the open file removes. Whether NotiWeb files imported cases under the infection side or they go unnotified, these sources can't say.
+**Bulletins and salas cut departments differently, and imported cases barely show in either.** The weekly bulletin's Tabla 2-A counts by notifying directorate and splits Piura into three (Piura, Luciano Castillo, Morropón-Huancabamba). The salas use departments, and their closed columns match the file's `ubigeo` prefix exactly. #11 asked whether bulletins counting imported cases where they were notified run above the file in non-endemic regions. They barely do: the live 2024 bulletin has Tacna 0, Moquegua 0 and Arequipa 50 (file 21), and Lima's DIRIS plus Lima Región sum to 88,104 against 87,864 in the file. The 2025 bulletin has 0 for all three. So the near-absence of cross-department cases that #11 found is already in CDC's live notification tables; it can't be put down to the open file alone. What happens to the few that are notified (Arequipa's 50 against 21) can't be told from totals: they may be discarded, moved to another department or left out.
 
-**Transcription notes.** The 2011 SE 52 bulletin tabulates by directorate (Tabla 3), with C, P and discarded columns; its narrative text gives the same Piura and Tumbes figures. The 2024 SE 52 bulletin's Tabla 1 has a duplicated text layer, so I took its 2024 figures from Tabla 1 and checked them against the Tabla 2-A Perú row (280,726 both ways). The 2026 SE 44 sala's text layer is broken by its watermark; the 2020 and 2025 national values were read from the rendered page. `published` is the PDF's creation date where it has one; the two CDC dengue reports without one carry the month only.
+**Transcription notes.** The 2011 SE 52 bulletin tabulates by directorate (Tabla 3), with C, P and discarded columns; its narrative text gives the same Piura and Tumbes figures. The 2024 SE 52 bulletin's Tabla 1 has a duplicated text layer, so I took its 2024 figures from Tabla 1 and checked them against the Tabla 2-A Perú row (280,726 both ways). The 2026 SE 44 sala's text layer is broken by its watermark; the 2020 and 2025 national values were read from the rendered page. `published` is the PDF's creation date, or its modification date for the two CDC dengue reports that have no creation date (`date_basis` says which). Either is a lower bound on when the public could see the figure, not a confirmed publication time. `table_type` marks figures from summary charts or figure labels, which the release check skips.
 
 ## Recommendations for the spec
 
-1. **Check each new datosabiertos release against CDC's closed totals, without ever losing the release.**
-   - The archiver always stores the raw release first, whatever the check says. Its datosabiertos checks already fail the run (`archiver/README.md`), and datosabiertos overwrites the file in place, so a check that stopped capture would lose that release for good.
-   - Compare each closed year's national and pilot row counts with the latest CDC closed figure published before the release. Years the fixture doesn't cover yet (2000 to 2010, most pilot years before 2017) are reported as unvalidated, not failed.
-   - Warn on any nonzero difference, and list it in the run report.
-   - Hold the release out of the panel for a person to review only on gross failure: a closed year or pilot department missing, a year duplicated, or a difference above 1%. No release so far would have been held.
+1. **Check each new datosabiertos release against CDC's closed totals at panel ingest, downstream of capture.**
+   - The check never stops the archiver. Today the archiver runs its own structural checks (header, line count) before storing and keeps nothing when they fail (`archiver/archive.py`). Datosabiertos overwrites the file in place, so a rejected release is lost for good. Making the archiver keep such a release, flagged, is a follow-up below.
+   - Compare each closed year's national and pilot row counts, raw `ano` before #9's 2009 SE 53 re-keying, with the latest CDC closed figure from a table published before the release. Skip summary charts and figure labels; they disagree with CDC's own tables.
+   - **ok**: exact. **warn**: any other difference, listed in the run report. A short list of acknowledged differences (today 2015 at −1 and 2022 at +4 to +49 against figures CDC since revised) keeps warnings from repeating every run.
+   - **pending**: CDC has closed a year that the release doesn't cover yet. Not a failure; datosabiertos adds a year months after CDC closes it.
+   - **hold** the release out of the panel for a person to review only when a year in the previous release is gone, a pilot department has 0 rows where CDC's figure is above 25, or a difference is both above 25 rows and above 1%. The floor keeps small pilot years (Lambayeque 2018 has 4 rows) from tripping on CDC's routine 4 to 8 row revisions. No release so far would have been held.
+   - Years and geographies with no closed figure from a table in `official_totals.csv` are reported as unvalidated, not failed.
    - A held release that is later accepted keeps `available_at` = its release time (#9).
-   - `official_totals.csv` is the starting fixture, extended from each new sala's prior-year columns. This catches a dropped department or a year loaded twice, which #9's release-to-release check misses if the previous release was already wrong.
+   - `official_totals.csv` is the starting fixture, extended from each new sala's prior-year columns. This catches a dropped pilot department, a non-pilot department large enough to move the national count past the threshold, or a year loaded twice. #9's release-to-release check misses these if the previous release was already wrong.
 2. **Never validate live values against the closed file expecting equality.** Closed annual totals ran 3.3 to 21% below live year-end totals nationally in the years checked, and up to 65% below for a single department and year. #9's "5 to 19%" measured something else (settled weeks mid-season in 2023, nationally), and the department spread is much wider.
-3. **Ship the closure record as a small static table next to the panel.** One row per published figure: year, geography (national and pilot only), vintage (live or closed), source, `published` as its `available_at`, geography basis (department or notifying directorate), total and C/P where printed. No derived ratios; shrink rates and "kept" shares are the modeler's to compute. Before snapshot capture began in November 2026 (#3), it is the main record of how much each year shrank at closure by department. The Mills 2023 SE 19 extract and the WHO and PAHO live counts add national detail only.
+3. **Ship the closure record as a small static table next to the panel.** One row per published figure: year, geography (national and pilot only), stage (live or closed), source, the source date and its basis, geography basis (department or notifying directorate), total and C/P where printed. No derived ratios; shrink rates and "kept" shares are the modeler's to compute. The source dates are PDF timestamps, which are lower bounds on publication, so `available_at` can't simply copy them. The spec sets the rule: for figures captured from now on, the archiver's capture time; for historical figures, a conservative date the spec chooses, flagged as estimated. Before snapshot capture began in November 2026 (#3), this table is the main record of how much each year shrank at closure by department. The Mills 2023 SE 19 extract and the WHO and PAHO live counts add national detail only.
 4. **2025 is a valid baseline year.** It covers the full onset year and agrees with CDC within one row; it is small.
 
 ## For the gap register
 
-- Whether cases notified outside their department of infection are filed under the infection-side directorate or never notified. CDC's live bulletins and the open file agree that almost none exist, so the open file isn't dropping them. A CDC Perú query would settle where they go.
+- Whether cases notified outside their department of infection are filed under the infection-side directorate, discarded, or never notified. CDC's live bulletins and the open file agree that almost none appear in non-endemic regions; the few that do (Arequipa 2024: 50 live, 21 in the file) can't be traced from totals. A CDC Perú query would settle it.
 
 ## Decisions needed
 
-1. Release check: warn on any difference and hold a release out of the panel only on gross failure (missing year or department, duplicated year, or more than 1%), with the raw release always archived (recommended)? Or block at more than 2 rows, as first proposed? The replay shows that would have blocked every release.
-2. Closure table: ship the published live and closed figures (national and pilot, with `published` and geography basis, no derived ratios) as a static table next to the panel (recommended), or keep them in docs only?
+1. Release check: the rule in recommendation 1 (recommended)? It runs at panel ingest and never stops capture. It warns on any difference, marks years not yet loaded as pending, and holds a release out of the panel only when a year disappears, a pilot department goes missing, or a difference exceeds both 25 rows and 1%. Or block at more than 2 rows, as first proposed? The replay shows that would have blocked every release.
+2. Closure table: ship the published live and closed figures (national and pilot, with source date and basis, geography basis, no derived ratios) as a static table next to the panel (recommended), or keep them in docs only?
+
+## Follow-ups (outside #10)
+
+- The archiver should keep a datosabiertos release that fails a structural check, flagged for review, instead of dropping it. Only a truncated download should be discarded.
+- The weekly production run (on the map's "not yet specified" list) should take recommendation 1 as an input on what happens when a source fails a check.
+- Who extends `official_totals.csv` each year, and how, is for `/to-spec`.
+- #9's `load.py` reads the 2026-10-22 release from `~/Downloads/`.
 
 ## Reproduce
 
-The scripts read the parquet files that #9's loader writes. The loader lives on branch `prototype/case-file-regimes`, and the data folder is gitignored, so run from a checkout that has `data/`, or point `DENGUE_DATA` at it:
+The scripts read the parquet files that #9's loader writes. The loader lives on branch `prototype/case-file-regimes` and finds `data/` relative to its own location, so it has to sit at `prototypes/case-file-regimes/load.py` inside a checkout that has `data/`. It also reads the 2026-10-22 release from `~/Downloads/`. From that checkout:
 
 ```sh
-git show prototype/case-file-regimes:prototypes/case-file-regimes/load.py > /tmp/load.py
-uv run /tmp/load.py                              # five releases to parquet (#9), about 1 min; run from the checkout with data/
-export DENGUE_DATA=/path/to/dengue-data-pipeline/data   # only if data/ isn't next to this checkout
+mkdir -p prototypes/case-file-regimes
+git show prototype/case-file-regimes:prototypes/case-file-regimes/load.py > prototypes/case-file-regimes/load.py
+uv run prototypes/case-file-regimes/load.py      # five releases to parquet (#9), about 1 min
+rm prototypes/case-file-regimes/load.py          # unless you are on #9's branch
+```
+
+Then, from this branch (set `DENGUE_DATA` only if `data/` isn't next to this checkout):
+
+```sh
+export DENGUE_DATA=/path/to/checkout/with/data
 uv run prototypes/case-file-totals/compare.py    # every table in this doc
 uv run prototypes/case-file-totals/charts.py     # the figure
 ```
