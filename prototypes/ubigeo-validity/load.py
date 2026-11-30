@@ -5,8 +5,8 @@
 """PROTOTYPE (ticket #11). Load the national case file and INEI's SISCONCODE
 code lists into parquet under data/prototypes/ubigeo-validity/ (gitignored).
 
-Data lives in the main checkout, not in this worktree. Set DENGUE_DATA to
-override the data directory.
+Data lives in the repo's data/ folder (gitignored). Set DENGUE_DATA when
+running from a worktree that has no data/ folder.
 
 `localidad` is free text with stray quotes, so each case-file line is split
 from the left up to `localidad` and from the right after it (same approach as
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pandas as pd
 
-DATA = Path(os.environ.get("DENGUE_DATA", "/Users/rodrigocastillo/.t3/projects/dengue-data-pipeline/data"))
+DATA = Path(os.environ.get("DENGUE_DATA", Path(__file__).resolve().parents[2] / "data"))
 RAW = DATA / "raw"
 OUT = DATA / "prototypes/ubigeo-validity"
 OUT.mkdir(parents=True, exist_ok=True)
