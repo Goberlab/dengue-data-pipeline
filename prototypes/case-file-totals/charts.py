@@ -5,8 +5,10 @@
 """PROTOTYPE (ticket #10). One figure: how far the closed file sits below CDC's
 live year-end count, by year, for Perú and each pilot department.
 
-Writes docs/prototypes/case-file-totals/live-vs-closed.png.
+Writes docs/prototypes/case-file-totals/live-vs-closed.png. Set DENGUE_DATA to the
+data/ folder if it isn't next to this checkout.
 """
+import os
 from pathlib import Path
 
 import duckdb
@@ -19,7 +21,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "docs/prototypes/case-file-totals"
 OUT.mkdir(parents=True, exist_ok=True)
-REL = ROOT / "data/prototypes/case-file-regimes/release_2026-10-22.parquet"
+DATA = Path(os.environ.get("DENGUE_DATA", ROOT / "data"))
+REL = DATA / "prototypes/case-file-regimes/release_2026-10-22.parquet"
 
 PILOT = {"14": "LAMBAYEQUE", "20": "PIURA", "24": "TUMBES"}
 geo_case = "case substr(ubigeo,1,2) " + " ".join(f"when '{k}' then '{v}'" for k, v in PILOT.items()) + " end"
