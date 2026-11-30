@@ -120,7 +120,10 @@ for u, n in [("120604", "Mazamari"), ("120606", "Pangoa")]:
                     rows_2014=int((x.ano == 2014).sum())))
 rk = pd.DataFrame(out)
 print(rk.to_string(index=False))
-print("rows using a code before INEI issued it:", int(rk.rows_before_change.sum()))
+print("rows a code-list-of-the-time check would wrongly reject:", int(rk.rows_before_change.sum()),
+      "(re-keyed codes before their law, plus Mazamari/Pangoa under their own codes while v1 listed 120699)")
+pm = c[(c.ubigeo == "160801") & c.localcod.str.startswith("160109")]
+print("160801 rows whose localcod keeps the pre-2014 160109 prefix:", len(pm), "years", pm.ano.min(), "to", pm.ano.max())
 print("Putumayo 160801 rows in 2014 by onset week:", sorted(c[(c.ubigeo == "160801") & (c.ano == 2014)].semana))
 print("Datem rows in 2005 by (ubigeo, week):",
       c[c.ubigeo.str.startswith("1607") & (c.ano == 2005)][["ubigeo", "semana"]].values.tolist())
@@ -132,8 +135,17 @@ if rel.exists():  # parsed by the #9 prototype; #10 reported the same count
     print("July 2024 release: rows with ubigeo 999999:", int((r.ubigeo == "999999").sum()),
           "years", sorted(r[r.ubigeo == "999999"].ano.unique().tolist())[:1], "to",
           sorted(r[r.ubigeo == "999999"].ano.unique().tolist())[-1:], "| in the current file:", int((c.ubigeo == "999999").sum()))
-print("rows by source of evidence: dated law changes",
-      int(rk[rk.change_epiweek.notna()].rows_before_change.sum()), "| inferred 120699 interval",
+    rel2 = DATA / "prototypes/case-file-regimes/release_2024-12-11.parquet"
+    if rel2.exists():  # deleted or reassigned? compare year totals with the next release
+        r2 = pd.read_parquet(rel2, columns=["ubigeo", "ano"])
+        dd = pd.DataFrame({"jul_2024": r.groupby("ano").size(), "dec_2024": r2.groupby("ano").size(),
+                           "rows_999999": r[r.ubigeo == "999999"].groupby("ano").size()}).fillna(0).astype(int)
+        dd["drop"] = dd.jul_2024 - dd.dec_2024
+        print("year totals, July vs December 2024 release:")
+        print(dd.loc["2009":"2022"].T.to_string())
+        print("total drop 2009-2022:", int(dd.loc["2009":"2022", "drop"].sum()))
+print("re-keyed rows before their dated law:", int(rk[rk.change_epiweek.notna()].rows_before_change.sum()),
+      "| Mazamari/Pangoa rows in 2010-2013, assuming v1 applied to those years:",
       int(rk[rk.change_epiweek.isna()].rows_before_change.sum()))
 bag = c[c.ubigeo == "010201"]
 print(f"Bagua 010201: {int((bag.ano < 2006).sum())} rows before 2006; La Peca 010206 first row "
@@ -202,23 +214,25 @@ print(silent[["ubigeo", "distrito", "published", "parents", "parent_rows_in_gap"
 cr[cols + ["law", "parent_names"]].to_csv(OUT / "created_vs_first_report.csv", index=False)
 
 # --------------------------------------------------------------------------
-h("5. Split families with parent rows in the gap (>= 100 rows, or pilot)")
+h("5. Split families with parent rows in the gap (all listed; yearly tables for >= 100 rows or pilot)")
 pop = pd.read_excel(RAW / "inei-poblacion-2018-2026/pob_2018_2026.xlsx", header=None, dtype=str, skiprows=6)
 pop = pop[pop[0].str.fullmatch(r"\d{6}", na=False) & ~pop[0].str.endswith("00")].set_index(0)
 popnum = pop[[2, 3, 4, 5, 6, 7, 8, 9, 10]].apply(pd.to_numeric, errors="coerce")
 popnum.columns = range(2018, 2027)
 yr = c.groupby(["ubigeo", "ano"]).size().unstack(fill_value=0)
 fam_rows = []
-for r in reporting.itertuples():
+for r in cr[cr.parent_rows_in_gap > 0].itertuples():  # every child whose parents had rows in the gap, silent ones too
     if not r.parents:
         continue
     fam = [r.ubigeo] + r.parents.split(",")
     first_pop_year = next((y for y in popnum.columns if pd.notna(popnum.at[r.ubigeo, y])), None) if r.ubigeo in popnum.index else None
     pop_share = (popnum.at[r.ubigeo, first_pop_year] / popnum.loc[popnum.index.intersection(fam), first_pop_year].sum()
                  if first_pop_year else float("nan"))
-    after = c[c.ubigeo.isin(fam) & (c.ew >= r.first_observed_onset)]
-    share_after = (after.ubigeo == r.ubigeo).mean()
-    fam_rows.append(dict(child=r.ubigeo, name=r.distrito, created=r.published, first_onset=int(r.first_observed_onset),
+    silent = r.first_observed_onset != r.first_observed_onset
+    after = c[c.ubigeo.isin(fam) & (c.ew >= (r.first_observed_onset if not silent else 999999))]
+    share_after = (after.ubigeo == r.ubigeo).mean() if len(after) else float("nan")
+    fam_rows.append(dict(child=r.ubigeo, name=r.distrito, created=r.published, created_epiweek=r.created_epiweek,
+                         first_onset=None if silent else int(r.first_observed_onset),
                          parents=r.parents, parent_rows_in_gap=r.parent_rows_in_gap,
                          child_share_after=round(share_after, 2), pop_share=round(pop_share, 2), pop_year=first_pop_year))
 fams = pd.DataFrame(fam_rows).sort_values("parent_rows_in_gap", ascending=False)
@@ -228,7 +242,7 @@ for r in fams[(fams.parent_rows_in_gap >= 100) | fams.child.str[:2].isin(PILOT)]
     fam = [r.child] + r.parents.split(",")
     y0 = int(cr.loc[cr.ubigeo == r.child, "created_year"].iloc[0])
     sub = yr.reindex(fam).fillna(0).astype(int).reindex(columns=range(max(2000, y0 - 2), 2026), fill_value=0)
-    print(f"\n{r.child} {r.name} (created {r.created}, first onset {r.first_onset}), rows per year:")
+    print(f"\n{r.child} {r.name} (created {r.created}, first onset {r.first_onset or 'none'}), rows per year:")
     print(sub.to_string())
 
 # --------------------------------------------------------------------------
@@ -246,6 +260,11 @@ print(tum.groupby(["ubigeo", "ano"]).size().unstack(fill_value=0).to_string())
 t09 = tum[(tum.ano == 2009)]
 print("2009 by onset week:")
 print(t09.groupby(["ubigeo", "semana"]).size().unstack(fill_value=0).to_string())
+par_t = c[c.ubigeo.isin(["240201", "240202"])]
+cw = int(cr.loc[cr.ubigeo == "240203", "created_epiweek"].iloc[0])
+print("Zorritos/Casitas rows from Canoas's creation week to end of 2008:", int(par_t.ew.between(cw, 200852).sum()),
+      "| 2009 before Canoas's first onset:", int(par_t.ew.between(200901, firstew["240203"] - 1).sum()),
+      "| 2006 rows before the creation week:", int(((par_t.ano == 2006) & (par_t.ew < cw)).sum()))
 print("Zorritos/Casitas 2009 rows before Canoas's first onset week, by locality:",
       t09[(t09.ubigeo != "240203") & (t09.ew < firstew["240203"])].localidad.value_counts().to_dict())
 pilot_dist = s[(s.version == 9) & s.ubigeo.str[:2].isin(PILOT)]
@@ -291,6 +310,13 @@ pi = c[c.ubigeo.str[:2] == "20"]
 mix = pd.crosstab(pi.provincia + " / " + pi.distrito, pi.diresa)
 print("Piura districts with rows under more than one of 31/32/48:")
 print(mix[(mix[["31", "32", "48"]] > 0).sum(axis=1) > 1].to_string())
+pi2 = pi.assign(period=pi.ano.ge(2022).map({False: "before 2022", True: "2022 on"}))
+print("Piura department, rows by province, period and diresa:")
+print(pd.crosstab([pi2.provincia, pi2.period], pi2.diresa).to_string())
+print("Ayabaca by district and diresa:", pd.crosstab(pi[pi.provincia == "AYABACA"].distrito, pi[pi.provincia == "AYABACA"].diresa).to_dict("index"))
+print("Frías rows under 48:", pi[(pi.ubigeo == "200202") & (pi.diresa == "48")][["ano", "semana"]].values.tolist())
+j05 = c[(c.ano == 2005) & c.provincia.isin(["JAEN", "SAN IGNACIO"])]
+print("Jaén + San Ignacio 2005 rows by diresa:", j05.diresa.value_counts().to_dict())
 print("Piura province districts by diresa:", pd.crosstab(pi[pi.provincia == "PIURA"].distrito, pi[pi.provincia == "PIURA"].diresa).to_dict("index"))
 jc = c[(c.ano == 2025) & c.provincia.isin(["JAEN", "SAN IGNACIO"])]
 print("Jaén + San Ignacio 2025, onset-week range by diresa:", {d: (int(g.semana.min()), int(g.semana.max()), len(g)) for d, g in jc.groupby("diresa")})
@@ -344,6 +370,16 @@ print(f"\n200115 has {len(child_names)} named localities; rows under 200101 in 2
 print("never-named codes still used under 200101 in 2021-2022, first year each code appears:",
       lc[(lc.ubigeo == "200101") & lc.never_named & lc.ano.between(2021, 2022)].localcod.map(
           lc[lc.never_named].groupby("localcod").ano.min()).value_counts().sort_index().to_dict())
+print("never-named rows under 200101 from 2018 on, outside 2021-2022:", lc[(lc.ubigeo == "200101") & lc.never_named & (lc.ano >= 2018) & ~lc.ano.between(2021, 2022)][["ano", "semana", "localcod"]].values.tolist())
+alnum = c[c.localcod.str.len().eq(10) & ~c.localcod.str.fullmatch(r"\d{10}")]
+print(f"10-character localcod with letters (skipped by the never-named test): {len(alnum)} rows,",
+      alnum.ubigeo.str[:2].value_counts().head(3).to_dict(), "examples", alnum.localcod.head(3).tolist())
+child_suffix = set(lc[(lc.ubigeo == "200115") & ~lc.never_named].localcod.str[6:])
+nn_piura = set(lc[(lc.ubigeo == "200101") & lc.never_named].localcod)
+print(f"never-named 200101 codes whose 4-digit suffix matches a named 200115 code: "
+      f"{sum(x[6:] in child_suffix for x in nn_piura)} of {len(nn_piura)}")
+print("200115 locality names under 200101 in 2000-2006 (free-text years):",
+      c[(c.ubigeo == "200101") & (c.ano < 2007) & c.localidad.isin(child_names)].groupby("ano").size().to_dict())
 print("never-named rows under 200101 from 2023:", lc[(lc.ubigeo == "200101") & lc.never_named & (lc.ano >= 2023)][["ano", "semana", "localcod"]].values.tolist())
 print("Piura 200101 rows with no 10-digit localcod, by year:",
       c[(c.ubigeo == "200101") & ~c.localcod.str.fullmatch(r"\d{10}")].groupby("ano").size().loc[2014:].to_dict())

@@ -2,15 +2,15 @@
 
 Ticket: [#11](https://github.com/Goberlab/dengue-data-pipeline/issues/11). Prototype code: [`prototypes/ubigeo-validity/`](../../prototypes/ubigeo-validity/). Data: the live datosabiertos file (`datos_abiertos_vigilancia_dengue_2000_2025_0.csv`, Last-Modified 2026-10-22, 1,065,274 rows), checked against INEI SISCONCODE versions 1 to 9 (2010 to 2026) and the 72 district creations listed in the [district geography research](https://github.com/Goberlab/dengue-data-pipeline/blob/research/district-geography/docs/research/district-geography.md) (#7). Every number below is printed by `analyze.py`. Epi-weeks follow the CDC rule MINSA uses (Sunday to Saturday, week 1 holds 4 January), which matches the MINSA calendar built for #24 on all 3,252 days from 2018.
 
-Revised after two rounds of a three-model review. The first version misread `diresa` and missed the input #12 and #10 had posted on this ticket. #10's comment on #11 still quotes that first version's "real notifier" reading, which this version reverses.
+Revised after three rounds of a three-model review. The first version misread `diresa` and missed the input #12 and #10 had posted on this ticket. #10's comment on #11 still quotes that first version's "real notifier" reading, which this version reverses.
 
 ## Short answer
 
 `ubigeo` is an INEI district code. The datosabiertos dictionary calls it the probable place of infection. But #12 found that DIRESA Piura's file, whose dictionary calls the same field the patient's residence, carries the same value in 1,661 of 1,662 matched cases. So both dictionaries describe one NotiWeb field, and this file can't say which meaning holds. `diresa` is the health jurisdiction of the `ubigeo`, not the notifying directorate.
 
-My reading of the evidence is that the file writes every year in **current codes but contemporaneous boundaries**. CDC re-keyed old codes to today's list: Putumayo, the Datem del Marañón districts, Mazamari and Pangoa all carry their post-2014 codes back to 2000. Splits run the other way: no child district has rows before its creation, and a new district's first row comes a median of 3 years after its creation law (0.7 to 20 years). When the parent has rows in that gap, some of them may be the child's cases. I call those potential absorption windows. For the pilot there are two. Piura (200101) has 5,038 rows between Veintiséis de Octubre's (200115) creation and its first onset, and locality codes suggest part of them are 200115's. Zorritos and Casitas have 108 rows before Canoas de Punta Sal's (240203) first onset.
+My reading of the evidence is that the file writes every year in **current codes but contemporaneous boundaries**. CDC re-keyed old codes to today's list: Putumayo, Teniente Manuel Clavero (2014) and the Datem del Marañón districts (2005) carry their current codes back to 2000. Splits run the other way: no child district has rows before its creation (Bagua aside), and a new district's first row comes a median of 3 years after its creation law (0.7 to 20 years). When the parent has rows in that gap, some of them may be the child's cases. I call those potential absorption windows. For the pilot there are two. Piura (200101) has 5,038 rows between Veintiséis de Octubre's (200115) creation and its first onset, and locality codes suggest part of them are 200115's. Zorritos and Casitas have 108 rows before Canoas de Punta Sal's (240203) first onset.
 
-All 662 codes in the file are valid in SISCONCODE 2026, and none is a retired code. A "valid in its epi-year" check against the code list of the time would wrongly reject 184 rows dated before the Loreto recodings, plus 201 Mazamari and Pangoa rows from the years INEI's list merged them (385 in all, under that interval assumption). The useful check is a different one: does the parent keep reporting after the child exists?
+All 662 codes in the file are valid in SISCONCODE 2026, and none is a retired code. A "valid in its epi-year" check against the code list of the time would wrongly reject 385 rows. 184 are re-keyed Loreto rows dated before their law. 201 are Mazamari and Pangoa rows from 2010 to 2013, filed under the districts' own codes while INEI's v1 list replaced both with the dispute code 120699. The useful check is a different one: does the parent keep reporting after the child exists?
 
 ## What the fields mean
 
@@ -41,23 +41,23 @@ Infection or residence stays open, and the southern departments don't help. Tacn
 | :--- | :--- |
 | Distinct codes | 662, all 6 digits, all in SISCONCODE 2026 |
 | Retired codes (120699 Mazamari-Pangoa, 160109, 160114) | 0 rows. Each code is only in SISCONCODE v1 |
-| Codes outside INEI's list | 0 in this release. The July 2024 release had 444 rows with `ubigeo` 999999 (unknown place, 2009 to 2022), dropped from December 2024 on (found by #10) |
+| Codes outside INEI's list | 0 in this release. The July 2024 release had 444 rows with `ubigeo` 999999 (unknown place, 2009 to 2022, found by #10). The December 2024 release deleted them rather than reassigning them: each year's total fell by that year's 999999 count, 443 rows in all (2022 fell by 9 of its 10) |
 | Codes with more than one name | 0. CDC joins names from a current lookup, so this says nothing about the codes' history |
 | Province names differing from SISCONCODE 2026 | Nazca/Nasca (5 districts), Callao/"Prov. Const. del Callao" (7) |
 | District names differing from SISCONCODE 2026 | Raimondi/Raymondi, Caspizapa/Caspisapa, Nazca/Nasca. U+FFFD replaces Ñ in 12 district names and in the province names of 29 codes |
 
-Re-keyed codes used before INEI issued them, dated by onset epi-week against the law's publication week:
+Rows a code-list-of-the-time check would wrongly reject. Re-keyed codes are dated by onset epi-week against the law's publication week:
 
 | Code | District | Change | Code at the time | Rows before the change |
 | :--- | :--- | :--- | :--- | ---: |
 | 160801 | Putumayo | Ley 30186, 2014-05-06 (2014 SE 19) | 160109 | 168 (9 of them in 2014 SE 7 to 11) |
 | 160803 | Teniente Manuel Clavero | Ley 30186, 2014-05-06 | 160114 | 1 |
 | 160701 to 160705 | Barranca, Cahuapanas, Manseriche, Morona, Pastaza | Ley 28593, 2005-08-02 (2005 SE 31) | 1602xx | 15 |
-| 120604, 120606 | Mazamari, Pangoa | INEI's list used 120699 in v1 (labelled 2010, replaced by v3 in 2014) | 120699 | 201 in 2010 to 2013 (73 more in 2014) |
+| 120604, 120606 | Mazamari, Pangoa | Not re-keyed: the districts kept their codes. INEI's v1 list (labelled 2010) replaced both with the dispute code 120699, and v3 (2014) restored them. The file never uses 120699 | 120699 in INEI's v1 list | 201 in 2010 to 2013, if v1 applied to those years (73 more in 2014) |
 
 Bagua (010201) is the one district with rows before its creation: 934 rows before Ley 28884's week in 2006. La Peca (010206) has no rows until 2009, and the pre-2009 010201 rows include La Peca localities (30 rows named LA PECA). #7 notes INEI only recorded Bagua in 2008. Before 2009, treat 010201 and 010206 as one unit.
 
-The pre-2005 Alto Amazonas codes for the Datem districts, which #7 flagged as UNCONFIRMED, can't be recovered from this file. Only three 2007 rows under 160701 keep an old 1602 prefix in `localcod`: one full code (`1602030045`) and two truncated to `16020`.
+The pre-2005 Alto Amazonas codes for the Datem districts, which #7 flagged as UNCONFIRMED, can't be recovered from this file. Only three 2007 rows under 160701 keep an old 1602 prefix in `localcod`: one full code (`1602030045`) and two truncated to `16020`. Putumayo's re-keying shows the same way: 26 rows under 160801 (2008 to 2022) keep a `localcod` with the old 160109 prefix.
 
 ## District created vs first observed onset
 
@@ -81,7 +81,7 @@ What this extract shows is each district's first observed onset week. That is no
 | 080917 Manitea, 100607 Pucayacu, 250307 Boquerón, 080916 Cielo Punco, 050513 Río Magdalena | 2015 to 2021 | 2021 to 2023 | 106 to 184 each | | |
 | **240203 Canoas de Punta Sal** | 2006-04-11 | 2009 SE 16 | 108 | 38% | 31% |
 
-Population shares are from INEI's 2018 to 2026 table, using the first year it lists the child. Full list: `data/prototypes/ubigeo-validity/split_families.csv`. One district with no rows matters: Uchuraccay (050410, created 2014), whose parents Huanta and Sivia have 1,226 rows since. The other six silent children have 2 to 18 parent rows. Most of the 32 silent districts are highland, many in Huancavelica, with no dengue at all.
+Population shares are from INEI's 2018 to 2026 table, using the first year it lists the child. Full list, including children with no rows: `data/prototypes/ubigeo-validity/split_families.csv`. One district with no rows matters: Uchuraccay (050410, created 2014 SE 28), whose parents Huanta and Sivia have 1,226 rows since. The other six silent children have 2 to 18 parent rows. Most of the 32 silent districts are highland, many in Huancavelica, with no dengue at all.
 
 The ticket's "300 of 662 codes first appear in 2014 or later" is mostly spread, not new codes. Only 34 of the 300 are districts created since 2000. The other 266 existed in 2000 and first appear in this extract later. Districts with at least one row grew from 90 in 2000 to 561 in 2024.
 
@@ -90,14 +90,17 @@ The ticket's "300 of 662 codes first appear in 2014 or later" is mostly spread, 
 **Piura.** Veintiséis de Octubre is the only split. The locality codes give a lead on how much of the gap's 5,038 rows could be 200115's. `localcod` (filled in 81 to 98% of rows from 2007) is the district code plus a 4-digit locality number. 44 Piura codes never carry a name in any row of the extract. I read them as old Piura numbers for localities that later moved to 200115. That reading is a lead, not proof: it would take CDC's locality catalogue to confirm it. Three things support it.
 
 - Piura holds 48% of all never-named rows nationally (4,091 of 8,459).
-- They make up 30 to 36% of Piura's coded rows in 2013 to 2015. That's close to 200115's share once it is coded (25 to 38% in the large seasons).
-- None of 200115's 58 named localities appears by name under 200101 from 2007 to 2015. Only 12 such rows appear from 2016 on.
+- None of 200115's 58 named localities appears by name under 200101 from 2007 to 2015, though those areas had cases. The names do appear under 200101 in 2001 (29 rows), when `localidad` was free text. From 2016 on, only 12 such rows appear.
+- The never-named codes fade out once 200115 is coded: 1,174 rows in 2015, 879 in 2017, then 0 to 39 a year.
+- Their share of Piura's coded rows (30 to 36% in 2013 to 2015) is close to 200115's later share (25 to 38%). But it was also 14 to 78% in 2009 to 2012, so the share alone doesn't mark the gap years. That's expected if these localities were always Piura's until 2013.
 
-Never-named codes elsewhere temper this. El Porvenir has 1,162 rows (2007 to 2015), Manantay 839, Barranca 548 and La Esperanza 263. Tumbes district has 160 rows across 21 codes, all in 2015. 200115 itself has 122 rows (85% of its few coded rows in 2021). Castilla, Catacaos and Sullana have none.
+The suffixes don't line up: only 8 of the 44 never-named codes share their 4-digit locality number with a named 200115 code, so CDC renumbered rather than re-prefixed. Only the locality catalogue can confirm the link.
+
+Never-named codes elsewhere temper this. The test also skips 2,656 rows whose `localcod` has letters (2,652 in Cusco, such as `080910X151`). El Porvenir has 1,162 rows (2007 to 2015), Manantay 839, Barranca 548 and La Esperanza 263. Tumbes district has 160 rows across 21 codes, all in 2015. 200115 itself has 122 rows (85% of its few coded rows in 2021). Castilla, Catacaos and Sullana have none.
 
 ![Piura family rows by locality code status](ubigeo-validity/piura-split.png)
 
-Rows under 200101 by locality-code status, and under 200115:
+Rows under 200101 by locality-code status, and under 200115 (low-volume years 2018 to 2020 and 2025 left out; they hold 2 never-named rows, in 2018 SE 2 and 2020 SE 47):
 
 | Year | Piura, named locality | Piura, no 10-digit code (untestable) | Piura, code never named | Veintiséis de Octubre |
 | ---: | ---: | ---: | ---: | ---: |
@@ -111,7 +114,7 @@ Rows under 200101 by locality-code status, and under 200115:
 | 2023 | 10,826 | 1,336 | 1 | 4,136 |
 | 2024 | 3,118 | 287 | 0 | 1,767 |
 
-So from 2013 to 2015, about a third of Piura's coded rows carry locality codes that may now belong to 200115. Never-named codes keep appearing in 2016 and 2017 (1,010 rows), and a few in 2021 and 2022 (75 rows, all with codes first used in 2008 to 2015). After 2022 there is one, in 2023 SE 22. The untestable rows mean this is not a clean bill for 2023 on, though: 1,336 Piura rows in 2023 have no locality code. Before 2013 the never-named rows are legitimately Piura, because the territory belonged to it then.
+So from 2013 to 2015, about a third of Piura's coded rows carry locality codes that may now belong to 200115. Never-named codes keep appearing in 2016 and 2017 (1,010 rows), one each in 2018 and 2020, 75 in 2021 and 2022 (all with codes first used in 2008 to 2015), and one in 2023 SE 22. The untestable rows mean this is not a clean bill for 2023 on, though: 1,336 Piura rows in 2023 have no locality code. Before 2013 the never-named rows are legitimately Piura, because the territory belonged to it then.
 
 Piura's drop from 3,238 rows in 2015 to 794 in 2016 is a fall of 2,444. The 480 rows coded 200115 in 2016 are 20% of it. By locality-code status, the never-named rows fell from 1,174 to 131 (1,043 fewer), which would fit 200115's territory moving to its own code if those codes are its localities. The rest of Piura district fell from 2,064 to 663 (1,401 fewer), and I can't explain that part. Neighbouring Castilla rose from 1,134 to 1,241, so it wasn't simply a smaller season across the city.
 
@@ -123,12 +126,13 @@ Coverage: 112 of 116 pilot districts have at least one row (Lambayeque 37/38, Pi
 
 ## What the spec should take from this
 
-1. **Key the panel on the case file's codes as they are.** They are current INEI codes and all exist in SISCONCODE 2026. Don't re-key back to codes of the time. Fail ingest on any code outside the current INEI list, such as the old 999999.
-2. **Ship a district lineage table:** child, parents, creation date and epi-week, and first observed onset epi-week, built from #7's 72 creations plus this file. The first observed onset is a diagnostic from one extract, not a coding date, and it gets no `available_at` of its own.
-3. **In potential absorption families, mark child district-weeks before the first observed onset as missing, not zero.** That's every family whose parent had rows in the gap (`split_families.csv`, `parent_rows_in_gap > 0`). In those weeks the child's cases, if any, may be counted under the parent, so a zero would be a guess. Other children, including the 32 that never report, follow whatever rule the panel adopts for districts with no rows. That rule isn't decided here.
+1. **Key the panel on the case file's codes as they are.** They are current INEI codes and all exist in SISCONCODE 2026. Don't re-key back to codes of the time. Fail ingest on any code that is neither in the current INEI list nor on a documented sentinel list. 999999 (unknown place) goes on that list. Archived snapshots keep it as an explicit unknown-place count, not a district.
+2. **Ship a district lineage table:** child, parents, creation date and epi-week, and first observed onset epi-week, built from #7's 72 creations plus this file. The first observed onset is a diagnostic, not a coding date. Recompute it from each snapshot, so it carries that snapshot's `available_at`.
+3. **Decide child weeks before the first observed onset week by week.** Where a parent has rows in the same epi-week, mark the child missing, not zero, since some of those rows may be the child's. The parent's count is an upper bound. Where no parent has rows, the child follows whatever rule the panel adopts for districts with no rows, and so do the children that never report. That rule isn't decided here.
 4. **Don't reallocate counts.** Flag the potential absorption windows and let the modeler pool or drop them:
-   - Pilot: 200101 and 200115 from 2013 SE 6 to 2017 SE 52, with a small tail in 2021 and 2022; and 240201, 240202 and 240203 from 2006 SE 15 to 2009 SE 15.
-   - Outside the pilot: 010201 and 010206 before 2009, and every family in `split_families.csv` with at least 100 parent rows in the gap.
+   - Pilot: 200101 and 200115 from 2013 SE 6 to 2017 SE 52; and 240201, 240202 and 240203 from 2006 SE 15 to 2009 SE 15.
+   - Pilot, single weeks: the 200101 rows carrying never-named locality codes after 2017 (2018 SE 2, 2020 SE 47, 75 rows in 2021 and 2022, 2023 SE 22). Flag the rows, not the season.
+   - Outside the pilot: 010201 and 010206 before 2009; Uchuraccay's parents (050401, 050407) from 2014 SE 28 to the end of the file; and every family in `split_families.csv` with at least 100 parent rows in the gap.
 5. **On each new release, run two checks for unfinished splits.**
    - A child with no rows while its parent keeps reporting. Watch Santa Rosa de Loreto (2025), Sangani (2026) and Uchuraccay.
    - A diff of the `localcod`-to-name map against the previous release. A renumbering empties old names across all past years at once, so the current-year share won't show it.
