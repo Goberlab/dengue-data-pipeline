@@ -43,7 +43,7 @@ select ano, count(*) n,
   round(100*avg((diagnostic='A97.2')::int),1) pct_a972,
   count(distinct ubigeo) n_districts, count(*) filter (where wk=53) wk53
 from L group by 1 order by 1""")
-show("1b. P share by department, 2000-2008 (percent)", """
+show("1b. P share by department, 2000-2009 (percent)", """
 pivot (select departamento d, ano, round(100*avg((tipo_dx='P')::int))::int p from L where ano<='2009' group by all)
 on ano using first(p) order by d""")
 show("1c. P share by department, 2015-2025 (percent)", """
@@ -68,6 +68,11 @@ union all
 select 'ALL', sum(k), sum(k-1), round(100.0*sum(k-1)/sum(k),1),
   (select round(100.0*sum(k-1)/sum(k),1) from GS), max(k) from G
 order by 1""")
+show("2b. Department-years with the most exact copies above the shuffled baseline (1,000+ rows)", """
+with o as (select ano, departamento, sum(k) n, sum(k-1) e from G group by all),
+     s as (select ano, departamento, sum(k-1) e from GS group by all)
+select ano, departamento, o.n, o.e obs_extra, s.e shuffled_extra, round(100.0*(o.e-s.e)/o.n,1) pct_above_baseline
+from o join s using (ano, departamento) where o.n>=1000 order by pct_above_baseline desc limit 10""")
 
 # 3. Are identical rows distinct patients? GERESA Loreto case IDs ------------------
 con.execute(f"""create view GL as select * from read_csv('{RAW}/loreto-synchrony/dengue.csv',
@@ -79,10 +84,20 @@ con.execute(f"""create table N as
  from (select *, count(*) over (partition by {CL}) k from L where departamento='LORETO' and ano<='2021')
  group by all""")
 con.execute("create table ND as select ubigeo, year yr, week wk, age, age_units u, sex, count(distinct id) d from GL group by all")
+# A cell is one district, year, week, age and sex. A cell "with an exact copy" holds at least one
+# row that has an identical twin on all 15 columns; its other rows are counted with it.
 show("3. Loreto 2000-2021: national rows matched one-for-one by distinct GERESA case IDs (same district, year, week, age, sex)", """
-select case when n_dup>0 then 'rows in identical-row groups' else 'singleton rows' end kind,
-  sum(n) national_rows, sum(least(n, coalesce(d,0))) matched, round(100.0*sum(least(n, coalesce(d,0)))/sum(n),1) pct_matched
+select case when n_dup>0 then 'rows in cells with an exact copy' else 'rows in cells without one' end kind,
+  sum(n) national_rows, sum(n_dup) rows_with_twin, sum(least(n, coalesce(d,0))) matched,
+  round(100.0*sum(least(n, coalesce(d,0)))/sum(n),1) pct_matched
 from N left join ND using (ubigeo, yr, wk, age, u, sex) group by 1""")
+show("3a. Same test by year. GERESA IDs per 100 national rows: far above 100, any test passes", """
+with m as (select N.*, coalesce(d,0) d from N left join ND using (ubigeo, yr, wk, age, u, sex)),
+     ids as (select year yr, count(distinct id) ids from GL group by 1)
+select yr, sum(n) national_rows, ids geresa_ids, round(100.0*ids/sum(n))::int ids_per_100_rows,
+  round(100.0*sum(least(n,d)) filter (where n_dup>0)/sum(n) filter (where n_dup>0),1) pct_matched_cells_with_copy,
+  round(100.0*sum(least(n,d)) filter (where n_dup=0)/sum(n) filter (where n_dup=0),1) pct_matched_other_cells
+from m join ids using (yr) group by yr, ids order by yr""")
 show("3b. Iquitos 2011, one-year-old boys: national rows vs GERESA distinct IDs by week", """
 select a.wk, a.national, b.geresa_ids from
  (select semana::int wk, count(*) national from L where ano='2011' and ubigeo='160101' and edad='1' and tipo_edad='A' and sexo='M' group by 1) a
@@ -106,11 +121,36 @@ for a, b in zip(names, names[1:]):
          ad as (select ano, count(*) n from (select * from B except select * from A) group by 1)
     select coalesce(rm.ano, ad.ano) ano, coalesce(rm.n,0) removed, coalesce(ad.n,0) added
     from rm full join ad using (ano) where coalesce(ad.n,0) < 30000 order by 1""")
+K2 = K.replace("provincia,distrito,", "")
+show("4c. 2024-07-17 -> 2024-12-11, ignoring province and district names: rows removed / added", f"""
+with A as (select {K2}, enfermedad, row_number() over (partition by {K2},enfermedad) i from r20240717),
+     B as (select {K2}, enfermedad, row_number() over (partition by {K2},enfermedad) i from r20241211)
+select (select count(*) from (select * from A except select * from B)) removed,
+       (select count(*) from (select * from B except select * from A)) added""")
 
 # 5. Week 53 --------------------------------------------------------------------
 show("5. Week-53 rows by year (MMWR 53-week years: 2003, 2008, 2014, 2020, 2025)", """
 select ano, count(*) n, string_agg(distinct departamento, ', ') depts from L where wk=53 group by 1 order by 1""")
 show("5b. 2009-SE53 by department", "select departamento, count(*) n from L where ano='2009' and wk=53 group by 1 order by 2 desc")
+show("5c. National rows per week around both year ends (2009-SE53 sits after 2009-SE52)", """
+select ano, wk, count(*) n from L where (ano='2008' and wk>=51) or (ano='2009' and (wk<=2 or wk>=51)) or (ano='2010' and wk<=2)
+group by all order by 1, 2""")
+# Where do the 59 Loreto rows of 2009-SE53 fit? For each candidate week, GERESA IDs not already
+# matched by national rows in that week ("surplus"), and how many of the 59 rows fit that surplus by
+# district, age and sex. A week that holds them fits nearly all; other weeks fit about one in ten.
+con.execute("create table X53 as select ubigeo, edad age, sexo sex, count(*) n from L where departamento='LORETO' and ano='2009' and wk=53 group by all")
+cand = [("2008", w) for w in range(50, 54)] + [("2009", w) for w in range(1, 4)] + [("2009", w) for w in (51, 52)] + [("2010", w) for w in range(1, 4)]
+fit = []
+for y, w in cand:
+    s, f = con.execute(f"""
+      with g as (select ubigeo, age, sex, count(distinct id) m from GL where year='{y}' and week::int={w} group by all),
+           nat as (select ubigeo, edad age, sexo sex, count(*) k from L where departamento='LORETO' and ano='{y}' and wk={w} group by all),
+           sur as (select ubigeo, age, sex, greatest(coalesce(m,0)-coalesce(k,0),0) s from g full join nat using (ubigeo, age, sex))
+      select (select sum(s) from sur), sum(least(X53.n, coalesce(sur.s,0))) from X53 left join sur using (ubigeo, age, sex)""").fetchone()
+    fit.append((y, w, int(s or 0), int(f or 0)))
+con.execute("create table FIT (yr varchar, wk int, geresa_surplus int, fit_of_59 int)")
+con.executemany("insert into FIT values (?,?,?,?)", fit)
+show("5d. Loreto 2009-SE53 rows (59): fit to GERESA IDs left unmatched in each candidate week", "select * from FIT")
 
 # 6. Live snapshot vs closed file: CDC extract frozen at 2023-SE19 ----------------
 con.execute(f"""create view M as select Departamnento dep, Ano ano, Semana::int wk, "Tipo de diagnóstico" t, DIS::int n
@@ -121,15 +161,30 @@ select a.ano, a.c file_c, a.p file_p, b.c extract_c, b.p extract_p from
  join (select ano, sum(n) filter (where t like 'C%') c, sum(n) filter (where t like 'P%') p from M group by 1) b using (ano)
 order by 1""")
 show("6b. 2023 by onset week: snapshot at 2023-SE19 vs closed file", """
-select wk, s_c, s_p, s_c+s_p s_total, f_c, f_p, f_c+f_p f_total, round(100.0*(f_c+f_p)/(s_c+s_p)-100,1) pct_change
+select wk, s_c, s_p, s_c+s_p s_total, f_c, f_p, f_c+f_p f_total, round(100.0*(f_c+f_p)/(s_c+s_p)-100,1) pct_change,
+  round(100.0*(s_c+s_p)/(f_c+f_p)-100,1) pct_snapshot_above_closed
 from (select wk, sum(n) filter (where t like 'C%') s_c, sum(n) filter (where t like 'P%') s_p from M where ano='2023' group by 1)
 join (select wk, count(*) filter (where tipo_dx='C') f_c, count(*) filter (where tipo_dx='P') f_p from L where ano='2023' group by 1) using (wk)
 order by wk""")
-show("6c. 2023 onset weeks 1-15 by department: snapshot vs closed", """
-select dep, s_c, s_p, f_c, f_p, f_c+f_p-s_c-s_p diff, round(100.0*(f_c+f_p)/(s_c+s_p)-100,1) pct
-from (select dep, sum(n) filter (where t like 'C%') s_c, coalesce(sum(n) filter (where t like 'P%'),0) s_p from M where ano='2023' and wk<=15 group by 1)
-join (select departamento dep, count(*) filter (where tipo_dx='C') f_c, count(*) filter (where tipo_dx='P') f_p from L where ano='2023' and wk<=15 group by 1) using (dep)
+show("6c. 2023 onset weeks 1-15 by department: snapshot vs closed (full join; NULL = no department in the snapshot)", """
+select dep, s_c, s_p, f_c, f_p, coalesce(f_c,0)+coalesce(f_p,0)-coalesce(s_c,0)-coalesce(s_p,0) diff,
+  round(100.0*(coalesce(f_c,0)+coalesce(f_p,0))/nullif(coalesce(s_c,0)+coalesce(s_p,0),0)-100,1) pct
+from (select dep, coalesce(sum(n) filter (where t like 'C%'),0) s_c, coalesce(sum(n) filter (where t like 'P%'),0) s_p from M where ano='2023' and wk<=15 group by 1)
+full join (select departamento dep, count(*) filter (where tipo_dx='C') f_c, count(*) filter (where tipo_dx='P') f_p from L where ano='2023' and wk<=15 group by 1) using (dep)
 order by diff""")
+show("6d. 2023 onset weeks 1-17: cells where the closed file has fewer confirmed cases than the snapshot", """
+with sd as (select dep, wk, sum(n) filter (where t like 'C%') s from M where ano='2023' and wk<=17 group by all),
+     fd as (select departamento dep, wk, count(*) filter (where tipo_dx='C') f from L where ano='2023' and wk<=17 group by all),
+     sx as (select dep, upper(Distrito) dist, wk, sum(n) filter (where t like 'C%') s
+            from (select *, Departamnento dep, Semana::int wk, "Tipo de diagnóstico" t, DIS::int n
+                  from read_csv('""" + f"{RAW}" + """/mills-peru-dengue-province/2010_2021_cases_full_data.csv', header=true, all_varchar=true))
+            where Ano='2023' and wk<=17 group by all),
+     fx as (select departamento dep, distrito dist, wk, count(*) filter (where tipo_dx='C') f from L where ano='2023' and wk<=17 group by all)
+select 'department-week' grain, count(*) cells, count(*) filter (where f<s) cells_fewer, sum(s-f) filter (where f<s) cases_fewer, min(f-s) worst
+from sd join fd using (dep, wk)
+union all
+select 'district-week (names matched)', count(*), count(*) filter (where f<s), sum(s-f) filter (where f<s), min(f-s)
+from sx join fx using (dep, dist, wk)""")
 
 # 7. Year-end bulletins vs closed file --------------------------------------------
 # Hand-copied from CDC Perú Boletín Epidemiológico SE 52 PDFs
@@ -137,38 +192,48 @@ order by diff""")
 # 2008-2010: narrative text (dengue clásico / sin señales). 2012-2014: Tabla 1, current-year cumulative,
 # all three forms summed. 2025: boletin_2025_SE53, Tabla 2 national row.
 BUL = [
-    # year, confirmed, probable, discarded, total C+P at year end, note
-    (2008, 3708, 9410, 3514, 13118, "dengue clásico only, SE52 text"),
-    (2009, 6495, 8813, 5246, 15308, "dengue clásico only, SE52 text"),
-    (2010, 11253, 7293, 7012, 18546, "sin señales de alarma only, SE52 text"),
-    (2012, None, None, None, 4811 + 205 + 24948, "Tabla 1, all forms"),
-    (2013, None, None, None, 3530 + 73 + 10230, "Tabla 1, all forms"),
-    (2014, None, None, None, 4296 + 95 + 14537, "Tabla 1, all forms"),
+    # year, confirmed, probable, discarded, total C+P at year end, note, matching filter on the closed file
+    (2008, 3708, 9410, 3514, 13118, "dengue clásico only, SE52 text", "diagnostic='A97.0' and wk<=52"),
+    (2009, 6495, 8813, 5246, 15308, "dengue clásico only, SE52 text", "diagnostic='A97.0' and wk<=52"),
+    (2010, 11253, 7293, 7012, 18546, "sin señales de alarma only, SE52 text", "diagnostic='A97.0' and wk<=52"),
+    (2012, None, None, None, 4811 + 205 + 24948, "Tabla 1, all forms", "wk<=52"),
+    (2013, None, None, None, 3530 + 73 + 10230, "Tabla 1, all forms", "wk<=52"),
+    (2014, None, None, None, 4296 + 95 + 14537, "Tabla 1, all forms", "wk<=52"),
+    (2025, 28112 + 5966, 4312 + 628, None, 39018, "SE53 Tabla 2, without and with alarm signs", "diagnostic in ('A97.0','A97.1')"),
 ]
-con.execute("create table BUL (yr varchar, c int, p int, disc int, tot int, note varchar)")
-con.executemany("insert into BUL values (?,?,?,?,?,?)", [(str(y), *rest) for y, *rest in BUL])
-show("7. Year-end bulletin (live) vs closed file", """
-select b.yr, b.c bul_c, b.p bul_p, b.disc bul_discarded, b.tot bul_c_plus_p,
-  f.c file_c, f.p file_p, f.c+f.p file_total, round(100.0*b.tot/(f.c+f.p)-100,1) pct_bulletin_over_file, b.note
-from BUL b join (select ano, count(*) filter (where tipo_dx='C') c, count(*) filter (where tipo_dx='P') p from L group by 1) f
-on f.ano=b.yr order by 1""")
+# Each bulletin is compared with the same forms and epi-weeks of the closed file.
+rows7 = []
+for y, c, p, disc, tot, note, flt in BUL:
+    fc, fp = con.execute(f"select count(*) filter (where tipo_dx='C'), count(*) filter (where tipo_dx='P') from L where ano='{y}' and {flt}").fetchone()
+    rows7.append((str(y), c, p, disc, tot, fc, fp, note, flt))
+con.execute("create table BUL (yr varchar, c int, p int, disc int, tot int, fc int, fp int, note varchar, flt varchar)")
+con.executemany("insert into BUL values (?,?,?,?,?,?,?,?,?)", rows7)
+show("7. Year-end bulletin (live) vs closed file, same forms and weeks", """
+select yr, c bul_c, p bul_p, disc bul_discarded, tot bul_c_plus_p, fc file_c, fp file_p, fc+fp file_total,
+  round(100.0*tot/(fc+fp)-100,1) pct_bulletin_over_file, note, flt file_filter
+from BUL order by 1""")
 print("\n7b. Prior-year columns in later bulletins equal the closed file:"
       "\n  2011 in the 2012 bulletin: 3508+176+24400 =", 3508 + 176 + 24400,
       "\n  2012 in the 2013 bulletin: 4862+199+23444 =", 4862 + 199 + 23444,
       "\n  2013 in the 2014 bulletin: 3479+72+9541   =", 3479 + 72 + 9541)
-# 2025 SE53 bulletin, national row: 2024 and 2025 columns split by class, without (A97.0) and with (A97.1) alarm signs.
-show("7c. 2025-SE53 bulletin vs closed file, A97.0 and A97.1 by class", """
+# 2025 SE53 bulletin, national row: 2024 and 2025 columns split by class and form.
+show("7c. 2025-SE53 bulletin vs closed file, by form and class", """
 select f.ano, f.diagnostic, f.tipo_dx, f.n file_rows, b.n bulletin from
- (select ano, diagnostic, tipo_dx, count(*) n from L where ano in ('2024','2025') and diagnostic in ('A97.0','A97.1') group by all) f
+ (select ano, diagnostic, tipo_dx, count(*) n from L where ano in ('2024','2025') group by all) f
  join (values ('2024','A97.0','C',240833), ('2024','A97.0','P',3910), ('2024','A97.1','C',25811), ('2024','A97.1','P',241),
-              ('2025','A97.0','C',28112), ('2025','A97.0','P',4312), ('2025','A97.1','C',5966), ('2025','A97.1','P',628))
+              ('2025','A97.0','C',28112), ('2025','A97.0','P',4312), ('2025','A97.1','C',5966), ('2025','A97.1','P',628),
+              ('2024','A97.2','C',733), ('2024','A97.2','P',3), ('2025','A97.2','C',182), ('2025','A97.2','P',11))
    b(ano, diagnostic, tipo_dx, n) using (ano, diagnostic, tipo_dx) order by 1, 2, 3""")
 
 # 8. COVID-19 -------------------------------------------------------------------
 show("8. 2020 weekly: national and Tumbes counts and P share (state of emergency from SE12)", f"""
 select wk, count(*) nat, round(100*avg((tipo_dx='P')::int)) nat_pct_p,
   count(*) filter (where departamento='TUMBES') tumbes, round(100*avg((tipo_dx='P')::int) filter (where departamento='TUMBES')) tumbes_pct_p
-from L where ano='2020' and wk between 4 and 30 group by 1 order by 1""")
+from L where ano='2020' and wk between 4 and 42 group by 1 order by 1""")
+show("8c. Tumbes P share: 2020 quarantine weeks (SE12-26), rest of 2020, and 2019", """
+select case when ano='2019' then '2019' when wk between 12 and 26 then '2020 SE12-26' else '2020 other weeks' end period,
+  count(*) n, round(100*avg((tipo_dx='P')::int),1) pct_p
+from L where departamento='TUMBES' and ano in ('2019','2020') group by 1 order by 1""")
 show("8b. Pilot 4-week blocks, 2019-2021", f"""
 pivot (select departamento d, ano||'-SE'||lpad(((wk-1)//4*4+1)::varchar,2,'0') blk, count(*) n from L
        where departamento in {PILOT} and ano in ('2019','2020','2021') group by all) on d using first(n) order by blk""")

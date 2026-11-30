@@ -1,6 +1,6 @@
 # Case classes, coding and surveillance practice in the national case file, 2000 to 2025
 
-Prototype for ticket [#9](https://github.com/Goberlab/dengue-data-pipeline/issues/9). Scripts are in [`prototypes/case-file-regimes/`](../../prototypes/case-file-regimes/). Every number below comes from `analyze.py`, run on 2026-11-29 against the live file `datos_abiertos_vigilancia_dengue_2000_2025_0.csv` (SHA-256 `7865e8b2…abb8ba`, Last-Modified 2026-10-22) and the four earlier releases in `data/raw/datosabiertos-dengue-prior-versions-20261123/`.
+Prototype for ticket [#9](https://github.com/Goberlab/dengue-data-pipeline/issues/9). Scripts are in [`prototypes/case-file-regimes/`](../../prototypes/case-file-regimes/). Every number below comes from `analyze.py`, run on 2026-11-30 against the live file `datos_abiertos_vigilancia_dengue_2000_2025_0.csv` (SHA-256 `7865e8b2…abb8ba`, Last-Modified 2026-10-22) and the four earlier releases in `data/raw/datosabiertos-dengue-prior-versions-20261123/`. A council review on 2026-11-30 corrected several claims and one decision; see [Decisions](#decisions).
 
 ## Short answer
 
@@ -9,61 +9,81 @@ The datosabiertos file is CDC Perú's database after annual closure, not what su
 - 2000 to 2008: closure left most probables as probable (47 to 94% of rows).
 - 2009 to 2014: closure resolved nearly all of them. The 2009 year-end bulletin showed 8,813 probables; the closed file has 12.
 - 2015 to 2022: 9 to 28% stay probable, driven by a few departments (Ica, Loreto, Ucayali, Tumbes in 2020).
-- 2023 to 2025: under 2% stay probable.
+- 2023 to 2025: under 2% stay probable nationally, because the coastal epidemics are large and fully resolved. Loreto keeps 24% and 21% in 2023 and 2024, and Ucayali 13 to 21% through 2025.
 
-So a confirmed-only series is not comparable across years. Confirmed plus probable is.
+The regimes differ by department, so a national calendar is not enough. A confirmed-only series is not comparable across years. Confirmed plus probable is more comparable, but closure also discards cases, and the discard rate changed too: year-end bulletins ran 5 to 15% above the closed file.
 
-The written rules changed less than the data suggests. Probable has been the entry status for dengue since at least 2010. Suspected cases are not notified at all, which is why the file has no `S` rows. Confirmation by epidemiological link during outbreaks has been allowed since 2010, so the 2025 norm only narrows it. The A97 severity codes on every row, 2000 included, come from a 2010 directive that recoded older cases backwards.
+The written rules changed less than the data suggests. Probable has been the entry status for dengue since at least 2010. Suspected cases are not notified at all, which is why the file has no `S` rows. Confirmation by epidemiological link during outbreaks has been allowed since 2010, so the 2025 norm only narrows it. The A97 severity codes on every row, 2000 included, come from a 2010 directive that mapped older cases onto the new classes.
 
-Exact duplicate rows are distinct patients and must all be counted. A GERESA Loreto line list with case IDs matches 99.2% of the Loreto rows that sit in identical-row groups. Official totals and the live Observatorio counts include them.
+Exact duplicate rows are counted, as official totals and the live Observatorio count them. Chance explains most of them: shuffling onset weeks leaves 12.8% exact copies against 14.0% observed. No test can show they are distinct patients, because the national file has no case ID.
 
-Closed counts are not what was known live. At year end the live count ran 2 to 14% above the closed count. Mid-season in 2023, settled weeks ran 8 to 19% above it. Confirmed counts only grow after the fact; probables get confirmed or discarded.
+Closed counts are not what was known live. At year end the live count ran 5 to 15% above the closed count. Mid-season in 2023, settled weeks ran 8 to 23% above it. Confirmed counts mostly grow after the fact, but not in every cell: some department-weeks and district-weeks lose confirmed cases at closure.
 
 ## What the file is
 
 DS 046 ([RM 506-2012/MINSA](../../data/raw/minsa-ds046/RM506-2012.txt), §6.3) sets the annual closure. Each region does the final classification of probable cases within four weeks of notification, closes its database in the last epi-week of the year, and sends it to the national office by epi-week 9 of the next year. The datosabiertos file is that closed database, published once a year:
 
-- The prior-year column of each year-end bulletin equals the file exactly. The 2012 bulletin's 2011 column is 3,508 + 176 + 24,400 = 28,084, which is the file's 2011 row count. The 2013 bulletin gives 28,505 for 2012 (file: 28,505) and the 2014 bulletin gives 13,092 for 2013 (file: 13,091). The 2025 SE 53 bulletin's 2024 column matches cell for cell: 240,833 C and 3,910 P without alarm signs, 25,811 C and 241 P with them.
-- The current-year column runs above the closed file (table 7 in `analyze.py`):
+- The prior-year column of each year-end bulletin equals the file to within one row. The 2012 bulletin's 2011 column is 3,508 + 176 + 24,400 = 28,084, which is the file's 2011 row count. The 2013 bulletin gives 28,505 for 2012 (file: 28,505) and the 2014 bulletin gives 13,092 for 2013 (file: 13,091). The 2025 SE 53 bulletin's 2024 column matches cell for cell in all three forms: 240,833 C and 3,910 P without alarm signs, 25,811 C and 241 P with them, 733 C and 3 P severe.
+- The current-year column runs above the closed file. Table 7 in `analyze.py` compares each bulletin with the same forms and epi-weeks of the file:
 
-| Year | Year-end bulletin, C + P | Closed file | Bulletin above file |
+| Year | Year-end bulletin, C + P | Closed file, same forms and weeks | Bulletin above file |
 |---|---|---|---|
-| 2008 | 13,118 (dengue clásico only) | 12,824 | +2.3% |
-| 2009 | 15,308 (dengue clásico only) | 13,407 | +14.2% |
-| 2010 | 18,546 (without alarm signs only) | 16,842 | +10.1% |
+| 2008 | 13,118 (dengue clásico, SE 1 to 52) | 12,414 | +5.7% |
+| 2009 | 15,308 (dengue clásico, SE 1 to 52) | 13,315 | +15.0% |
+| 2010 | 18,546 (without alarm signs) | 16,669 | +11.3% |
 | 2012 | 29,964 | 28,505 | +5.1% |
 | 2013 | 13,833 | 13,091 | +5.7% |
-| 2014 | 18,928 | 17,234 | +9.8% |
-| 2025 | 39,018 (without and with alarm signs) | 35,668 (same two forms) | +9.4% |
+| 2014 | 18,928 (SE 1 to 52) | 17,002 | +11.3% |
+| 2025 | 39,018 (without and with alarm signs) | 35,668 | +9.4% |
 
 Sources: CDC Perú Boletín Epidemiológico SE 52 for 2008 to 2014 (`https://www.dge.gob.pe/portal/docs/vigilancia/boletines/<year>/52.pdf`, saved in `data/raw/dge-boletines-2008-2014/`) and the 2025 SE 53 bulletin.
 
-Once a year is in the file it barely moves. Between the July 2024 and December 2024 releases, 12,019 of 12,463 changed rows were respelled province or district names with the same ubigeo, and 1 to 193 rows a year were dropped from 2009 to 2022 (193 in 2015). Every later release changed at most 40 rows in any past year. The 2026-10-21 and 2026-10-22 releases are identical on their shared columns; the second only adds `tipo_dx` back.
+Once a year is in the file it barely moves. Between the July 2024 and December 2024 releases, 12,019 of 12,463 changed rows were respelled province or district names with the same ubigeo, and 1 to 193 rows a year were dropped from 2009 to 2022 (193 in 2015). Every later release changed at most 40 rows in any past year on the columns other than `localidad`; counting `localidad`, the December 2025 to October 2026 change touched 50. The 2026-10-21 and 2026-10-22 releases are identical on their shared columns; the second only adds `tipo_dx` back.
 
 ## Regime calendar
 
-Dates are of signature or publication. "File" is what the change does to the closed file.
+The calendar has two parts, plus a table of context events. Dates are of signature or publication. "Known from" is when a forecaster could have known the row: the date for a norm, and for a regime read from the data, epi-week 9 of the year after each closed year, the DS 046 deadline.
 
-| From | To | What changed | Effect in the file | Evidence |
-|---|---|---|---|---|
-| 2000 | 2008 | Classes dengue clásico and dengue hemorrágico. From 2004, Directiva 064-MINSA/OGE-V.01 on febrile and probable dengue cases (RM 557-2004, repealed by RM 658-2010). | P is 47 to 94% of rows. Every row already carries an A97 code. | Table 1 |
-| 2008 | 2008 | P drops to 0 in every department except Loreto (83%) and San Martín (6%). No norm found. | 2008 P is almost all Loreto. | Table 1b |
-| 2009 | 2014 | Closure resolves nearly all probables. No norm found; closure practice. | 0 to 12 P rows a year. C in these years includes cases that would be P in other years. | Tables 1, 7; 2009 bulletin: 6,495 C, 8,813 P, 5,246 discarded |
-| 2010-08 | 2025-07 | DS 037-MINSA/DGE-V.01 ([RM 658-2010](https://www.gob.pe/institucion/minsa/normas-legales/244906-658-2010-minsa)). WHO 2009 classification; codes A97.0, A97.1, A97.2 (§6.2.5); old clásico cases recoded as with or without alarm signs, hemorrágico as grave (§6.2.6); suspected cases not notified (§6.2.2); confirmation by epidemiological link during outbreaks, except severe cases (§5.2.3.2). | A97 on all years. A97.1 is 0 to 0.8% before 2011. No `S` rows ever. | [DS 037 text](https://www.hdhuacho.gob.pe/WEB/descargas_epi/vigilancia/VE007.pdf), pp. 44 to 48 |
-| 2010 SE 44 | | Regions start notifying cases with alarm signs. | A97.1 jumps from 0.8% (2010) to 12.5% (2011). | 2010 SE 52 bulletin |
-| 2011-02 | | Clinical guide [RM 087-2011](https://www.dge.gob.pe/portal/docs/tools/dengue/4.GuiaMINSAA-DGSP.pdf) uses the same classification. | Same as above. | |
-| 2012 | | DS 046 (RM 506-2012): four-week final classification, annual closure, database to the national office by SE 9. | The file is the closed database. | §6.3 |
-| 2015 | 2022 | P stays after closure again. Coincides with chikungunya surveillance (DS 057, RM 734-2014). No dengue norm change found. | P 9 to 28%, concentrated by department: Ica 37 to 94% through 2022, Loreto 14 to 62% from 2016, Ucayali up to 61%. | Table 1c |
-| 2016-12 | 2025-07 | NTS 125-MINSA/2016/CDC-INS ([RM 982-2016](https://cdn.www.gob.pe/uploads/document/file/192715/191438_RM-_N_982-2016-MINSA.pdf20180904-20266-jqjjk7.pdf?v=1593817150)). Probable is the entry status; confirmation by RT-PCR, NS1, single IgM in endemic areas, or link in outbreaks; a probable with no sample and no link is discarded (§5.1.37). | No visible break in 2017. | |
-| 2017 | | El Niño Costero. | 68,290 cases; pilot 49,999 (Piura 44,275); peak SE 18 nationally and in the pilot. | Table 9 |
-| 2019 | | DENV-2 Cosmopolitan first detected, Madre de Dios ([Amorim et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37368743/)); spreads nationally in 2022 ([Bailon et al. 2025](https://www.scielosp.org/article/rpmesp/2024.v41n4/375-384/en/)). | | |
-| 2020-03-16 | 2020-06-30 | COVID-19 national quarantine. Labs diverted to SARS-CoV-2. | National P share 3 to 10% in SE 4 to 10, 22 to 46% in SE 12 to 26, 10 to 13% in SE 30 to 32, then 33 to 44% in SE 37 to 42 during the first COVID-19 wave. Tumbes 86% P in SE 12 to 26. | Table 8, figure 3 |
-| 2023 | | El Niño Costero and Cyclone Yaku (March 2023) with DENV-2 Cosmopolitan. P falls below 2% and stays there; Ica goes from 37% to 0. | 256,641 cases; pilot 123,654; peak SE 20. | Tables 1c, 9 |
-| 2024 | | Record year. | 271,531 cases, peak SE 14; pilot 46,818. 21% of rows are exact copies, by chance. | Tables 2, 9 |
-| 2025-07-16 | | NTS 230-MINSA/CDC-2025 ([RM 473-2025](https://www.gob.pe/institucion/minsa/normas-legales/6965655-473-2025-minsa)) repeals NTS 125 and DS 037. Link confirmation narrowed to 200 m and onset within 2 prior weeks, only when no other arbovirus co-circulates, never for alarm-sign or severe cases. Rapid NS1/IgM tests no longer confirm; positives enter as probable. | 2025 is too small (35,853 cases, 0.6% P) to show an effect. The norm should push the live P share up from 2026. | NTS 230 §5.1.33, §5.1.52 |
-| 2009 SE 53 | | 81 rows in a week that does not exist: 2009 had 52 epi-weeks. 59 are Loreto. | Counting 7-day weeks on from 2009 SE 1 (from 2009-01-04), week 53 is 2010-01-03 to 01-09, which is 2010 SE 1. | Table 5 |
+**National rules and practice**
 
-The other week-53 rows fall in real 53-week years: 2003 (27), 2008 (380), 2014 (232), 2020 (1,183), 2025 (337).
+| From | To | What changed | Effect in the file | Known from | Evidence |
+|---|---|---|---|---|---|
+| 2000 | 2008 | Classes dengue clásico and dengue hemorrágico. From 2004, Directiva 064-MINSA/OGE-V.01 on febrile and probable dengue cases (RM 557-2004, repealed by RM 658-2010). | P is 47 to 94% of rows. Every row already carries an A97 code. | Each year at SE 9 of the next | Table 1 |
+| 2008 | 2008 | P drops to 0 in every department except Loreto (83%), San Martín (6%) and Ucayali (2 of 931 rows). No norm found. | 2008 P is almost all Loreto. | 2009 SE 9 | Table 1b |
+| 2009 | 2014 | Closure resolves nearly all probables. No norm found; closure practice. | 0 to 12 P rows a year. C in these years includes cases that would be P in other years. | Each year at SE 9 of the next | Tables 1, 7; 2009 bulletin: 6,495 C, 8,813 P, 5,246 discarded |
+| 2010-08 | 2025-07 | DS 037-MINSA/DGE-V.01 ([RM 658-2010](https://www.gob.pe/institucion/minsa/normas-legales/244906-658-2010-minsa)). WHO 2009 classification; codes A97.0, A97.1, A97.2 (§6.2.5); old clásico cases mapped to without or with alarm signs, hemorrágico to grave (§6.2.6); suspected cases not notified (§6.2.2); confirmation by epidemiological link during outbreaks, except severe cases (§5.2.3.2). | A97 on all years. A97.1 is 0 to 0.8% before 2011. No `S` rows ever. | 2010-08 | [DS 037 text](https://www.hdhuacho.gob.pe/WEB/descargas_epi/vigilancia/VE007.pdf), pp. 44 to 48 |
+| 2010 SE 44 | | Regions start notifying cases with alarm signs. | A97.1 jumps from 0.8% (2010) to 12.5% (2011). | 2010 SE 52 bulletin | 2010 SE 52 bulletin |
+| 2011-02 | | Clinical guide [RM 087-2011](https://www.dge.gob.pe/portal/docs/tools/dengue/4.GuiaMINSAA-DGSP.pdf) uses the same classification. | Same as above. | 2011-02 | |
+| 2012 | | DS 046 (RM 506-2012): four-week final classification, annual closure, database to the national office by SE 9. | The file is the closed database. | 2012 | §6.3 |
+| 2015 | 2022 | P stays after closure again. Coincides with chikungunya surveillance (DS 057, RM 734-2014). No dengue norm change found. | P 9 to 28% nationally. See the department table. | Each year at SE 9 of the next | Table 1c |
+| 2016-12 | 2025-07 | NTS 125-MINSA/2016/CDC-INS ([RM 982-2016](https://cdn.www.gob.pe/uploads/document/file/192715/191438_RM-_N_982-2016-MINSA.pdf20180904-20266-jqjjk7.pdf?v=1593817150)). Probable is the entry status; confirmation by RT-PCR, ELISA NS1, single IgM in endemic areas, or link in outbreaks; link means contact within the two weeks before symptoms (§5.1.23); alarm-sign and severe cases need a sample (§5.1.36 b); a probable with no sample and no link is discarded (§5.1.37). | No visible break in 2017. | 2016-12 | |
+| 2020-03-16 | 2020-06-30 | COVID-19 national quarantine. Labs diverted to SARS-CoV-2. | National P share 3 to 10% in SE 4 to 10, 22 to 46% in SE 12 to 26, 10 to 13% in SE 30 to 32, then 33 to 44% in SE 37 to 42 during the first COVID-19 wave. Tumbes 86% P in SE 12 to 26. | 2021 SE 9 | Tables 8, 8c; figure 3 |
+| 2023 | 2025 | P falls below 2% nationally. Ica goes from 37% to 0. Loreto and Ucayali stay higher. | See the department table. | Each year at SE 9 of the next | Table 1c |
+| 2025-07-16 | | NTS 230-MINSA/CDC-2025 ([RM 473-2025](https://www.gob.pe/institucion/minsa/normas-legales/6965655-473-2025-minsa)) repeals NTS 125 and DS 037. Link confirmation adds a 200 m radius and requires that no other arbovirus co-circulates (§5.1.33). Rapid NS1 and IgM tests are regulated for the first time: outside epidemics a positive enters as probable; during epidemics it supports the diagnosis (§5.1.52.4 g, h). | 2025 is too small (35,853 cases, 0.6% P) to show an effect. | 2025-07-16 | NTS 230 §5.1.33, §5.1.52.4 |
+
+**Department × year closure state.** One row per department and year: rows, C, P, P share, and `available_at` = epi-week 9 of the next year. Tables 1b and 1c in `analyze.py` show the P shares. The departments that differ most from the national regime:
+
+- Loreto: 83% P in 2008, when the rest of the country had none; 14 to 62% from 2016 to 2024; 0 in 2025.
+- Ica: 37 to 94% P from 2015 to 2022, then 0.
+- Ucayali: up to 61% P from 2019 to 2022, and 13 to 21% from 2023 to 2025.
+- Tumbes: 56% in 2017 and 76% in 2020, near 0 otherwise.
+
+**Context events.** These are not breaks in the case file. They explain outbreak sizes and stay out of the regime tables.
+
+| Year | Event | In the file | Evidence |
+|---|---|---|---|
+| 2017 | El Niño Costero. | 68,290 cases; pilot 49,999 (Piura 44,275); peak SE 18 nationally and in the pilot. | Table 9 |
+| 2019 | DENV-2 Cosmopolitan first detected, Madre de Dios ([Amorim et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37368743/)); spreads nationally in 2022 ([Bailon et al. 2025](https://www.scielosp.org/article/rpmesp/2024.v41n4/375-384/en/)). | | |
+| 2023 | El Niño Costero and Cyclone Yaku (March 2023) with DENV-2 Cosmopolitan. | 256,641 cases; pilot 123,654; peak SE 20. | Table 9 |
+| 2024 | Record year. | 271,531 cases, peak SE 14; pilot 46,818. | Table 9 |
+
+**2009 SE 53.** 81 rows sit in a week that does not exist: 2009 had 52 epi-weeks. They are cases from 1 to 3 January 2009. Epi-week 53 of 2008 ran from 2008-12-28 to 2009-01-03, so a case with onset on those days gets epi-week 53 and calendar year 2009. Three checks agree:
+
+- The 59 Loreto rows fit GERESA Loreto case IDs that national rows leave unmatched in GERESA's week 1 of 2009: 58 of 59 fit. In every other week from 2008 SE 50 to 2010 SE 3, 0 to 8 fit (table 5d). GERESA counts weeks from Monday, so its first week of 2009 contains 1 to 3 January.
+- National 2008 SE 53 dips to 380 between 424 and 513; the 81 rows fill it. Added to 2010 SE 1 they would raise 154 to 235.
+- Six districts with these rows, among them Illimo, Los Órganos and Pariñas in the pilot, had cases from 2008 SE 52 to 2009 SE 2 and none from 2009 SE 51 to 2010 SE 2.
+
+They move to 2008 SE 53 with a flag. The other week-53 rows fall in real 53-week years: 2003 (27), 2008 (380), 2014 (232), 2020 (1,183), 2025 (337). No other year has the same error.
 
 ![Probable share by year](case-file-regimes/p-share-by-year.png)
 
@@ -71,19 +91,21 @@ The other week-53 rows fall in real 53-week years: 2003 (27), 2008 (380), 2014 (
 
 `tipo_dx` holds only C and P. That is by rule, not by filtering: DS 037 §6.2.2 says suspected cases are not notified, and NTS 125 and NTS 230 make probable the first dengue status. The dictionary's `S = Sospechoso` is shared boilerplate from other diseases. Discarded cases are removed at closure.
 
-What a "C" means depends on the closure regime. In 2009 the year-end bulletin had 6,495 confirmed, 8,813 probable and 5,246 discarded dengue clásico cases. The closed file has 13,395 C and 12 P. Closure therefore confirmed about 6,900 probables and dropped about 1,900. In 2010 the bulletin had 11,253 C and 7,293 P without alarm signs; the file has 16,842 C and 0 P. A model trained on confirmed cases would see a jump in 2009 that is bookkeeping.
+What a "C" means depends on the closure regime. In 2009 the year-end bulletin had 6,495 confirmed, 8,813 probable and 5,246 discarded dengue clásico cases for SE 1 to 52. The closed file has 13,303 C and 12 P for the same form and weeks. Closure therefore confirmed about 6,800 probables and dropped about 2,000, nearly a quarter of them. In 2010 the bulletin had 11,253 C and 7,293 P without alarm signs; the file has 16,669 C and 0 P. A model trained on confirmed cases would see a jump in 2009 that is bookkeeping.
 
 The CDC extract frozen at 2023 SE 19 (Mills et al.) confirms the source database is the same. For 2010 to 2022 it matches the file to within 40 cases per class per year. It also had no probables for 2010 and 2011.
 
 ## Severity coding
 
-Every row uses A97.0, A97.1 or A97.2, never A90 or A91. WHO added A97 to ICD-10 only in the 2016 version (ratified October 2013), but DS 037 adopted it for Peru in August 2010 and ordered old cases recoded. In practice clásico went to A97.0 and hemorrágico to A97.2. The split between without and with alarm signs is meaningless before 2011. `enfermedad` is the text label of `diagnostic` and carries no extra information; only its spelling drifts between releases (SEÑALES or SIGNOS).
+Every row uses A97.0, A97.1 or A97.2, never A90 or A91. WHO added A97 to ICD-10 only in the 2016 version (ratified October 2013), but DS 037 adopted it for Peru in August 2010 and set how old cases map onto it. In practice clásico went to A97.0 and hemorrágico to A97.2. The file does not say when each old record was recoded. The split between without and with alarm signs is meaningless before 2011. `enfermedad` is the text label of `diagnostic` and carries no extra information; only its spelling drifts between releases (SEÑALES or SIGNOS).
 
 ## Closed counts versus live counts
 
-The 2023 SE 19 extract shows what CDC had mid-season. For onset weeks 1 to 17, the closed file is 7.5 to 18.9% lower than the snapshot. Week 18 is 2.1% higher and week 19 is 80% higher, from late reports. In the snapshot, 41,791 of 83,693 cases in weeks 1 to 19 were probable (50%); in the closed file, 1,589 of 81,666 are (2%).
+The 2023 SE 19 extract shows what CDC had mid-season. For onset weeks 1 to 17, the snapshot was 8.2 to 23.3% above the closed file. Week 18 is 2.1% below it and week 19 is 44% below, from late reports. In the snapshot, 41,791 of 83,693 cases in weeks 1 to 19 were probable (50%); in the closed file, 1,589 of 81,666 are (2%).
 
-Department by department, confirmed counts in the closed file are never below the snapshot. The drop is all probables being discarded: Loreto −32%, La Libertad −32%, Ucayali −27%, Tumbes −22%, Piura −18% for onset weeks 1 to 15. Where testing caught up, probables became confirmed: in Piura, 7,037 probables and 4,878 confirmed became 9,784 confirmed.
+Summed over onset weeks 1 to 15, no department has fewer confirmed cases in the closed file than in the snapshot. Most of the drop is probables being discarded: Loreto −32%, La Libertad −32%, Ucayali −27%, Tumbes −22%, Piura −18%. Where testing caught up, probables became confirmed: in Piura, 7,037 probables and 4,878 confirmed became 9,784 confirmed.
+
+Week by week it is not monotone. In onset weeks 1 to 17, 16 of 315 department-weeks have fewer confirmed cases in the closed file, 58 cases in all; the worst is Loreto week 2, 240 to 210. At district level, 126 of 3,481 district-weeks with matching names lose 216 confirmed cases. Onset weeks get corrected and some confirmations are reversed. Late reports go the other way: Lambayeque grew 11% and Cajamarca 32% over weeks 1 to 15. The snapshot also holds 118 cases with no department (table 6c).
 
 ![2023 snapshot vs closed file](case-file-regimes/snapshot-2023-vs-closed.png)
 
@@ -95,7 +117,7 @@ The live source behaves the same way today. In #3, the Observatorio showed Piura
 
 The clearest COVID-19 signature is in the case class, not the counts. Nationally, counts did not drop at SE 12 (1,190 in SE 11, 1,001 in SE 12, 1,442 in SE 16). The probable share went from 3 to 10% to 22 to 46%, fell back as the season ended, and rose again to 44% during the first COVID-19 wave.
 
-- Tumbes: the 2020 season kept growing through the quarantine (512 and 590 cases in the four-week blocks from SE 13 and SE 17). 86% of quarantine-week cases stayed probable, against 66% outside it and 0 to 1% in 2019.
+- Tumbes: the 2020 season kept growing through the quarantine (512 and 590 cases in the four-week blocks from SE 13 and SE 17). 86% of quarantine-week cases stayed probable, against 66% in the rest of 2020 and under 1% in 2019.
 - Piura: a small 2020 season (125 cases, against 70 in 2019 and 4,072 in 2021). [Plasencia-Dueñas et al. 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8661613/) found Piura the only endemic region whose incidence fell during the pandemic (IRR 0.83 adjusted) and raise under-reporting as one explanation.
 - Lambayeque: 568 cases in 2020 against 770 in 2019, almost all confirmed. [Zhou-Chau et al. 2025](http://www.scielo.org.pe/scielo.php?pid=S2308-05312025000100107&script=sci_arttext&tlng=es) found median notification delay grew from 4 to 6 days in Chiclayo and from 4 to 8.5 in Ferreñafe, correlated with COVID-19 cases (p = 0.042).
 
@@ -105,35 +127,36 @@ The file cannot separate under-reporting from a real low season, because there i
 
 14.0% of rows (148,787) are exact copies of another row on all 15 columns, and 22.9% sit in an identical-row group. Groups reach 27 rows. The share follows outbreak size: 39.2% in 2011, 21.1% in 2024, 2.4% in 2018.
 
-The rows are distinct patients. The file only has district, onset week, age in years, sex, locality and severity, so in a big outbreak many patients share all of them. Three tests:
+The file only has district, onset week, age in years, sex, locality and severity, so in a big outbreak many patients share all of them. Three checks:
 
-1. Case IDs. The GERESA Loreto line list (Carcamo et al. 2025, obtained by public-information request, with a case `id`) covers 2000 to 2021. For each district, year, week, age and sex, I counted national rows against distinct GERESA IDs. 99.2% of national rows in identical-row groups are matched one for one by distinct IDs, more than the 97.2% for singleton rows. In Iquitos, 2011 SE 3, the national file has 35 rows for one-year-old boys, 27 of them identical, and GERESA has 41 distinct IDs.
-2. Chance. Shuffling onset weeks within each district-year breaks any real duplication but keeps the outbreak's size and age mix. The shuffled file still has 12.8% exact copies, against 14.0% observed. Chance alone explains about nine-tenths of them. The rest fits real clustering, such as the same locality in the same week.
+1. Chance. Shuffling onset weeks within each district-year keeps the outbreak's size and age mix and breaks copies tied to one week. The shuffled file still has 12.8% exact copies, against 14.0% observed. About 1.2% of rows are copies beyond chance. The worst department-year is Ucayali 2012, 4.0% above the shuffled rate (table 2b). That is the most deduplication could remove, and real clustering, such as one locality in one week, explains part of it.
+2. Case IDs, a weak test. The GERESA Loreto line list (Carcamo et al. 2025, obtained by public-information request) gives each notification an `id`, 2000 to 2021. For each district, year, week, age and sex, I counted national rows against distinct GERESA IDs. 99.2% of rows in cells with an exact copy are matched one for one, against 97.2% in other cells. But GERESA holds more IDs than the national file has rows in every year, up to 3.3 times in 2010, so this test passes almost regardless. In the years where the counts are close, the result holds: in 2013, 103 IDs per 100 rows, 98.5% against 98.9%; in 2011, 121 per 100, 99.9% against 99.5% (table 3a). An `id` is a notification record, not a patient.
 3. Official counts. CDC's bulletins, dashboards and the live Observatorio count every row. The CDC dashboards give 256,641, 271,531 and 35,853 for 2023 to 2025, the file's row counts. The Observatorio matches the file on 99.2% of Piura district-weeks (#3). The live source only gives counts, so deduplication could not be applied at serving time anyway.
 
 ## Smaller notes
 
-- 14 rows have impossible ages in years (113 to 71,963,641), 12 of them in 2017. Not a panel concern; flag for any age work.
-- `diresa` is the notifying health directorate (31 and 32 both cover Piura), not a department code.
+- 14 rows have impossible ages in years (113 to 71,963,641), 11 of them in 2017. Not a panel concern; flag for any age work.
+- `diresa` is the notifying health directorate, looked up from the ubigeo; it is not a department code. Piura rows carry 31, 32 and 48.
 - `localidad` is free text with stray quotes in some releases (`"PSJE. VICTORIA N"51"`). `load.py` splits around it. The ingest step needs the same defence.
 
 ## Recommendations for the spec
 
-1. The case count is every row, confirmed plus probable. Carry `cases_confirmed` and `cases_probable` as separate panel values so the modeler can choose, and never present a confirmed-only series across 2009 to 2014.
-2. The datosabiertos file is the closed version. Its values get `available_at` = the release's publication time (for 2025, 2026-10-22), never the epi-week. Live values come from Observatorio snapshots and get their snapshot time. Expect closed values 5 to 19% below live values for settled weeks, and above them for the last 2 to 3 weeks.
-3. No deduplication of any kind. Monitor each new release instead: rows per year against the previous release, and the exact-copy share against the shuffled baseline. A release that doubles a year shows up there.
-4. Re-key the 81 rows of 2009 SE 53 to 2010 SE 1 and keep a flag on them.
-5. Ship the regime calendar as a small static table next to the panel: one row per regime with start and end epi-week and a code. The modeler decides whether to use it as a feature, a break or a weight.
+1. The case count is every row, confirmed plus probable. Carry `cases_confirmed` and `cases_probable` as separate panel values so the modeler can choose, and never present a confirmed-only series across 2009 to 2014. When a release has no `tipo_dx`, as three of the five archived releases do, both are missing, never 0.
+2. The datosabiertos file is the closed version. A closed year Y gets `available_at` = epi-week 9 of Y + 1, the DS 046 deadline, flagged as a proxy; the year-end bulletins show the closed values were public by then. Releases we archive get their own publication time from then on. Live values come from Observatorio snapshots and get their snapshot time. Year-end live counts ran 5 to 15% above closed counts, and settled weeks mid-season 8 to 23%. Single cells can go either way, and confirmed counts can fall.
+3. No deduplication of any kind. Monitor each new release instead: rows per year against the previous release, and the exact-copy share against the shuffled baseline, by department and year so a double load in one region is not lost in the national rate.
+4. Move the 81 rows of 2009 SE 53 to 2008 SE 53 and keep a flag on them.
+5. Ship the regime calendar as static tables next to the panel: the national rules and practice table, the department × year closure-state table, and the context events apart from both. Every row carries the date it was known from. The modeler decides whether to use them as features, breaks or weights.
 6. Treat A97.1 and A97.2 shares as meaningful only from 2011.
 
-## Decisions (2026-11-29)
+## Decisions
 
-All four recommendations were accepted on [#9](https://github.com/Goberlab/dengue-data-pipeline/issues/9):
+Taken on [#9](https://github.com/Goberlab/dengue-data-pipeline/issues/9) on 2026-11-29 and revised after the council review on 2026-11-30:
 
-1. Count every row as one case, the way the Observatorio and CDC's bulletins do. No deduplication; monitor each release instead.
-2. Re-key the 81 rows of 2009 SE 53 to 2010 SE 1, with a flag.
-3. Carry `cases_confirmed` and `cases_probable` as separate panel values.
-4. Ship the regime calendar as a static table next to the panel.
+1. Count every row as one case, the way the Observatorio and CDC's bulletins do. No deduplication; monitor each release by department and year instead.
+2. Move the 81 rows of 2009 SE 53 to 2008 SE 53, with a flag. This replaces the 2026-11-29 decision to move them to 2010 SE 1, which would have put them a year late.
+3. Carry `cases_confirmed` and `cases_probable` as separate panel values, missing when a release lacks `tipo_dx`.
+4. Ship the regime calendar as static tables next to the panel: national rules, department × year closure state, and context events, each row with the date it was known from.
+5. A closed historical year gets `available_at` = epi-week 9 of the next year, flagged as a proxy.
 
 ## Reproduce
 
@@ -143,10 +166,12 @@ uv run prototypes/case-file-regimes/analyze.py   # every table in this doc
 uv run prototypes/case-file-regimes/charts.py    # the three figures
 ```
 
-Inputs, all gitignored: the live CSV in `~/Downloads/`, the four releases in `data/raw/datosabiertos-dengue-prior-versions-20261123/`, `data/raw/loreto-synchrony/dengue.csv` (GERESA Loreto, from [healthinnovation/loreto_synchrony](https://github.com/healthinnovation/loreto_synchrony)), `data/raw/mills-peru-dengue-province/2010_2021_cases_full_data.csv` (CDC extract frozen at 2023 SE 19, from [cathalmills/peru_dengue_province](https://github.com/cathalmills/peru_dengue_province)), the bulletins in `data/raw/dge-boletines-2008-2014/`, and the norms in `data/raw/case-definition-norms/` and `data/raw/minsa-ds046/`.
+Inputs, all gitignored: the live CSV in `~/Downloads/`, the four releases in `data/raw/datosabiertos-dengue-prior-versions-20261123/`, `data/raw/loreto-synchrony/dengue.csv` (GERESA Loreto, from [healthinnovation/loreto_synchrony](https://github.com/healthinnovation/loreto_synchrony)), `data/raw/mills-peru-dengue-province/2010_2021_cases_full_data.csv` (CDC extract frozen at 2023 SE 19, from [cathalmills/peru_dengue_province](https://github.com/cathalmills/peru_dengue_province)), the bulletins in `data/raw/dge-boletines-2008-2014/` and `data/raw/dge-boletines-pdfs/`, and the norms in `data/raw/case-definition-norms/` and `data/raw/minsa-ds046/`.
 
 ## Not settled
 
 - Why closure resolved nearly all probables from 2008 (outside Loreto) to 2014 and stopped doing so in 2015. No norm explains either change. A CDC Perú query would.
 - How bulletins dated cases before 2015 (onset or notification week). The year totals agree, so the panel is unaffected.
+- The 22 rows of 2009 SE 53 outside Loreto move by the same reasoning; no case-ID list covers them.
+- Whether the closed values for each year were public at SE 9 of the next year. The bulletins prove they were by the next year-end bulletin; SE 9 is the legal deadline, not an observed date.
 - The exact ENFEN dates of the 2017 and 2023 coastal El Niño events. The climate panel's Niño 1+2 series carries the timing, so the calendar only needs the year.
