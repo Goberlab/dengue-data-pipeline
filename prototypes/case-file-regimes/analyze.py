@@ -23,6 +23,7 @@ LIVE = D / "release_2026-10-22.parquet"
 PILOT = "('PIURA','TUMBES','LAMBAYEQUE')"
 
 con = duckdb.connect()
+con.execute("set threads=1")  # random() is only reproducible single-threaded
 con.execute("select setseed(0.42)")
 con.execute(f"create view L as select * exclude(rownum), semana::int wk from '{LIVE}'")
 COLS = [r[0] for r in con.execute(f"describe select * exclude(rownum) from '{LIVE}'").fetchall()]
@@ -46,6 +47,8 @@ from L group by 1 order by 1""")
 show("1b. P share by department, 2000-2009 (percent)", """
 pivot (select departamento d, ano, round(100*avg((tipo_dx='P')::int))::int p from L where ano<='2009' group by all)
 on ano using first(p) order by d""")
+show("1b2. 2008 departments with any P row", """
+select departamento, count(*) n, count(*) filter (where tipo_dx='P') n_p from L where ano='2008' group by 1 having n_p>0 order by n_p desc""")
 show("1c. P share by department, 2015-2025 (percent)", """
 pivot (select departamento d, ano, round(100*avg((tipo_dx='P')::int))::int p from L where ano>='2015' group by all)
 on ano using first(p) order by d""")
@@ -68,6 +71,8 @@ union all
 select 'ALL', sum(k), sum(k-1), round(100.0*sum(k-1)/sum(k),1),
   (select round(100.0*sum(k-1)/sum(k),1) from GS), max(k) from G
 order by 1""")
+show("2a. Rows that sit in an identical-row group (k>1)", """
+select sum(k) filter (where k>1) rows_in_groups, sum(k) all_rows, round(100.0*sum(k) filter (where k>1)/sum(k),1) pct from G""")
 show("2b. Department-years with the most exact copies above the shuffled baseline (1,000+ rows)", """
 with o as (select ano, departamento, sum(k) n, sum(k-1) e from G group by all),
      s as (select ano, departamento, sum(k-1) e from GS group by all)
@@ -122,6 +127,8 @@ for a, b in zip(names, names[1:]):
     select coalesce(rm.ano, ad.ano) ano, coalesce(rm.n,0) removed, coalesce(ad.n,0) added
     from rm full join ad using (ano) where coalesce(ad.n,0) < 30000 order by 1""")
 K2 = K.replace("provincia,distrito,", "")
+tdx = [(r, "tipo_dx" in [c[0] for c in con.execute(f"describe select * from '{D}/release_{r}.parquet'").fetchall()]) for r in REL]
+print("\n## 4d. Releases with a tipo_dx column:", ", ".join(f"{r} {'yes' if t else 'no'}" for r, t in tdx))
 show("4c. 2024-07-17 -> 2024-12-11, ignoring province and district names: rows removed / added", f"""
 with A as (select {K2}, enfermedad, row_number() over (partition by {K2},enfermedad) i from r20240717),
      B as (select {K2}, enfermedad, row_number() over (partition by {K2},enfermedad) i from r20241211)
@@ -138,19 +145,34 @@ group by all order by 1, 2""")
 # Where do the 59 Loreto rows of 2009-SE53 fit? For each candidate week, GERESA IDs not already
 # matched by national rows in that week ("surplus"), and how many of the 59 rows fit that surplus by
 # district, age and sex. A week that holds them fits nearly all; other weeks fit about one in ten.
-con.execute("create table X53 as select ubigeo, edad age, sexo sex, count(*) n from L where departamento='LORETO' and ano='2009' and wk=53 group by all")
-cand = [("2008", w) for w in range(50, 54)] + [("2009", w) for w in range(1, 4)] + [("2009", w) for w in (51, 52)] + [("2010", w) for w in range(1, 4)]
+con.execute("""create table X53 as select ubigeo, edad age, case tipo_edad when 'A' then 'years' when 'M' then 'months' else 'days' end u,
+  sexo sex, count(*) n from L where departamento='LORETO' and ano='2009' and wk=53 group by all""")
+cand = [("2008", w) for w in range(50, 54)] + [("2009", w) for w in range(1, 53)] + [("2010", w) for w in range(1, 4)]
 fit = []
 for y, w in cand:
     s, f = con.execute(f"""
-      with g as (select ubigeo, age, sex, count(distinct id) m from GL where year='{y}' and week::int={w} group by all),
-           nat as (select ubigeo, edad age, sexo sex, count(*) k from L where departamento='LORETO' and ano='{y}' and wk={w} group by all),
-           sur as (select ubigeo, age, sex, greatest(coalesce(m,0)-coalesce(k,0),0) s from g full join nat using (ubigeo, age, sex))
-      select (select sum(s) from sur), sum(least(X53.n, coalesce(sur.s,0))) from X53 left join sur using (ubigeo, age, sex)""").fetchone()
+      with g as (select ubigeo, age, age_units u, sex, count(distinct id) m from GL where year='{y}' and week::int={w} group by all),
+           nat as (select ubigeo, edad age, case tipo_edad when 'A' then 'years' when 'M' then 'months' else 'days' end u, sexo sex, count(*) k
+                   from L where departamento='LORETO' and ano='{y}' and wk={w} group by all),
+           sur as (select ubigeo, age, u, sex, greatest(coalesce(m,0)-coalesce(k,0),0) s from g full join nat using (ubigeo, age, u, sex))
+      select (select sum(s) from sur), sum(least(X53.n, coalesce(sur.s,0))) from X53 left join sur using (ubigeo, age, u, sex)""").fetchone()
     fit.append((y, w, int(s or 0), int(f or 0)))
 con.execute("create table FIT (yr varchar, wk int, geresa_surplus int, fit_of_59 int)")
 con.executemany("insert into FIT values (?,?,?,?)", fit)
-show("5d. Loreto 2009-SE53 rows (59): fit to GERESA IDs left unmatched in each candidate week", "select * from FIT")
+show("5d. Loreto 2009-SE53 rows (59): fit to GERESA IDs left unmatched, 2008-SE50 to 2010-SE3, best 8 weeks",
+     "select * from FIT order by fit_of_59 desc limit 8")
+show("5f. Class of the 2009-SE53 rows and of Loreto 2008-SE53", """
+select 'all 2009-SE53 rows' grp, count(*) n, count(*) filter (where tipo_dx='C') n_c, count(*) filter (where tipo_dx='P') n_p from L where ano='2009' and wk=53
+union all
+select 'Loreto 2008-SE53', count(*), count(*) filter (where tipo_dx='C'), count(*) filter (where tipo_dx='P') from L where departamento='LORETO' and ano='2008' and wk=53""")
+show("5g. GERESA notification dates in its 2008 week 53 and 2009 week 1", """
+select year, week, count(distinct id) ids, min(strptime(date_not,'%d/%m/%Y')::date) first_notified
+from GL where (year='2008' and week='53') or (year='2009' and week='1') group by all order by 1""")
+show("5e. Districts with 2009-SE53 rows: national rows near each year end", """
+select departamento, distrito, ubigeo,
+  count(*) filter (where (ano='2008' and wk>=52) or (ano='2009' and wk<=2)) near_2009,
+  count(*) filter (where (ano='2009' and wk in (51,52)) or (ano='2010' and wk<=2)) near_2010
+from L where ubigeo in (select ubigeo from L where ano='2009' and wk=53) group by all order by near_2010, near_2009 desc""")
 
 # 6. Live snapshot vs closed file: CDC extract frozen at 2023-SE19 ----------------
 con.execute(f"""create view M as select Departamnento dep, Ano ano, Semana::int wk, "Tipo de diagnóstico" t, DIS::int n
@@ -172,19 +194,34 @@ select dep, s_c, s_p, f_c, f_p, coalesce(f_c,0)+coalesce(f_p,0)-coalesce(s_c,0)-
 from (select dep, coalesce(sum(n) filter (where t like 'C%'),0) s_c, coalesce(sum(n) filter (where t like 'P%'),0) s_p from M where ano='2023' and wk<=15 group by 1)
 full join (select departamento dep, count(*) filter (where tipo_dx='C') f_c, count(*) filter (where tipo_dx='P') f_p from L where ano='2023' and wk<=15 group by 1) using (dep)
 order by diff""")
-show("6d. 2023 onset weeks 1-17: cells where the closed file has fewer confirmed cases than the snapshot", """
-with sd as (select dep, wk, sum(n) filter (where t like 'C%') s from M where ano='2023' and wk<=17 group by all),
+# Names are normalised (accents and stray characters dropped) and districts keyed by department,
+# province and district. Full joins keep cells that fall to 0 on either side.
+NORM = "regexp_replace(upper(strip_accents({})), '[^A-Z]', '', 'g')"
+show("6d. 2023 onset weeks 1-17: cells where the closed file has fewer confirmed cases than the snapshot", f"""
+with sd as (select dep, wk, sum(n) filter (where t like 'C%') s from M where ano='2023' and wk<=17 and dep is not null group by all),
      fd as (select departamento dep, wk, count(*) filter (where tipo_dx='C') f from L where ano='2023' and wk<=17 group by all),
-     sx as (select dep, upper(Distrito) dist, wk, sum(n) filter (where t like 'C%') s
-            from (select *, Departamnento dep, Semana::int wk, "Tipo de diagnóstico" t, DIS::int n
-                  from read_csv('""" + f"{RAW}" + """/mills-peru-dengue-province/2010_2021_cases_full_data.csv', header=true, all_varchar=true))
-            where Ano='2023' and wk<=17 group by all),
-     fx as (select departamento dep, distrito dist, wk, count(*) filter (where tipo_dx='C') f from L where ano='2023' and wk<=17 group by all)
-select 'department-week' grain, count(*) cells, count(*) filter (where f<s) cells_fewer, sum(s-f) filter (where f<s) cases_fewer, min(f-s) worst
-from sd join fd using (dep, wk)
+     dw as (select dep, wk, coalesce(s,0) s, coalesce(f,0) f from sd full join fd using (dep, wk)),
+     sx as (select {NORM.format('Departamnento')} dep, {NORM.format('Provincia')} prov, {NORM.format('Distrito')} dist, Semana::int wk,
+                   coalesce(sum(DIS::int) filter (where "Tipo de diagnóstico" like 'C%'),0) s
+            from read_csv('{RAW}/mills-peru-dengue-province/2010_2021_cases_full_data.csv', header=true, all_varchar=true)
+            where Ano='2023' and Semana::int<=17 and Departamnento is not null group by all),
+     fx as (select {NORM.format('departamento')} dep, {NORM.format('provincia')} prov, {NORM.format('distrito')} dist, wk,
+                   count(*) filter (where tipo_dx='C') f from L where ano='2023' and wk<=17 group by all),
+     both_ as (select distinct dep, prov, dist from sx intersect select distinct dep, prov, dist from fx),
+     xw as (select dep, prov, dist, wk, coalesce(s,0) s, coalesce(f,0) f
+            from (select * from sx semi join both_ using (dep, prov, dist)) full join (select * from fx semi join both_ using (dep, prov, dist)) using (dep, prov, dist, wk))
+select 'department-week' grain, count(*) cells, count(*) filter (where f<s) cells_fewer, sum(s-f) filter (where f<s) cases_fewer,
+  count(*) filter (where f=0 and s>0) cells_to_zero, min(f-s) worst from dw
 union all
-select 'district-week (names matched)', count(*), count(*) filter (where f<s), sum(s-f) filter (where f<s), min(f-s)
-from sx join fx using (dep, dist, wk)""")
+select 'district-week, districts in both sources', count(*), count(*) filter (where f<s), sum(s-f) filter (where f<s),
+  count(*) filter (where f=0 and s>0), min(f-s) from xw
+union all
+select 'districts in snapshot only', (select count(*) from (select distinct dep, prov, dist from sx except select * from both_)), null, null, null, null""")
+show("6e. Department-weeks with the largest confirmed drop", """
+with sd as (select dep, wk, sum(n) filter (where t like 'C%') s from M where ano='2023' and wk<=17 and dep is not null group by all),
+     fd as (select departamento dep, wk, count(*) filter (where tipo_dx='C') f from L where ano='2023' and wk<=17 group by all)
+select dep, wk, coalesce(s,0) snapshot_c, coalesce(f,0) closed_c from sd full join fd using (dep, wk)
+where coalesce(f,0) < coalesce(s,0) order by coalesce(f,0)-coalesce(s,0) limit 5""")
 
 # 7. Year-end bulletins vs closed file --------------------------------------------
 # Hand-copied from CDC Perú Boletín Epidemiológico SE 52 PDFs
@@ -218,9 +255,9 @@ print("\n7b. Prior-year columns in later bulletins equal the closed file:"
       "\n  2013 in the 2014 bulletin: 3479+72+9541   =", 3479 + 72 + 9541)
 # 2025 SE53 bulletin, national row: 2024 and 2025 columns split by class and form.
 show("7c. 2025-SE53 bulletin vs closed file, by form and class", """
-select f.ano, f.diagnostic, f.tipo_dx, f.n file_rows, b.n bulletin from
+select ano, diagnostic, tipo_dx, coalesce(f.n,0) file_rows, b.n bulletin from
  (select ano, diagnostic, tipo_dx, count(*) n from L where ano in ('2024','2025') group by all) f
- join (values ('2024','A97.0','C',240833), ('2024','A97.0','P',3910), ('2024','A97.1','C',25811), ('2024','A97.1','P',241),
+ full join (values ('2024','A97.0','C',240833), ('2024','A97.0','P',3910), ('2024','A97.1','C',25811), ('2024','A97.1','P',241),
               ('2025','A97.0','C',28112), ('2025','A97.0','P',4312), ('2025','A97.1','C',5966), ('2025','A97.1','P',628),
               ('2024','A97.2','C',733), ('2024','A97.2','P',3), ('2025','A97.2','C',182), ('2025','A97.2','P',11))
    b(ano, diagnostic, tipo_dx, n) using (ano, diagnostic, tipo_dx) order by 1, 2, 3""")
