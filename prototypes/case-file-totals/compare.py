@@ -128,58 +128,88 @@ order by l.geo <> 'PERU', l.geo, l.year
 """))
 
 # The proposed release check, replayed. Raw `ano`, before #9's 2009 SE 53 re-keying.
-#   pending: CDC has closed the year but the release doesn't cover it yet (year absent
-#            from both this release and the previous one)
-#   hold:    year present in the previous release but absent now; pilot department with
-#            0 rows where CDC's figure is above 25; or |diff| > 25 rows AND > 1%
-#   warn:    any other nonzero difference
-#   ok:      exact
+#   hold:    a year (national) in the previous release is gone, or a pilot department-year
+#            with more than 25 rows in the previous release is gone. Checked release
+#            against release, whether or not CDC has a figure for that year.
+#   hold:    a pilot department has 0 rows where CDC's closed figure is above 25, or
+#            |diff| > 25 rows AND > 1% (unrounded) against CDC's closed figure.
+#   pending: CDC has closed a year the release doesn't cover yet, within 12 months of
+#            that year's end; after that it becomes a warning.
+#   warn:    any other nonzero difference.
+#   ok:      exact.
 FLOOR, PCT = 25, 1.0
-con.sql(f"""
-create table replay as
+
+
+def replay_sql(rc: str) -> str:
+    return f"""
 with rel as (
   select release, lag(release) over (order by release) as prev
-  from (select distinct release from relcounts)
+  from (select distinct release from {rc})
 ),
 known as (
-  select r.release, r.prev, o.year, o.geo, o.total, o.source,
+  select r.release, o.year, o.geo, o.total, o.source,
          row_number() over (partition by r.release, o.year, o.geo order by o.pub_date desc, o.source) as rn
   from rel r join closed_tables o on o.pub_date <= cast(r.release as date)
 ),
-flags as (
+against_cdc as (
   select k.release, k.year, k.geo, k.source, k.total as cdc_known, c.total as release_rows,
-         c.total - k.total as diff, round(100.0 * (c.total - k.total) / k.total, 2) as pct,
-         exists (select 1 from relcounts x where x.release = k.release and x.year = k.year and x.geo = 'PERU') as year_in_release,
-         exists (select 1 from relcounts x where x.release = k.prev and x.year = k.year and x.geo = 'PERU') as year_in_prev
-  from known k left join relcounts c using (release, year, geo)
+         c.total - k.total as diff,
+         exists (select 1 from {rc} x where x.release = k.release and x.year = k.year and x.geo = 'PERU') as year_in_release
+  from known k left join {rc} c using (release, year, geo)
   where k.rn = 1
+),
+cdc_status as (
+  select release, year, geo, source, cdc_known, release_rows, diff,
+         case
+           when not year_in_release and cast(release as date) <= make_date(year + 1, 12, 31) then 'pending'
+           when not year_in_release then 'warn: not loaded 12 months on'
+           when release_rows is null and cdc_known > {FLOOR} then 'hold: department missing'
+           when release_rows is null then 'warn'
+           when abs(diff) > {FLOOR} and 100.0 * abs(diff) > {PCT} * cdc_known then 'hold: difference'
+           when diff <> 0 then 'warn'
+           else 'ok'
+         end as status
+  from against_cdc
+),
+dropped as (
+  select r.release, p.year, p.geo, 'previous release' as source, p.total as cdc_known,
+         null::bigint as release_rows, -p.total as diff,
+         case when p.geo = 'PERU' then 'hold: year dropped' else 'hold: department missing' end as status
+  from rel r
+  join {rc} p on p.release = r.prev
+  left join {rc} c on c.release = r.release and c.year = p.year and c.geo = p.geo
+  where c.total is null and (p.geo = 'PERU' or p.total > {FLOOR})
 )
-select *,
-       case
-         when release_rows is null and not year_in_release and year_in_prev then 'hold: year dropped'
-         when release_rows is null and not year_in_release then 'pending'
-         when release_rows is null and cdc_known > {FLOOR} then 'hold: department missing'
-         when release_rows is null then 'warn'
-         when abs(diff) > {FLOOR} and abs(pct) > {PCT} then 'hold: difference'
-         when diff <> 0 then 'warn'
-         else 'ok'
-       end as status
-from flags
-""")
-print("\n== 4. Release-check replay: CDC closed figures (tables) already published on each release date ==")
-print(f"hold = year dropped since the previous release, pilot department missing, or |diff| > {FLOOR} rows and > {PCT}%;")
-print("pending = closed by CDC but not yet in datosabiertos; warn = any other difference. Raw ano, before #9's re-keying.")
+select release, year, geo, source, cdc_known, release_rows, diff,
+       round(100.0 * diff / nullif(cdc_known, 0), 2) as pct, status
+from (select * from cdc_status union all select * from dropped)
+qualify row_number() over (partition by release, year, geo order by status like 'hold%' desc, source) = 1
+"""
+
+
+con.sql("create table replay as " + replay_sql("relcounts"))
+print("\n== 4. Release-check replay: each release against CDC closed figures (tables) already published")
+print(f"on its release date, and against the previous release. hold = year or pilot department dropped,")
+print(f"pilot department missing, or |diff| > {FLOOR} rows and > {PCT}%; pending = closed by CDC, not yet loaded")
+print("(within 12 months of year end); warn = any other difference. Raw ano, before #9's re-keying.")
 show(con.sql("""
 select release, year, geo, source, cdc_known, release_rows, diff, pct, status
 from replay order by release, geo <> 'PERU', geo, year
 """))
 show(con.sql("""
-select release, count(*) as reference_figures,
-       sum((status = 'ok')::int) as ok, sum((status = 'warn')::int) as warn,
+select release, count(*) as checks,
+       sum((status = 'ok')::int) as ok, sum((status like 'warn%')::int) as warn,
        sum((status = 'pending')::int) as pending, sum((status like 'hold%')::int) as hold,
-       max(abs(diff)) as max_abs_diff, max(abs(pct)) as max_abs_pct
+       max(abs(diff)) filter (where status not like 'hold%') as max_abs_diff,
+       max(abs(pct)) filter (where status not like 'hold%') as max_abs_pct
 from replay group by 1 order by 1
 """))
+# Self-test: the same rule with 2025 removed from the 2026-10-22 release. The year-dropped
+# hold must fire although no CDC table figure for 2025 was published before that release.
+con.sql("create table relcounts_test as select * from relcounts where not (release = '2026-10-22' and year = 2025)")
+print("Self-test, 2025 removed from release 2026-10-22 (expect hold: year dropped, and pilot departments missing):")
+show(con.sql("select release, year, geo, source, cdc_known, status from (" + replay_sql("relcounts_test")
+             + ") where release = '2026-10-22' and status like 'hold%' order by geo <> 'PERU', geo"))
 
 print("\n== 5. Rows per year in each release (national), and ubigeo 999999 rows ==")
 cols = ", ".join(

@@ -70,8 +70,8 @@ fig.suptitle("The closed case file is always below CDC's year-end count", x=0.01
 fig.text(0.01, -0.02, "Live = current-year column of CDC's last bulletin or sala of that year. "
          "Closed = row count of datosabiertos release 2026-10-22. Department = ubigeo prefix.",
          fontsize=7, color=INK2)
-fig.text(0.01, -0.055, "Live pilot figures for 2011, 2024 and 2025 come from bulletin tables by notifying "
-         "directorate; the other live pilot figures are by department.", fontsize=7, color=INK2)
+fig.text(0.01, -0.055, "Live pilot figures for 2011, 2024 and 2025 come from bulletin tables by health "
+         "directorate (DIRESA); the other live pilot figures are by department.", fontsize=7, color=INK2)
 fig.tight_layout()
 fig.savefig(OUT / "live-vs-closed.png", dpi=150, bbox_inches="tight", facecolor="white")
 print("wrote", OUT / "live-vs-closed.png")
