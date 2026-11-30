@@ -20,7 +20,8 @@ Prints:
   4. release-check replay: each release against the CDC closed figures (from
      tables) already published on its release date, with the proposed statuses;
   5. each year's row count in every release, and the 999999 rows;
-  6. 2025 rows by onset week (is the last year truncated?).
+  6. 2025 rows by onset week (is the last year truncated?);
+  7. `diresa` against the `ubigeo` department, and the directorate counts the doc cites.
 """
 import os
 from pathlib import Path
@@ -136,7 +137,7 @@ order by l.geo <> 'PERU', l.geo, l.year
 #            0 rows where CDC's closed figure is above 25; or |diff| > 25 rows AND > 1%
 #            (unrounded) against CDC's closed figure.
 #   pending: CDC has closed a year the release doesn't cover yet and no accepted release
-#            had it, until Dec 31 of the next year; after that, a warning.
+#            had it; from Dec 31 of the next year on, a warning.
 #   warn:    any other nonzero difference.
 #   ok:      exact match with CDC.
 #   unvalidated: a year and geography in the release with no CDC table figure yet.
@@ -165,7 +166,7 @@ cdc_status as (
   select year, geo, source, reference, release_rows, diff,
          case
            when not year_in_release and year_accepted then 'hold: year dropped'
-           when not year_in_release and date '{release}' <= make_date(year + 1, 12, 31) then 'pending'
+           when not year_in_release and date '{release}' < make_date(year + 1, 12, 31) then 'pending'
            when not year_in_release then 'warn: not loaded 12 months on'
            when release_rows is null and reference > {FLOOR} then 'hold: department missing'
            when release_rows is null then 'warn'
@@ -190,7 +191,8 @@ unvalidated as (
 select '{release}' as release, year, geo, source, reference, release_rows, diff,
        round(100.0 * diff / nullif(reference, 0), 2) as pct, status
 from (select * from cdc_status union all select * from dropped union all select * from unvalidated)
-qualify row_number() over (partition by year, geo order by status like 'hold%' desc, source) = 1
+qualify row_number() over (partition by year, geo
+                           order by status like 'hold%' desc, source = 'last accepted release' desc, source) = 1
 """
 
 
@@ -210,7 +212,7 @@ replay("relcounts", "replay")
 print("\n== 4. Release-check replay: each release against CDC closed figures (tables) published by its")
 print(f"release date and against the last release accepted into the panel. hold = year or pilot department-year")
 print(f"(> {FLOOR} rows) dropped, pilot department missing, or |diff| > {FLOOR} rows and > {PCT}%; pending = closed by")
-print("CDC, not yet loaded, until Dec 31 of the next year; warn = any other difference; unvalidated = no CDC")
+print("CDC, not yet loaded, before Dec 31 of the next year; warn = any other difference; unvalidated = no CDC")
 print("table figure. Raw ano, before #9's re-keying.")
 show(con.sql("""
 select release, year, geo, source, reference, release_rows, diff, pct, status
@@ -240,8 +242,22 @@ replay("rc_b", "replay_b")
 got = con.sql("""select release, count(*) from replay_b where year = 2024 and status like 'hold%'
                  group by 1 order by 1""").fetchall()
 assert got == [("2026-10-21", 4), ("2026-10-22", 4)], got
+# (c) The 25-row floor: Lambayeque 2018 has 4 rows; dropping it warns, it doesn't hold.
+con.sql("create table rc_c as select * from relcounts where not (release = '2026-10-22' and year = 2018 and geo = 'LAMBAYEQUE')")
+replay("rc_c", "replay_c")
+got = con.sql("select status from replay_c where release = '2026-10-22' and year = 2018 and geo = 'LAMBAYEQUE'").fetchall()
+assert got == [("warn",)], got
+# (d) Pending expiry: the July 2024 release (no 2023 rows) relabelled to 2024-12-30 and
+# 2024-12-31, with no accepted release. 2023 is pending on the 30th, a warning on the 31st.
+con.sql("""create table rc_d as
+  select '2024-12-30' as release, * exclude (release) from relcounts where release = '2024-07-17'
+  union all select '2024-12-31', * exclude (release) from relcounts where release = '2024-07-17'""")
+got = [con.sql(f"select status from ({check_release('rc_d', d, None)}) where year = 2023 and geo = 'PERU'").fetchall()
+       for d in ("2024-12-30", "2024-12-31")]
+assert got == [[("pending",)], [("warn: not loaded 12 months on",)]], got
 print("Self-tests passed: (a) 2025 dropped from the last release is held; (b) 2024 dropped from the")
-print("last two releases holds both.")
+print("last two releases holds both; (c) a dropped 4-row pilot department-year only warns; (d) a")
+print("missing closed year is pending on Dec 30 of the next year and a warning on Dec 31.")
 
 print("\n== 5. Rows per year in each release (national), and ubigeo 999999 rows ==")
 cols = ", ".join(
