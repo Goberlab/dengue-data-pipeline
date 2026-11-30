@@ -83,9 +83,9 @@ v9 = s[s.version == 9].set_index("ubigeo")
 names = c.drop_duplicates("ubigeo").set_index("ubigeo")[["departamento", "provincia", "distrito"]]
 for col in ["provincia", "distrito"]:
     diff = names[names[col].map(norm) != v9.reindex(names.index)[col].map(norm)]
-    pairs = diff[col].to_frame("case_file").assign(sisconcode_2026=v9.reindex(diff.index)[col]).drop_duplicates()
+    pairs = diff[col].to_frame("case_file").assign(sisconcode_2026=v9.reindex(diff.index)[col])
     print(f"{col} names differing from SISCONCODE 2026 after accent/Ñ folding ({len(diff)} codes):")
-    print(pairs.to_string())
+    print(pairs.value_counts().rename("codes").to_string())
 print("names with U+FFFD:", {col: int(names[col].str.contains("�").sum()) for col in ["provincia", "distrito"]})
 print("hyphenated district names:", names[names.distrito.str.contains("-")].distrito.tolist())
 
@@ -125,7 +125,16 @@ print("Putumayo 160801 rows in 2014 by onset week:", sorted(c[(c.ubigeo == "1608
 print("Datem rows in 2005 by (ubigeo, week):",
       c[c.ubigeo.str.startswith("1607") & (c.ano == 2005)][["ubigeo", "semana"]].values.tolist())
 print("160701 rows whose localcod still carries an Alto Amazonas prefix (1602):",
-      c[(c.ubigeo == "160701") & c.localcod.str.startswith("1602")][["ano", "localcod"]].drop_duplicates().values.tolist())
+      c[(c.ubigeo == "160701") & c.localcod.str.startswith("1602")][["ano", "semana", "localcod"]].values.tolist())
+rel = DATA / "prototypes/case-file-regimes/release_2024-07-17.parquet"
+if rel.exists():  # parsed by the #9 prototype; #10 reported the same count
+    r = pd.read_parquet(rel, columns=["ubigeo", "ano"])
+    print("July 2024 release: rows with ubigeo 999999:", int((r.ubigeo == "999999").sum()),
+          "years", sorted(r[r.ubigeo == "999999"].ano.unique().tolist())[:1], "to",
+          sorted(r[r.ubigeo == "999999"].ano.unique().tolist())[-1:], "| in the current file:", int((c.ubigeo == "999999").sum()))
+print("rows by source of evidence: dated law changes",
+      int(rk[rk.change_epiweek.notna()].rows_before_change.sum()), "| inferred 120699 interval",
+      int(rk[rk.change_epiweek.isna()].rows_before_change.sum()))
 bag = c[c.ubigeo == "010201"]
 print(f"Bagua 010201: {int((bag.ano < 2006).sum())} rows before 2006; La Peca 010206 first row "
       f"{c[c.ubigeo == '010206'].ano.min()}; top 010201 localities before 2009:",
@@ -164,7 +173,11 @@ firstew = c.groupby("ubigeo").ew.min()
 cr["first_observed_onset"] = cr.ubigeo.map(firstew)
 cr["rows"] = cr.ubigeo.map(c.groupby("ubigeo").size()).fillna(0).astype(int)
 cr["rows_before_creation"] = [int(((c.ubigeo == u) & (c.ew < w)).sum()) for u, w in zip(cr.ubigeo, cr.created_epiweek)]
-cr["lag_years"] = cr.first_observed_onset // 100 - cr.created_year
+cr["lag_years"] = cr.first_observed_onset // 100 - cr.created_year  # epi-year difference
+def week_start(ew):
+    return week1_start(int(ew) // 100) + dt.timedelta(weeks=int(ew) % 100 - 1)
+cr["elapsed_years"] = [round((week_start(f) - dt.date.fromisoformat(d)).days / 365.25, 2) if f == f else None
+                       for f, d in zip(cr.first_observed_onset, cr.published)]
 cr["first_sisconcode"] = cr.ubigeo.map(s.groupby("ubigeo").version_year.min())
 pc_ = c[["ubigeo", "ew"]]
 def parent_rows(ps, lo, hi=None):
@@ -176,12 +189,13 @@ def parent_rows(ps, lo, hi=None):
 cr["parent_rows_in_gap"] = [parent_rows(ps, lo, hi) if hi == hi else parent_rows(ps, lo)
                             for ps, lo, hi in zip(cr.parents, cr.created_epiweek, cr.first_observed_onset)]
 cols = ["ubigeo", "distrito", "departamento", "published", "created_epiweek", "first_sisconcode", "first_observed_onset",
-        "lag_years", "rows", "rows_before_creation", "parents", "parent_rows_in_gap"]
+        "lag_years", "elapsed_years", "rows", "rows_before_creation", "parents", "parent_rows_in_gap"]
 print(cr[cols].to_string(index=False))
 reporting = cr[cr.rows > 0]
 lagged = reporting[reporting.ubigeo != "010201"]
 print(f"\n{len(cr)} districts created 2000-2026; {len(reporting)} have rows; never reporting: {len(cr) - len(reporting)}")
-print("lag in years, Bagua excluded:", lagged.lag_years.describe().round(1).to_dict())
+print("lag in epi-years, Bagua excluded:", lagged.lag_years.describe().round(1).to_dict())
+print("elapsed years from law to first onset week, Bagua excluded:", lagged.elapsed_years.describe().round(2).to_dict())
 silent = cr[(cr.rows == 0) & (cr.parent_rows_in_gap > 0)]
 print("districts with no rows whose parents have rows after the creation:", len(silent))
 print(silent[["ubigeo", "distrito", "published", "parents", "parent_rows_in_gap"]].to_string(index=False))
@@ -270,6 +284,16 @@ for u, n in [("200114", "Tambogrande"), ("200111", "Las Lomas"), ("200101", "Piu
 m = c[c.provincia.isin(["MORROPON", "HUANCABAMBA"]) & (c.ano == 2022)]
 print("Morropón + Huancabamba 2022, diresa by onset week:")
 print(m.groupby(["diresa", "semana"]).size().unstack(fill_value=0).to_string())
+hb = c[c.provincia == "HUANCABAMBA"]
+print("Huancabamba province, diresa by district before and from 2022:")
+print(pd.crosstab(hb.distrito, [hb.ano.ge(2022).map({False: "before 2022", True: "2022 on"}), hb.diresa]).to_string())
+pi = c[c.ubigeo.str[:2] == "20"]
+mix = pd.crosstab(pi.provincia + " / " + pi.distrito, pi.diresa)
+print("Piura districts with rows under more than one of 31/32/48:")
+print(mix[(mix[["31", "32", "48"]] > 0).sum(axis=1) > 1].to_string())
+print("Piura province districts by diresa:", pd.crosstab(pi[pi.provincia == "PIURA"].distrito, pi[pi.provincia == "PIURA"].diresa).to_dict("index"))
+jc = c[(c.ano == 2025) & c.provincia.isin(["JAEN", "SAN IGNACIO"])]
+print("Jaén + San Ignacio 2025, onset-week range by diresa:", {d: (int(g.semana.min()), int(g.semana.max()), len(g)) for d, g in jc.groupby("diresa")})
 print("diresa 35 rows by province and year (Cajamarca):")
 print(c[c.diresa == "35"].groupby(["provincia", "ano"]).size().unstack(fill_value=0).loc[:, 2005:].to_string())
 blank = c[c.diresa == ""]
@@ -320,6 +344,7 @@ print(f"\n200115 has {len(child_names)} named localities; rows under 200101 in 2
 print("never-named codes still used under 200101 in 2021-2022, first year each code appears:",
       lc[(lc.ubigeo == "200101") & lc.never_named & lc.ano.between(2021, 2022)].localcod.map(
           lc[lc.never_named].groupby("localcod").ano.min()).value_counts().sort_index().to_dict())
+print("never-named rows under 200101 from 2023:", lc[(lc.ubigeo == "200101") & lc.never_named & (lc.ano >= 2023)][["ano", "semana", "localcod"]].values.tolist())
 print("Piura 200101 rows with no 10-digit localcod, by year:",
       c[(c.ubigeo == "200101") & ~c.localcod.str.fullmatch(r"\d{10}")].groupby("ano").size().loc[2014:].to_dict())
 
