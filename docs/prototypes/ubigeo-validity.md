@@ -2,7 +2,7 @@
 
 Ticket: [#11](https://github.com/Goberlab/dengue-data-pipeline/issues/11). Prototype code: [`prototypes/ubigeo-validity/`](../../prototypes/ubigeo-validity/). Data: the live datosabiertos file (`datos_abiertos_vigilancia_dengue_2000_2025_0.csv`, Last-Modified 2026-10-22, 1,065,274 rows), checked against INEI SISCONCODE versions 1 to 9 (2010 to 2026) and the 72 district creations listed in the [district geography research](https://github.com/Goberlab/dengue-data-pipeline/blob/research/district-geography/docs/research/district-geography.md) (#7). Every number below is printed by `analyze.py`. Epi-weeks follow the CDC rule MINSA uses (Sunday to Saturday, week 1 holds 4 January), which matches the MINSA calendar built for #24 on all 3,252 days from 2018.
 
-Revised after three rounds of a three-model review. The first version misread `diresa` and missed the input #12 and #10 had posted on this ticket. #10's comment on #11 still quotes that first version's "real notifier" reading, which this version reverses.
+Revised after four rounds of a three-model review. The first version misread `diresa` and missed the input #12 and #10 had posted on this ticket.
 
 ## Short answer
 
@@ -25,7 +25,7 @@ The dictionary says:
 
 The data contradict the `diresa` line. It behaves as a lookup from `ubigeo`:
 
-- Only 42 of 6,439 district-years have more than one `diresa`. Only 3,523 rows (0.3%) fall outside their district-year's usual code.
+- Only 42 of 6,439 district-years have more than one `diresa`, and 38 of those fall in three years: 2005 (14, Lambayeque's cross-department rows and Jaén), 2022 (9, Morropón-Huancabamba) and 2025 (15, Jaén and San Ignacio moving from 38 to 35, with both codes in onset weeks 1 to 26). Only 3,523 rows (0.3%) fall outside their district-year's usual code.
 - Tambogrande has all 11,678 of its rows under 31 (Sullana's network), and Piura district has 40,002 of 40,003 under 32. If 31 were the notifier, some Tambogrande cases would surely have been notified by Piura city hospitals.
 - Before 2022, Huancabamba and Huarmaca districts were under 48 and the rest of Huancabamba province and all of Morropón under 32. During 2022 onset weeks 1 to 13 those move to 48, and every Morropón or Huancabamba row from week 14 is 48. That looks like a change to the lookup, a whole sub-region (Morropón-Huancabamba) moving to one code. In Ayabaca, Frías and Pacaipampa are under 32 (Frías also has two 48 rows in 2024), and the rest of the province is under 31.
 - The only 23 rows with a blank `diresa` belong to two districts created in 2021, Boquerón (250307) and Huipoca (250306). That fits a lookup that hadn't been updated yet.
@@ -33,7 +33,7 @@ The data contradict the `diresa` line. It behaves as a lookup from `ubigeo`:
 
 That also explains why `diresa` and the `ubigeo` department agree in all but 55 rows. It says nothing about the meaning of `ubigeo`. 52 of the 55 are Lambayeque in 2005 (Jaén 18, Bagua 8, Bagua Grande 7, Tarapoto 3, Tumbes 3 and others, 6% of Lambayeque's 856 rows that year), so the lookup wasn't applied that year.
 
-Infection or residence stays open, and the southern departments don't help. Tacna and Huancavelica have no rows, Moquegua 1 and Arequipa 28. But #10 found CDC's live 2024 bulletin, which counts by notifying directorate, has Tacna 0, Moquegua 0 and Arequipa 50, and its 2025 bulletin 0 for all three. So few cases are notified there in the first place. Arequipa's 50 live against 21 in the file for 2024 can't be traced from totals. A count by notifying directorate couldn't settle the meaning anyway, since it tells neither where the patient lives nor where they were infected. Settling it needs CDC's own definition of the NotiWeb field, or records that carry both places. That belongs with the MINSA transparency request (#21).
+Infection or residence stays open, and the southern departments don't help. Tacna and Huancavelica have no rows, Moquegua 1 and Arequipa 28. #10 found CDC's live 2024 bulletin (Tabla 2-A) also has Tacna 0, Moquegua 0 and Arequipa 50, and its 2025 bulletin 0 for all three. But #10 also found the table doesn't say whether it groups by the notifying facility's directorate or by the case's district. Its three Piura directorates track the file's `diresa` codes, so it probably uses the case's district too. If so, those zeros restate the same field and say nothing about where cases were notified. Even a true count by notifying directorate wouldn't tell where the patient lives or where they were infected. Settling it needs CDC's own definition of the NotiWeb field, or records that carry both places. That belongs with the MINSA transparency request (#21).
 
 ## Codes against INEI's lists
 
@@ -41,7 +41,7 @@ Infection or residence stays open, and the southern departments don't help. Tacn
 | :--- | :--- |
 | Distinct codes | 662, all 6 digits, all in SISCONCODE 2026 |
 | Retired codes (120699 Mazamari-Pangoa, 160109, 160114) | 0 rows. Each code is only in SISCONCODE v1 |
-| Codes outside INEI's list | 0 in this release. The July 2024 release had 444 rows with `ubigeo` 999999 (unknown place, 2009 to 2022, found by #10). The December 2024 release deleted them rather than reassigning them: each year's total fell by that year's 999999 count, 443 rows in all (2022 fell by 9 of its 10) |
+| Codes outside INEI's list | 0 in this release. The July 2024 release had 444 rows with `ubigeo` 999999 (unknown place, 2009 to 2022, found by #10). The December 2024 release deleted them rather than reassigning them: every year from 2009 to 2021 fell by exactly its 999999 count, and 2022 by 9 of its 10, 443 rows in all |
 | Codes with more than one name | 0. CDC joins names from a current lookup, so this says nothing about the codes' history |
 | Province names differing from SISCONCODE 2026 | Nazca/Nasca (5 districts), Callao/"Prov. Const. del Callao" (7) |
 | District names differing from SISCONCODE 2026 | Raimondi/Raymondi, Caspizapa/Caspisapa, Nazca/Nasca. U+FFFD replaces Ñ in 12 district names and in the province names of 29 codes |
@@ -53,7 +53,7 @@ Rows a code-list-of-the-time check would wrongly reject. Re-keyed codes are date
 | 160801 | Putumayo | Ley 30186, 2014-05-06 (2014 SE 19) | 160109 | 168 (9 of them in 2014 SE 7 to 11) |
 | 160803 | Teniente Manuel Clavero | Ley 30186, 2014-05-06 | 160114 | 1 |
 | 160701 to 160705 | Barranca, Cahuapanas, Manseriche, Morona, Pastaza | Ley 28593, 2005-08-02 (2005 SE 31) | 1602xx | 15 |
-| 120604, 120606 | Mazamari, Pangoa | Not re-keyed: the districts kept their codes. INEI's v1 list (labelled 2010) replaced both with the dispute code 120699, and v3 (2014) restored them. The file never uses 120699 | 120699 in INEI's v1 list | 201 in 2010 to 2013, if v1 applied to those years (73 more in 2014) |
+| 120604, 120606 | Mazamari, Pangoa | Not re-keyed: the districts kept their codes. INEI's v1 list (labelled 2010) replaced both with the dispute code 120699, and v3 (2014) restored them. The file never uses 120699 | 120699 in INEI's v1 list | 201 in 2010 to 2013, if v1 applied to those years. Before 2010 there is no INEI list or law to test against (118 rows). 73 more in 2014 would fail if v3 came into use after their onset |
 
 Bagua (010201) is the one district with rows before its creation: 934 rows before Ley 28884's week in 2006. La Peca (010206) has no rows until 2009, and the pre-2009 010201 rows include La Peca localities (30 rows named LA PECA). #7 notes INEI only recorded Bagua in 2008. Before 2009, treat 010201 and 010206 as one unit.
 
@@ -63,7 +63,7 @@ The pre-2005 Alto Amazonas codes for the Datem districts, which #7 flagged as UN
 
 What this extract shows is each district's first observed onset week. That is not when surveillance started accepting the code, and not when the district first notified. A child with no cases for years just shows a late first row.
 
-40 of the 72 districts created since 2000 have rows, and 32 never do. None has rows before its creation, Bagua aside. The first observed onset comes a median of 3.0 years after the law (0.7 to 20.4, Bagua excluded). The lag can only point to absorption where the parent had rows between the creation week and the child's first onset. Even then, parent rows alone don't show whose territory a case came from. Families with at least 100 such parent rows, plus the pilot:
+40 of the 72 districts created since 2000 have rows, and 32 never do. None has rows before its creation, Bagua aside. The first observed onset comes a median of 3.0 years after the law (0.7 to 20.4, Bagua excluded). The lag can only point to absorption where the parent had rows between the creation week and the child's first onset. Even then, parent rows alone don't show whose territory a case came from. Reporting children with at least 100 such parent rows, plus the pilot:
 
 | Child | Created | First onset | Parent rows in the gap | Child share after | Child population share |
 | :--- | :--- | :--- | ---: | ---: | ---: |
@@ -89,14 +89,15 @@ The ticket's "300 of 662 codes first appear in 2014 or later" is mostly spread, 
 
 **Piura.** Veintiséis de Octubre is the only split. The locality codes give a lead on how much of the gap's 5,038 rows could be 200115's. `localcod` (filled in 81 to 98% of rows from 2007) is the district code plus a 4-digit locality number. 44 Piura codes never carry a name in any row of the extract. I read them as old Piura numbers for localities that later moved to 200115. That reading is a lead, not proof: it would take CDC's locality catalogue to confirm it. Three things support it.
 
-- Piura holds 48% of all never-named rows nationally (4,091 of 8,459).
 - None of 200115's 58 named localities appears by name under 200101 from 2007 to 2015, though those areas had cases. The names do appear under 200101 in 2001 (29 rows), when `localidad` was free text. From 2016 on, only 12 such rows appear.
 - The never-named codes fade out once 200115 is coded: 1,174 rows in 2015, 879 in 2017, then 0 to 39 a year.
-- Their share of Piura's coded rows (30 to 36% in 2013 to 2015) is close to 200115's later share (25 to 38%). But it was also 14 to 78% in 2009 to 2012, so the share alone doesn't mark the gap years. That's expected if these localities were always Piura's until 2013.
+- Piura holds 48% of all never-named rows nationally (4,091 of 8,459).
+
+Their share is weaker support. They are about a third of Piura's coded rows in 2013 to 2015, roughly 200115's later share of the family. But they were also 14 to 78% in 2009 to 2012, which is expected if these localities were Piura's until 2013, so the share alone doesn't mark the gap years.
 
 The suffixes don't line up: only 8 of the 44 never-named codes share their 4-digit locality number with a named 200115 code, so CDC renumbered rather than re-prefixed. Only the locality catalogue can confirm the link.
 
-Never-named codes elsewhere temper this. The test also skips 2,656 rows whose `localcod` has letters (2,652 in Cusco, such as `080910X151`). El Porvenir has 1,162 rows (2007 to 2015), Manantay 839, Barranca 548 and La Esperanza 263. Tumbes district has 160 rows across 21 codes, all in 2015. 200115 itself has 122 rows (85% of its few coded rows in 2021). Castilla, Catacaos and Sullana have none.
+Never-named codes elsewhere temper this. The test also skips 2,656 rows whose `localcod` has letters (2,652 in Cusco; the most common is `080910X151`, 134 rows). El Porvenir has 1,162 rows (2007 to 2015), Manantay 839, Barranca 548 and La Esperanza 263. Tumbes district has 160 rows across 21 codes, all in 2015. 200115 itself has 122 rows (85% of its few coded rows in 2021). Castilla, Catacaos and Sullana have none.
 
 ![Piura family rows by locality code status](ubigeo-validity/piura-split.png)
 
@@ -131,7 +132,7 @@ Coverage: 112 of 116 pilot districts have at least one row (Lambayeque 37/38, Pi
 3. **Decide child weeks before the first observed onset week by week.** Where a parent has rows in the same epi-week, mark the child missing, not zero, since some of those rows may be the child's. The parent's count is an upper bound. Where no parent has rows, the child follows whatever rule the panel adopts for districts with no rows, and so do the children that never report. That rule isn't decided here.
 4. **Don't reallocate counts.** Flag the potential absorption windows and let the modeler pool or drop them:
    - Pilot: 200101 and 200115 from 2013 SE 6 to 2017 SE 52; and 240201, 240202 and 240203 from 2006 SE 15 to 2009 SE 15.
-   - Pilot, single weeks: the 200101 rows carrying never-named locality codes after 2017 (2018 SE 2, 2020 SE 47, 75 rows in 2021 and 2022, 2023 SE 22). Flag the rows, not the season.
+   - Pilot, single weeks: the 200101 rows carrying never-named locality codes after 2017 (2018 SE 2, 2020 SE 47, 75 rows in 2021 and 2022, 2023 SE 22). Flag the rows, not the season. Whether a code is never named depends on the whole extract, so these flags and the 2017 end of the Piura window come from the 2026-10-22 snapshot and are recomputed with each release.
    - Outside the pilot: 010201 and 010206 before 2009; Uchuraccay's parents (050401, 050407) from 2014 SE 28 to the end of the file; and every family in `split_families.csv` with at least 100 parent rows in the gap.
 5. **On each new release, run two checks for unfinished splits.**
    - A child with no rows while its parent keeps reporting. Watch Santa Rosa de Loreto (2025), Sangani (2026) and Uchuraccay.

@@ -120,6 +120,9 @@ for u, n in [("120604", "Mazamari"), ("120606", "Pangoa")]:
                     rows_2014=int((x.ano == 2014).sum())))
 rk = pd.DataFrame(out)
 print(rk.to_string(index=False))
+mp = c[c.ubigeo.isin(["120604", "120606"])]
+print("Mazamari/Pangoa rows before 2010 (no INEI list or law to test them against):", int((mp.ano < 2010).sum()),
+      mp[mp.ano < 2010].ubigeo.value_counts().to_dict())
 print("rows a code-list-of-the-time check would wrongly reject:", int(rk.rows_before_change.sum()),
       "(re-keyed codes before their law, plus Mazamari/Pangoa under their own codes while v1 listed 120699)")
 pm = c[(c.ubigeo == "160801") & c.localcod.str.startswith("160109")]
@@ -242,7 +245,7 @@ for r in fams[(fams.parent_rows_in_gap >= 100) | fams.child.str[:2].isin(PILOT)]
     fam = [r.child] + r.parents.split(",")
     y0 = int(cr.loc[cr.ubigeo == r.child, "created_year"].iloc[0])
     sub = yr.reindex(fam).fillna(0).astype(int).reindex(columns=range(max(2000, y0 - 2), 2026), fill_value=0)
-    print(f"\n{r.child} {r.name} (created {r.created}, first onset {r.first_onset or 'none'}), rows per year:")
+    print(f"\n{r.child} {r.name} (created {r.created}, first onset {int(r.first_onset) if pd.notna(r.first_onset) else 'none'}), rows per year:")
     print(sub.to_string())
 
 # --------------------------------------------------------------------------
@@ -262,7 +265,7 @@ print("2009 by onset week:")
 print(t09.groupby(["ubigeo", "semana"]).size().unstack(fill_value=0).to_string())
 par_t = c[c.ubigeo.isin(["240201", "240202"])]
 cw = int(cr.loc[cr.ubigeo == "240203", "created_epiweek"].iloc[0])
-print("Zorritos/Casitas rows from Canoas's creation week to end of 2008:", int(par_t.ew.between(cw, 200852).sum()),
+print("Zorritos/Casitas rows from Canoas's creation week to end of 2008:", int(((par_t.ew >= cw) & (par_t.ano <= 2008)).sum()),
       "| 2009 before Canoas's first onset:", int(par_t.ew.between(200901, firstew["240203"] - 1).sum()),
       "| 2006 rows before the creation week:", int(((par_t.ano == 2006) & (par_t.ew < cw)).sum()))
 print("Zorritos/Casitas 2009 rows before Canoas's first onset week, by locality:",
@@ -296,6 +299,7 @@ print(f"{len(late)} of {len(codes)} codes first appear in 2014 or later; {int(ne
 h("8. diresa: notifier or jurisdiction of the ubigeo?")
 dy = c.groupby(["ubigeo", "ano"]).diresa.agg(["nunique", lambda x: x.value_counts().iloc[0], "size"])
 dy.columns = ["n_diresa", "modal_rows", "rows"]
+print("district-years with more than one diresa, by year:", dy[dy.n_diresa > 1].reset_index().ano.value_counts().sort_index().to_dict())
 print(f"district-years with more than one diresa: {int((dy.n_diresa > 1).sum())} of {len(dy)}; "
       f"rows outside the modal diresa of their district-year: {int((dy.rows - dy.modal_rows).sum())}")
 for u, n in [("200114", "Tambogrande"), ("200111", "Las Lomas"), ("200101", "Piura"), ("200601", "Sullana")]:
@@ -373,7 +377,7 @@ print("never-named codes still used under 200101 in 2021-2022, first year each c
 print("never-named rows under 200101 from 2018 on, outside 2021-2022:", lc[(lc.ubigeo == "200101") & lc.never_named & (lc.ano >= 2018) & ~lc.ano.between(2021, 2022)][["ano", "semana", "localcod"]].values.tolist())
 alnum = c[c.localcod.str.len().eq(10) & ~c.localcod.str.fullmatch(r"\d{10}")]
 print(f"10-character localcod with letters (skipped by the never-named test): {len(alnum)} rows,",
-      alnum.ubigeo.str[:2].value_counts().head(3).to_dict(), "examples", alnum.localcod.head(3).tolist())
+      alnum.ubigeo.str[:2].value_counts().head(3).to_dict(), "most common", alnum.localcod.value_counts().head(3).to_dict())
 child_suffix = set(lc[(lc.ubigeo == "200115") & ~lc.never_named].localcod.str[6:])
 nn_piura = set(lc[(lc.ubigeo == "200101") & lc.never_named].localcod)
 print(f"never-named 200101 codes whose 4-digit suffix matches a named 200115 code: "
