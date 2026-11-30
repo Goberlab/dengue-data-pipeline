@@ -27,7 +27,7 @@ The data contradict the `diresa` line. It behaves as a lookup from `ubigeo`:
 
 - Only 42 of 6,439 district-years have more than one `diresa`. Only 3,523 rows (0.3%) fall outside their district-year's usual code.
 - Tambogrande has all 11,678 of its rows under 31 (Sullana's network), and Piura district has 40,002 of 40,003 under 32. If 31 were the notifier, some Tambogrande cases would surely have been notified by Piura city hospitals.
-- Morropón and Huancabamba switch from 32 to 48 between 2022 onset weeks 1 and 13, and every row from week 14 is 48. That looks like a change to the lookup, the new Morropón-Huancabamba sub-region getting its code.
+- Morropón province switches from 32 to 48 between 2022 onset weeks 1 and 13, and every Morropón or Huancabamba row from week 14 is 48. Huancabamba was already mostly under 48 (311 of its 402 rows). That looks like a change to the lookup: Morropón joining the Morropón-Huancabamba sub-region's code.
 - The only 23 rows with a blank `diresa` belong to two districts created in 2021, Boquerón (250307) and Huipoca (250306). That fits a lookup that hadn't been updated yet.
 - #12 found 382 cases notified by Piura facilities with a non-Piura `ubigeo`. For 349 of them, the national file has the same case under the same non-Piura code, with that code's `diresa`. So cross-department cases are kept, not dropped, and `diresa` follows `ubigeo`.
 
