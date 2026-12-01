@@ -49,7 +49,7 @@ When each closed year went public is a separate question. The archived releases 
 
 Three of the five releases have no `tipo_dx` column: 2024-07-17, 2025-12-16 and 2026-10-21.
 
-Once a year is in the file it barely moves. Between the July 2024 and December 2024 releases, 12,019 of 12,463 changed rows were respelled province or district names with the same ubigeo, and 1 to 193 rows a year were dropped from 2009 to 2022 (193 in 2015). Every later release changed at most 40 rows in any past year, comparing all columns except `localidad`, `localcod` and `tipo_dx`. Between the two releases that carry `tipo_dx`, 2024-12-11 and 2026-10-22, keyed with the class, the only net changes are one row dropped from 2013 and one added to 2022 (tables 4b, 4e). Two patients swapping classes within one group would not show, but nothing else moved. The 2026-10-21 and 2026-10-22 releases are identical on the compared columns; the second only adds `tipo_dx` back.
+Once a year is in the file it barely moves. Between the July 2024 and December 2024 releases, 12,019 of 12,463 changed rows were respelled province or district names with the same ubigeo, and 1 to 193 rows a year were dropped from 2009 to 2022 (193 in 2015). Every later release changed at most 40 rows in any past year, comparing all columns except `localidad`, `localcod` and `tipo_dx`. Between the two releases that carry `tipo_dx`, 2024-12-11 and 2026-10-22, keyed with the class, the only net changes for years through 2023 are one row dropped from 2013 and one added to 2022 (tables 4b, 4e). Two patients swapping classes within one group would not show. The 2026-10-21 and 2026-10-22 releases are identical on the compared columns; the second only adds `tipo_dx` back.
 
 ## Regime calendar
 
