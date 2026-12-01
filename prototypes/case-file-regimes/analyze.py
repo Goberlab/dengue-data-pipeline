@@ -184,10 +184,11 @@ select wk, count(*) filter (where twin) rows_with_twin from (
 show("5c2. GERESA Loreto distinct IDs per week around the 2008/2009 year end", """
 select year, week::int wk, count(distinct id) ids from GL where (year='2008' and week::int>=50) or (year='2009' and week::int<=3) group by all order by 1, 2""")
 show("5i. GERESA 2009 week 1, Loreto: notification dates of IDs in cells that hold 2009-SE53 rows vs other cells", """
-with g as (select ubigeo, age, age_units u, sex, id, strptime(date_not,'%d/%m/%Y')::date d from GL where year='2009' and week='1'),
+with g as (select distinct ubigeo, age, age_units u, sex, id, strptime(date_not,'%d/%m/%Y')::date d from GL where year='2009' and week='1'),
      c as (select distinct ubigeo, age, u, sex from X53)
 select case when c.ubigeo is null then 'other cells' else 'cells with 2009-SE53 rows' end cells, count(distinct id) ids,
-  min(d) first_notified, round(avg(day(d)),1) mean_day_of_january, round(100.0*count(distinct id) filter (where d<='2009-01-06')/count(distinct id),1) pct_by_jan_6
+  min(d) first_notified, round(avg(datediff('day', DATE '2008-12-31', d)),1) mean_days_after_dec_31,
+  count(distinct id) filter (where d<'2009-01-04') notified_before_jan_4, round(100.0*count(distinct id) filter (where d<='2009-01-06')/count(distinct id),1) pct_by_jan_6
 from g left join c using (ubigeo, age, u, sex) group by 1 order by 1""")
 show("5e. Districts with 2009-SE53 rows: national rows near each year end", """
 select departamento, distrito, ubigeo,
@@ -232,17 +233,17 @@ with sd as (select dep, wk, sum(n) filter (where t like 'C%') s from M where ano
      both_ as (select distinct dep, prov, dist from sx intersect select * from lx),
      xw as (select dep, prov, dist, wk, coalesce(s,0) s, coalesce(f,0) f, rows_
             from (select * from sx semi join both_ using (dep, prov, dist)) full join (select * from fx semi join both_ using (dep, prov, dist)) using (dep, prov, dist, wk))
-select 'department-week' grain, count(*) cells,
+select 'department-week' grain, count(*) cells, count(*) filter (where rows_ is not null) cells_with_closed_rows,
   count(*) filter (where f<s and rows_ is not null) fewer_with_closed_rows, sum(s-f) filter (where f<s and rows_ is not null) cases_fewer,
   count(*) filter (where s>0 and rows_ is null) no_closed_row, sum(s) filter (where s>0 and rows_ is null) snapshot_c_in_them,
   count(*) filter (where s>0 and f=0 and rows_>0) closed_rows_no_c, min(f-s) worst from dw
 union all
-select 'district-week, districts in both sources', count(*),
+select 'district-week, districts in both sources', count(*), count(*) filter (where rows_ is not null),
   count(*) filter (where f<s and rows_ is not null), sum(s-f) filter (where f<s and rows_ is not null),
   count(*) filter (where s>0 and rows_ is null), sum(s) filter (where s>0 and rows_ is null),
   count(*) filter (where s>0 and f=0 and rows_>0), min(f-s) from xw
 union all
-select 'districts in snapshot only', (select count(*) from (select distinct dep, prov, dist from sx except select * from both_)), null, null, null, null, null, null""")
+select 'districts in snapshot only', (select count(*) from (select distinct dep, prov, dist from sx except select * from both_)), null, null, null, null, null, null, null""")
 show("6d2. Snapshot districts with no name match in the closed file", f"""
 select dep, prov, dist from (select distinct {NORM.format('Departamnento')} dep, {NORM.format('Provincia')} prov, {NORM.format('Distrito')} dist
   from read_csv('{RAW}/mills-peru-dengue-province/2010_2021_cases_full_data.csv', header=true, all_varchar=true)
