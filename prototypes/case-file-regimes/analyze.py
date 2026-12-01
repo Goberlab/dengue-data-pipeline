@@ -129,6 +129,13 @@ for a, b in zip(names, names[1:]):
 K2 = K.replace("provincia,distrito,", "")
 tdx = [(r, "tipo_dx" in [c[0] for c in con.execute(f"describe select * from '{D}/release_{r}.parquet'").fetchall()]) for r in REL]
 print("\n## 4d. Releases with a tipo_dx column:", ", ".join(f"{r} {'yes' if t else 'no'}" for r, t in tdx))
+K3 = "departamento,ubigeo,ano,semana,diagnostic,edad,tipo_edad,sexo,tipo_dx"
+show("4e. Class revisions, 2024-12-11 -> 2026-10-22, years to 2023 (rows removed / added, keyed with tipo_dx)", f"""
+with A as (select {K3}, row_number() over (partition by {K3}) i from '{D}/release_2024-12-11.parquet'),
+     B as (select {K3}, row_number() over (partition by {K3}) i from '{D}/release_2026-10-22.parquet' where ano<='2023'),
+     rm as (select ano, count(*) n from (select * from A except select * from B) group by 1),
+     ad as (select ano, count(*) n from (select * from B except select * from A) group by 1)
+select coalesce(rm.ano, ad.ano) ano, coalesce(rm.n,0) removed, coalesce(ad.n,0) added from rm full join ad using (ano) order by 1""")
 show("4c. 2024-07-17 -> 2024-12-11, ignoring province and district names: rows removed / added", f"""
 with A as (select {K2}, enfermedad, row_number() over (partition by {K2},enfermedad) i from r20240717),
      B as (select {K2}, enfermedad, row_number() over (partition by {K2},enfermedad) i from r20241211)
@@ -165,9 +172,15 @@ show("5f. Class of the 2009-SE53 rows and of Loreto 2008-SE53", """
 select 'all 2009-SE53 rows' grp, count(*) n, count(*) filter (where tipo_dx='C') n_c, count(*) filter (where tipo_dx='P') n_p from L where ano='2009' and wk=53
 union all
 select 'Loreto 2008-SE53', count(*), count(*) filter (where tipo_dx='C'), count(*) filter (where tipo_dx='P') from L where departamento='LORETO' and ano='2008' and wk=53""")
-show("5g. GERESA notification dates in its 2008 week 53 and 2009 week 1", """
-select year, week, count(distinct id) ids, min(strptime(date_not,'%d/%m/%Y')::date) first_notified
-from GL where (year='2008' and week='53') or (year='2009' and week='1') group by all order by 1""")
+show("5g. GERESA IDs by notification date (27 Dec 2008 to 6 Jan 2009) and GERESA week: the week is the onset epi-week", """
+pivot (select strptime(date_not,'%d/%m/%Y')::date notified, year||'-W'||lpad(week,2,'0') gweek, id from GL
+       where strptime(date_not,'%d/%m/%Y')::date between '2008-12-27' and '2009-01-06' and year in ('2008','2009'))
+on gweek using count(distinct id) order by notified""")
+show("5h. 2009-SE53 rows with an exact twin (all columns but the week) in nearby weeks of 2009", """
+select wk, count(*) filter (where twin) rows_with_twin from (
+  select n.wk, exists (select 1 from L x where x.ano='2009' and x.wk=n.wk and x.ubigeo=a.ubigeo and x.edad=a.edad and x.tipo_edad=a.tipo_edad
+                        and x.sexo=a.sexo and x.diagnostic=a.diagnostic and x.tipo_dx=a.tipo_dx and x.localcod is not distinct from a.localcod) twin
+  from (select * from L where ano='2009' and wk=53) a cross join (select unnest([1,2,3,4]) wk) n) group by 1 order by 1""")
 show("5e. Districts with 2009-SE53 rows: national rows near each year end", """
 select departamento, distrito, ubigeo,
   count(*) filter (where (ano='2008' and wk>=52) or (ano='2009' and wk<=2)) near_2009,
@@ -196,27 +209,28 @@ full join (select departamento dep, count(*) filter (where tipo_dx='C') f_c, cou
 order by diff""")
 # Names are normalised (accents and stray characters dropped) and districts keyed by department,
 # province and district. Full joins keep cells that fall to 0 on either side.
-NORM = "regexp_replace(upper(strip_accents({})), '[^A-Z]', '', 'g')"
+NORM = "regexp_replace(upper(strip_accents(replace({}, chr(65533), 'N'))), '[^A-Z]', '', 'g')"  # U+FFFD is a corrupted Ñ in the file
 show("6d. 2023 onset weeks 1-17: cells where the closed file has fewer confirmed cases than the snapshot", f"""
 with sd as (select dep, wk, sum(n) filter (where t like 'C%') s from M where ano='2023' and wk<=17 and dep is not null group by all),
-     fd as (select departamento dep, wk, count(*) filter (where tipo_dx='C') f from L where ano='2023' and wk<=17 group by all),
-     dw as (select dep, wk, coalesce(s,0) s, coalesce(f,0) f from sd full join fd using (dep, wk)),
+     fd as (select departamento dep, wk, count(*) filter (where tipo_dx='C') f, count(*) rows_ from L where ano='2023' and wk<=17 group by all),
+     dw as (select dep, wk, coalesce(s,0) s, coalesce(f,0) f, rows_ from sd full join fd using (dep, wk)),
      sx as (select {NORM.format('Departamnento')} dep, {NORM.format('Provincia')} prov, {NORM.format('Distrito')} dist, Semana::int wk,
                    coalesce(sum(DIS::int) filter (where "Tipo de diagnóstico" like 'C%'),0) s
             from read_csv('{RAW}/mills-peru-dengue-province/2010_2021_cases_full_data.csv', header=true, all_varchar=true)
             where Ano='2023' and Semana::int<=17 and Departamnento is not null group by all),
      fx as (select {NORM.format('departamento')} dep, {NORM.format('provincia')} prov, {NORM.format('distrito')} dist, wk,
-                   count(*) filter (where tipo_dx='C') f from L where ano='2023' and wk<=17 group by all),
-     both_ as (select distinct dep, prov, dist from sx intersect select distinct dep, prov, dist from fx),
-     xw as (select dep, prov, dist, wk, coalesce(s,0) s, coalesce(f,0) f
+                   count(*) filter (where tipo_dx='C') f, count(*) rows_ from L where ano='2023' and wk<=17 group by all),
+     lx as (select distinct {NORM.format('departamento')} dep, {NORM.format('provincia')} prov, {NORM.format('distrito')} dist from L),
+     both_ as (select distinct dep, prov, dist from sx intersect select * from lx),
+     xw as (select dep, prov, dist, wk, coalesce(s,0) s, coalesce(f,0) f, rows_
             from (select * from sx semi join both_ using (dep, prov, dist)) full join (select * from fx semi join both_ using (dep, prov, dist)) using (dep, prov, dist, wk))
 select 'department-week' grain, count(*) cells, count(*) filter (where f<s) cells_fewer, sum(s-f) filter (where f<s) cases_fewer,
-  count(*) filter (where f=0 and s>0) cells_to_zero, min(f-s) worst from dw
+  count(*) filter (where s>0 and rows_ is null) no_closed_row, count(*) filter (where s>0 and f=0 and rows_>0) closed_rows_no_c, min(f-s) worst from dw
 union all
 select 'district-week, districts in both sources', count(*), count(*) filter (where f<s), sum(s-f) filter (where f<s),
-  count(*) filter (where f=0 and s>0), min(f-s) from xw
+  count(*) filter (where s>0 and rows_ is null), count(*) filter (where s>0 and f=0 and rows_>0), min(f-s) from xw
 union all
-select 'districts in snapshot only', (select count(*) from (select distinct dep, prov, dist from sx except select * from both_)), null, null, null, null""")
+select 'districts in snapshot only', (select count(*) from (select distinct dep, prov, dist from sx except select * from both_)), null, null, null, null, null""")
 show("6e. Department-weeks with the largest confirmed drop", """
 with sd as (select dep, wk, sum(n) filter (where t like 'C%') s from M where ano='2023' and wk<=17 and dep is not null group by all),
      fd as (select departamento dep, wk, count(*) filter (where tipo_dx='C') f from L where ano='2023' and wk<=17 group by all)
