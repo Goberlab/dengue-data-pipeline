@@ -130,7 +130,7 @@ K2 = K.replace("provincia,distrito,", "")
 tdx = [(r, "tipo_dx" in [c[0] for c in con.execute(f"describe select * from '{D}/release_{r}.parquet'").fetchall()]) for r in REL]
 print("\n## 4d. Releases with a tipo_dx column:", ", ".join(f"{r} {'yes' if t else 'no'}" for r, t in tdx))
 K3 = "departamento,ubigeo,ano,semana,diagnostic,edad,tipo_edad,sexo,tipo_dx"
-show("4e. Class revisions, 2024-12-11 -> 2026-10-22, years to 2023 (rows removed / added, keyed with tipo_dx)", f"""
+show("4e. 2024-12-11 -> 2026-10-22, years to 2023, keyed with tipo_dx: rows removed / added (a class change would show as one of each)", f"""
 with A as (select {K3}, row_number() over (partition by {K3}) i from '{D}/release_2024-12-11.parquet'),
      B as (select {K3}, row_number() over (partition by {K3}) i from '{D}/release_2026-10-22.parquet' where ano<='2023'),
      rm as (select ano, count(*) n from (select * from A except select * from B) group by 1),
@@ -176,11 +176,19 @@ show("5g. GERESA IDs by notification date (27 Dec 2008 to 6 Jan 2009) and GERESA
 pivot (select strptime(date_not,'%d/%m/%Y')::date notified, year||'-W'||lpad(week,2,'0') gweek, id from GL
        where strptime(date_not,'%d/%m/%Y')::date between '2008-12-27' and '2009-01-06' and year in ('2008','2009'))
 on gweek using count(distinct id) order by notified""")
-show("5h. 2009-SE53 rows with an exact twin (all columns but the week) in nearby weeks of 2009", """
+show("5h. 2009-SE53 rows with a twin (same ubigeo, age, sex, form, class, locality code) in nearby weeks of 2009", """
 select wk, count(*) filter (where twin) rows_with_twin from (
   select n.wk, exists (select 1 from L x where x.ano='2009' and x.wk=n.wk and x.ubigeo=a.ubigeo and x.edad=a.edad and x.tipo_edad=a.tipo_edad
                         and x.sexo=a.sexo and x.diagnostic=a.diagnostic and x.tipo_dx=a.tipo_dx and x.localcod is not distinct from a.localcod) twin
   from (select * from L where ano='2009' and wk=53) a cross join (select unnest([1,2,3,4]) wk) n) group by 1 order by 1""")
+show("5c2. GERESA Loreto distinct IDs per week around the 2008/2009 year end", """
+select year, week::int wk, count(distinct id) ids from GL where (year='2008' and week::int>=50) or (year='2009' and week::int<=3) group by all order by 1, 2""")
+show("5i. GERESA 2009 week 1, Loreto: notification dates of IDs in cells that hold 2009-SE53 rows vs other cells", """
+with g as (select ubigeo, age, age_units u, sex, id, strptime(date_not,'%d/%m/%Y')::date d from GL where year='2009' and week='1'),
+     c as (select distinct ubigeo, age, u, sex from X53)
+select case when c.ubigeo is null then 'other cells' else 'cells with 2009-SE53 rows' end cells, count(distinct id) ids,
+  min(d) first_notified, round(avg(day(d)),1) mean_day_of_january, round(100.0*count(distinct id) filter (where d<='2009-01-06')/count(distinct id),1) pct_by_jan_6
+from g left join c using (ubigeo, age, u, sex) group by 1 order by 1""")
 show("5e. Districts with 2009-SE53 rows: national rows near each year end", """
 select departamento, distrito, ubigeo,
   count(*) filter (where (ano='2008' and wk>=52) or (ano='2009' and wk<=2)) near_2009,
@@ -224,13 +232,22 @@ with sd as (select dep, wk, sum(n) filter (where t like 'C%') s from M where ano
      both_ as (select distinct dep, prov, dist from sx intersect select * from lx),
      xw as (select dep, prov, dist, wk, coalesce(s,0) s, coalesce(f,0) f, rows_
             from (select * from sx semi join both_ using (dep, prov, dist)) full join (select * from fx semi join both_ using (dep, prov, dist)) using (dep, prov, dist, wk))
-select 'department-week' grain, count(*) cells, count(*) filter (where f<s) cells_fewer, sum(s-f) filter (where f<s) cases_fewer,
-  count(*) filter (where s>0 and rows_ is null) no_closed_row, count(*) filter (where s>0 and f=0 and rows_>0) closed_rows_no_c, min(f-s) worst from dw
+select 'department-week' grain, count(*) cells,
+  count(*) filter (where f<s and rows_ is not null) fewer_with_closed_rows, sum(s-f) filter (where f<s and rows_ is not null) cases_fewer,
+  count(*) filter (where s>0 and rows_ is null) no_closed_row, sum(s) filter (where s>0 and rows_ is null) snapshot_c_in_them,
+  count(*) filter (where s>0 and f=0 and rows_>0) closed_rows_no_c, min(f-s) worst from dw
 union all
-select 'district-week, districts in both sources', count(*), count(*) filter (where f<s), sum(s-f) filter (where f<s),
-  count(*) filter (where s>0 and rows_ is null), count(*) filter (where s>0 and f=0 and rows_>0), min(f-s) from xw
+select 'district-week, districts in both sources', count(*),
+  count(*) filter (where f<s and rows_ is not null), sum(s-f) filter (where f<s and rows_ is not null),
+  count(*) filter (where s>0 and rows_ is null), sum(s) filter (where s>0 and rows_ is null),
+  count(*) filter (where s>0 and f=0 and rows_>0), min(f-s) from xw
 union all
-select 'districts in snapshot only', (select count(*) from (select distinct dep, prov, dist from sx except select * from both_)), null, null, null, null, null""")
+select 'districts in snapshot only', (select count(*) from (select distinct dep, prov, dist from sx except select * from both_)), null, null, null, null, null, null""")
+show("6d2. Snapshot districts with no name match in the closed file", f"""
+select dep, prov, dist from (select distinct {NORM.format('Departamnento')} dep, {NORM.format('Provincia')} prov, {NORM.format('Distrito')} dist
+  from read_csv('{RAW}/mills-peru-dengue-province/2010_2021_cases_full_data.csv', header=true, all_varchar=true)
+  where Ano='2023' and Semana::int<=17 and Departamnento is not null)
+except select distinct {NORM.format('departamento')}, {NORM.format('provincia')}, {NORM.format('distrito')} from L order by 1, 2, 3""")
 show("6e. Department-weeks with the largest confirmed drop", """
 with sd as (select dep, wk, sum(n) filter (where t like 'C%') s from M where ano='2023' and wk<=17 and dep is not null group by all),
      fd as (select departamento dep, wk, count(*) filter (where tipo_dx='C') f from L where ano='2023' and wk<=17 group by all)
@@ -245,7 +262,7 @@ where coalesce(f,0) < coalesce(s,0) order by coalesce(f,0)-coalesce(s,0) limit 5
 BUL = [
     # year, confirmed, probable, discarded, total C+P at year end, note, matching filter on the closed file
     (2008, 3708, 9410, 3514, 13118, "dengue clásico only, SE52 text", "diagnostic='A97.0' and wk<=52"),
-    (2009, 6495, 8813, 5246, 15308, "dengue clásico only, SE52 text", "diagnostic='A97.0' and wk<=52"),
+    (2009, 6495, 8813, 5246, 15308, "dengue clásico only, SE52 text; the 81 SE53 rows counted in SE1", "diagnostic='A97.0'"),
     (2010, 11253, 7293, 7012, 18546, "sin señales de alarma only, SE52 text", "diagnostic='A97.0' and wk<=52"),
     (2012, None, None, None, 4811 + 205 + 24948, "Tabla 1, all forms", "wk<=52"),
     (2013, None, None, None, 3530 + 73 + 10230, "Tabla 1, all forms", "wk<=52"),
