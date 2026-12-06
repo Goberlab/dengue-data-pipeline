@@ -45,7 +45,7 @@ _Avoid_: lead time, step
 ## Surveillance
 
 **Reported dengue case**:
-A confirmed or probable dengue case assigned to a surveillance district and onset week in a given snapshot, across all ages and sexes. Hospitalizations and deaths are separate outcomes, though a hospitalized or fatal patient is still counted once as a reported case.
+A confirmed or probable dengue case in a given snapshot, counted by onset week across all ages and sexes (one row in historical line lists, or the published count in live exports). Hospitalizations and deaths are separate outcomes, though a hospitalized or fatal patient is still counted once as a reported case.
 _Avoid_: notification, encounter, admission
 
 **Onset week**:
@@ -53,7 +53,7 @@ The epi-week in which a case's symptoms began. Both the historical national case
 _Avoid_: case week, report week
 
 **Notification week**:
-The epi-week in which a health facility reported a case to surveillance. It comes after the onset week, and the gap between them is the reporting delay.
+The epi-week in which a health facility reported a case to surveillance. It falls on or after the onset week, and the gap between them is the reporting delay.
 _Avoid_: report week, registration week
 
 **Surveillance district**:
@@ -65,7 +65,7 @@ The epidemiological concept of the district where a case most likely caught deng
 _Avoid_: LPI, residence
 
 **Unlocated case**:
-A reported case whose recorded `ubigeo` does not resolve to a valid district for its onset week, including unknown-place sentinels. It stays outside the district panel.
+A reported case whose surveillance district is recorded as a documented unknown-place sentinel (such as `999999`) rather than a valid district code.
 _Avoid_: invalid district, unknown district
 
 **Case class**:
