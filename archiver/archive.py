@@ -356,7 +356,7 @@ def pdf_facts(pdf: bytes) -> dict:
     return {"pages": len(r.pages), "pages_unreadable": unreadable,
             "pdf_created": _pdf_date(info.get("/CreationDate")), "pdf_modified": _pdf_date(info.get("/ModDate")),
             "printed_epi_week": f"{year}-SE{printed_se:02d}" if year and printed_se else None,
-            "printed_cuts": sorted(cuts)}
+            "printed_cuts": sorted(cuts), "pdf_error": None}
 
 
 def _sala_pdf_head(year: int, w: int) -> tuple[str, int, dict]:
@@ -384,11 +384,15 @@ def _sala_pdf_get(url: str, tries: int = 3) -> tuple[bytes, dict]:
             check(status == 200, f"sala_pdf GET {url}: HTTP {status}")
             check_complete(pdf, h, url)
             check(pdf.startswith(b"%PDF"), f"sala_pdf {url}: not a PDF")
-            return pdf, pdf_facts(pdf)
+            break
         except ArchiveError:
             if attempt == tries:
                 raise
             time.sleep(30 * attempt)
+    try:
+        return pdf, pdf_facts(pdf)
+    except Exception as e:  # a PDF pypdf can't read is still archived, with its facts left blank
+        return pdf, {k: None for k in PDF_FACTS} | {"pdf_error": f"{type(e).__name__}: {e}"[:200]}
 
 
 def sala_pdf(store: Store, years: tuple[int, int] | None = None) -> dict:
@@ -431,7 +435,8 @@ def sala_pdf(store: Store, years: tuple[int, int] | None = None) -> dict:
                 held[row["epi_week"]] = {"last_modified": row["last_modified"], "sha256": row["sha256"]}
                 fetched.append(row["epi_week"])
                 print(f"sala_pdf {row['epi_week']}: {row['pages']} pages, printed {row['printed_epi_week']}, "
-                      f"created {row['pdf_created']}", file=sys.stderr)
+                      f"created {row['pdf_created']}" + (f", unreadable: {row['pdf_error']}" if row["pdf_error"] else ""),
+                      file=sys.stderr)
             rows.append(row)
     rows.sort(key=lambda r: r["epi_week"])
     fetched.sort()
@@ -446,10 +451,11 @@ def sala_pdf(store: Store, years: tuple[int, int] | None = None) -> dict:
     return {"changed": bool(fetched), "fetched": fetched}
 
 
-PDF_FACTS = ("pages", "pages_unreadable", "pdf_created", "pdf_modified", "printed_epi_week", "printed_cuts")
+PDF_FACTS = ("pages", "pages_unreadable", "pdf_created", "pdf_modified", "printed_epi_week", "printed_cuts",
+             "pdf_error")
 MANIFEST_FIELDS = ["epi_week", "held", "http_status", "url", "asset", "bytes", "sha256", "last_modified",
                    "pdf_created", "pdf_modified", "printed_epi_week", "printed_matches_path", "printed_cuts",
-                   "pages", "pages_unreadable", "available_at", "available_at_basis", "available_at_imputed"]
+                   "pages", "pages_unreadable", "pdf_error", "available_at", "available_at_basis", "available_at_imputed"]
 
 
 def _week_closes(key: str) -> dt.datetime:
@@ -468,7 +474,7 @@ def sala_pdf_available_at(rows: list[dict]) -> tuple[dict, dict]:
     printed cut. The largest lag, not a typical one: a late available_at costs a week of
     freshness, an early one leaks a value the forecaster could not have had.
     """
-    new = [r for r in rows if r.get("pages") is not None]
+    new = [r for r in rows if r.get("bytes") is not None]  # fetched in this run
     lm = {r["epi_week"]: parsedate_to_datetime(r["last_modified"]) for r in new if r.get("last_modified")}
     per_day: dict[dt.date, int] = {}
     for t in lm.values():
