@@ -1,12 +1,14 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["playwright==1.64.1", "openpyxl==3.1.5"]
+# dependencies = ["playwright==1.64.1", "openpyxl==3.1.5", "pypdf==6.1.1"]
 # ///
 """Snapshot CDC Perú and datosabiertos dengue sources, one source per run.
 
     uv run archiver/archive.py <source> [--publish REPO] [--staging DIR]
 
 Sources: sala-diaria, observatorio, datosabiertos, sala-pdf. See archiver/README.md.
+`cut-log` is not a source: it appends the Observatorio's cut week to a log and needs only
+the standard library, so `python3 archiver/archive.py cut-log` runs it without uv.
 
 Each run fetches at most what changed since the last snapshot, validates it, and
 writes the files plus a meta.json into a staging folder. With --publish it uploads
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import csv
 import datetime as dt
 import gzip
 import hashlib
@@ -31,6 +34,8 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -79,32 +84,43 @@ def now_stamps() -> dict:
     }
 
 
+def epi_week_start(year: int) -> dt.date:
+    """The Sunday that starts epi-week 1 of `year`: week 1 holds 4 January."""
+    jan4 = dt.date(year, 1, 4)
+    return jan4 - dt.timedelta(days=(jan4.weekday() + 1) % 7)
+
+
 def epi_week(day: dt.date) -> tuple[int, int]:
     """MINSA epi-week (same rule as CDC/MMWR): Sunday start, week 1 holds Jan 4."""
-
-    def week1_start(year: int) -> dt.date:
-        jan4 = dt.date(year, 1, 4)
-        return jan4 - dt.timedelta(days=(jan4.weekday() + 1) % 7)
-
     year = day.year
-    if day < week1_start(year):
+    if day < epi_week_start(year):
         year -= 1
-    elif day >= week1_start(year + 1):
+    elif day >= epi_week_start(year + 1):
         year += 1
-    return year, (day - week1_start(year)).days // 7 + 1
+    return year, (day - epi_week_start(year)).days // 7 + 1
 
 
 # ---------------------------------------------------------------- http
 
 
-def http(url: str, ua: str, method: str = "GET", headers: dict | None = None, timeout: int = 300):
-    """Return (status, headers, body). 304 and 404 come back as statuses, not exceptions."""
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None  # urllib then raises the 3xx as an HTTPError
+
+
+_NO_REDIRECT = urllib.request.build_opener(_NoRedirect)
+
+
+def http(url: str, ua: str, method: str = "GET", headers: dict | None = None, timeout: int = 300,
+         follow_redirects: bool = True):
+    """Return (status, headers, body). 304 and 404, and 3xx when not following, come back as statuses."""
     req = urllib.request.Request(url, method=method, headers={"User-Agent": ua, **(headers or {})})
+    opener = urllib.request.urlopen if follow_redirects else _NO_REDIRECT.open
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with opener(req, timeout=timeout) as r:
             return r.status, dict(r.headers.items()), r.read() if method != "HEAD" else b""
     except urllib.error.HTTPError as e:
-        if e.code in (304, 404):
+        if e.code in (304, 404) or (not follow_redirects and 300 <= e.code < 400):
             return e.code, dict(e.headers.items()), b""
         raise ArchiveError(f"{method} {url} -> HTTP {e.code}") from e
     except urllib.error.URLError as e:
@@ -148,6 +164,10 @@ class Store:
         self.files.append(self.dir / asset)
         self.records.append({"asset": asset, "bytes": len(payload), "sha256": sha256(payload), **record})
 
+    def add_text(self, name: str, text: str) -> None:
+        """Stage a file the archiver wrote itself (a manifest), not one it fetched."""
+        self.add(name, text.encode("utf-8"), {"generated_by": "archiver"})
+
     def gh(self, *args: str, check_rc: bool = True) -> subprocess.CompletedProcess:
         r = subprocess.run(["gh", *args, "-R", self.repo], capture_output=True, text=True)
         if check_rc and r.returncode != 0:
@@ -157,7 +177,7 @@ class Store:
     def ensure_release(self, tag: str, notes: str) -> None:
         if self.gh("release", "view", tag, check_rc=False).returncode == 0:
             return
-        latest = ["--latest=false"] if tag == STATE_TAG else []
+        latest = ["--latest=false"] if tag in (STATE_TAG, CUT_LOG_TAG) else []
         r = self.gh("release", "create", tag, "--title", tag, "--notes", notes, *latest, check_rc=False)
         # a parallel job may have created it first
         if r.returncode != 0 and self.gh("release", "view", tag, check_rc=False).returncode != 0:
@@ -295,36 +315,218 @@ def datosabiertos(store: Store) -> dict:
     return {"changed": bool(store.records), "csv_changed": changed}
 
 
-def sala_pdf(store: Store) -> dict:
-    """Weekly Sala Situacional dengue PDF: fetch weeks not yet held, or whose Last-Modified moved."""
+def _pdf_date(v) -> str | None:
+    """PDF info date (D:YYYYMMDDHHmmSS-05'00') to ISO 8601, or None."""
+    m = re.match(r"D:(\d{4})(\d{2})(\d{2})(\d{2})?(\d{2})?(\d{2})?(Z|[+-]\d{2}'?\d{2}'?)?", str(v or ""))
+    if not m:
+        return None
+    y, mo, d, hh, mi, ss, tz = m.groups()
+    tz = "+00:00" if tz in (None, "Z") else f"{tz[:3]}:{tz[-3:-1] if tz.endswith(chr(39)) else tz[-2:]}"
+    return f"{y}-{mo}-{d}T{hh or '00'}:{mi or '00'}:{ss or '00'}{tz}"
+
+
+def pdf_facts(pdf: bytes) -> dict:
+    """What a Sala PDF says about itself: its info dates, the epi-week it reports, any printed cut."""
+    import logging
+
+    from pypdf import PdfReader
+
+    logging.getLogger("pypdf").setLevel(logging.ERROR)
+    r = PdfReader(io.BytesIO(pdf))
+    info = r.metadata or {}
+    printed_se, weeks, cuts, unreadable = None, {}, set(), 0
+    for i, page in enumerate(r.pages):
+        try:
+            text = page.extract_text() or ""
+        except Exception:  # one broken page must not lose the rest
+            unreadable += 1
+            continue
+        if printed_se is None and (m := re.search(r"Corte\s+Hasta\s+la\s+SE\s*(\d{1,2})\b", text)):
+            printed_se = int(m.group(1))
+        for m in re.finditer(r"\bSE\s*(\d{1,2})\s*-\s*(20\d\d)\b", text):
+            weeks[m.groups()] = weeks.get(m.groups(), 0) + 1
+        for m in re.finditer(r"Corte\s+al\s+(\d{1,2})/(\d{1,2})/(20\d\d)(?:\s*H?\s*:?\s*(\d{1,2}):(\d{2}))?", text):
+            d, mo, y, hh, mi = m.groups()
+            cuts.add(f"{y}-{int(mo):02d}-{int(d):02d}" + (f"T{int(hh):02d}:{mi}:00-05:00" if hh else ""))
+    # the reported week: the "Corte Hasta la SE" cover line, with its year from the "SE nn - yyyy" labels
+    ranked = sorted(weeks.items(), key=lambda kv: -kv[1])
+    if printed_se is None and ranked:
+        printed_se = int(ranked[0][0][0])
+    year = next((int(y) for (w, y), _ in ranked if int(w) == printed_se), None)
+    return {"pages": len(r.pages), "pages_unreadable": unreadable,
+            "pdf_created": _pdf_date(info.get("/CreationDate")), "pdf_modified": _pdf_date(info.get("/ModDate")),
+            "printed_epi_week": f"{year}-SE{printed_se:02d}" if year and printed_se else None,
+            "printed_cuts": sorted(cuts)}
+
+
+def _sala_pdf_head(year: int, w: int) -> tuple[str, int, dict]:
+    """HEAD one week's PDF without following redirects: a missing week answers 302 to the portal home."""
+    for label in dict.fromkeys([f"{w:02d}", str(w)]):  # early weeks may be SE1 or SE01
+        url = SALA_PDF_URL.format(year=year, week=label)
+        status, h, _ = http(url, UA_IDENTIFIED, method="HEAD", follow_redirects=False)
+        if status == 200:
+            return url, status, h
+    if status in (301, 302, 303, 307, 308):
+        # anything but the portal home could be the PDF moving house: stop and look
+        loc = header(h, "Location") or ""
+        check(re.fullmatch(r"https?://www\.dge\.gob\.pe/portalnuevo/?", loc) is not None,
+              f"sala_pdf HEAD {url}: HTTP {status} to {loc!r}, not the portal home")
+    else:
+        check(status == 404, f"sala_pdf HEAD {url}: HTTP {status}")
+    return url, status, h
+
+
+def _sala_pdf_get(url: str, tries: int = 3) -> tuple[bytes, dict]:
+    """GET and check one PDF, then read its facts. Retries: the server is slow (~175 KB/s per stream)."""
+    for attempt in range(1, tries + 1):
+        try:
+            status, h, pdf = http(url, UA_IDENTIFIED, timeout=900, follow_redirects=False)
+            check(status == 200, f"sala_pdf GET {url}: HTTP {status}")
+            check_complete(pdf, h, url)
+            check(pdf.startswith(b"%PDF"), f"sala_pdf {url}: not a PDF")
+            return pdf, pdf_facts(pdf)
+        except ArchiveError:
+            if attempt == tries:
+                raise
+            time.sleep(30 * attempt)
+
+
+def sala_pdf(store: Store, years: tuple[int, int] | None = None) -> dict:
+    """Weekly Sala Situacional dengue PDF: fetch weeks not yet held, or whose Last-Modified moved.
+
+    Daily, it checks the last six epi-weeks. With `years`, it walks every week of those years
+    instead (a backfill, four downloads at a time) and adds a manifest of every week: held or
+    missing, what the PDF says about itself, and its available_at.
+    """
     state = store.load_state()
     held = state.get("weeks", {})
     today = dt.datetime.now(LIMA).date()
-    weeks = sorted({epi_week(today - dt.timedelta(weeks=k)) for k in range(6)})  # crosses year ends
-    fetched = []
-    for year, w in weeks:
-        key = f"{year}-SE{w:02d}"
-        for label in dict.fromkeys([f"{w:02d}", str(w)]):  # early weeks may be SE1 or SE01
-            url = SALA_PDF_URL.format(year=year, week=label)
-            status, h, _ = http(url, UA_IDENTIFIED, method="HEAD")
-            if status == 200:
-                break
-        if status == 404:
-            continue
-        check(status == 200, f"sala_pdf HEAD {url}: HTTP {status}")
-        lm = header(h, "Last-Modified")
+    if years:
+        current = epi_week(today)
+        weeks = [(y, w) for y in range(years[0], years[1] + 1) for w in range(1, 54) if (y, w) < current]
+    else:
+        weeks = sorted({epi_week(today - dt.timedelta(weeks=k)) for k in range(6)})  # crosses year ends
+
+    def visit(yw: tuple[int, int]) -> tuple[dict, bytes | None]:
+        key = f"{yw[0]}-SE{yw[1]:02d}"
+        url, status, h = _sala_pdf_head(*yw)
+        lm = header(h, "Last-Modified") if status == 200 else None
+        row = {"epi_week": key, "url": url, "http_status": status, "last_modified": lm, "held": status == 200}
+        if status != 200:
+            return row, None
         if held.get(key, {}).get("last_modified") == lm:
-            continue
-        status, h, pdf = http(url, UA_IDENTIFIED)
-        check(status == 200, f"sala_pdf GET {url}: HTTP {status}")
-        check_complete(pdf, h, url)
-        check(pdf.startswith(b"%PDF"), f"sala_pdf {url}: not a PDF")
-        store.add(f"{key}_dengue.pdf", pdf, {"url": url, "last_modified": lm, "epi_week": key})
-        held[key] = {"last_modified": lm, "sha256": sha256(pdf)}
-        fetched.append(key)
+            return {**row, "sha256": held[key].get("sha256"), "asset": "held before this run"}, None
+        pdf, facts = _sala_pdf_get(url)
         time.sleep(2)
-    store.commit({"weeks": held}, {"fetched": fetched, "checked_through": f"{weeks[-1][0]}-SE{weeks[-1][1]:02d}"})
+        return {**row, **facts}, pdf
+
+    fetched, rows = [], []
+    with ThreadPoolExecutor(max_workers=4 if years else 1) as pool:
+        for fut in as_completed([pool.submit(visit, yw) for yw in weeks]):
+            row, pdf = fut.result()
+            if pdf is not None:
+                store.add(f"{row['epi_week']}_dengue.pdf", pdf,
+                          {k: row[k] for k in ("url", "last_modified", "epi_week", *PDF_FACTS)})
+                row |= {"asset": store.records[-1]["asset"], "bytes": len(pdf), "sha256": sha256(pdf)}
+                held[row["epi_week"]] = {"last_modified": row["last_modified"], "sha256": row["sha256"]}
+                fetched.append(row["epi_week"])
+                print(f"sala_pdf {row['epi_week']}: {row['pages']} pages, printed {row['printed_epi_week']}, "
+                      f"created {row['pdf_created']}", file=sys.stderr)
+            rows.append(row)
+    rows.sort(key=lambda r: r["epi_week"])
+    fetched.sort()
+    summary = {"fetched": fetched, "checked_through": f"{weeks[-1][0]}-SE{weeks[-1][1]:02d}"}
+    if years:
+        manifest, calibration = sala_pdf_manifest(rows)
+        store.add_text("backfill_manifest.csv", manifest)
+        summary |= {"backfill_years": list(years), "weeks_checked": len(rows),
+                    "weeks_missing": [r["epi_week"] for r in rows if not r["held"]],
+                    "available_at_calibration": calibration}
+    store.commit({"weeks": held}, summary)
     return {"changed": bool(fetched), "fetched": fetched}
+
+
+PDF_FACTS = ("pages", "pages_unreadable", "pdf_created", "pdf_modified", "printed_epi_week", "printed_cuts")
+MANIFEST_FIELDS = ["epi_week", "held", "http_status", "url", "asset", "bytes", "sha256", "last_modified",
+                   "pdf_created", "pdf_modified", "printed_epi_week", "printed_matches_path", "printed_cuts",
+                   "pages", "pages_unreadable", "available_at", "available_at_basis", "available_at_imputed"]
+
+
+def _week_closes(key: str) -> dt.datetime:
+    """The first moment after an epi-week ("2023-SE19"): Sunday 00:00 Lima."""
+    year, w = int(key[:4]), int(key[-2:])
+    return dt.datetime.combine(epi_week_start(year) + dt.timedelta(weeks=w), dt.time(), LIMA)
+
+
+def sala_pdf_available_at(rows: list[dict]) -> tuple[dict, dict]:
+    """available_at for each PDF fetched in a backfill, and the calibration behind it.
+
+    The server's Last-Modified is the publication time only when it is trusted: no other PDF
+    shares its day (bulk re-uploads do: 258 files on 2025-04-29) and it is not before the PDF's
+    own CreationDate. Otherwise available_at is imputed as CreationDate (or ModDate) plus the
+    largest upload lag seen among trusted PDFs, never before the reported week closes or any
+    printed cut. The largest lag, not a typical one: a late available_at costs a week of
+    freshness, an early one leaks a value the forecaster could not have had.
+    """
+    new = [r for r in rows if r.get("pages") is not None]
+    lm = {r["epi_week"]: parsedate_to_datetime(r["last_modified"]) for r in new if r.get("last_modified")}
+    per_day: dict[dt.date, int] = {}
+    for t in lm.values():
+        per_day[t.date()] = per_day.get(t.date(), 0) + 1
+
+    def made(r: dict) -> tuple[dt.datetime | None, str | None]:
+        for k in ("pdf_created", "pdf_modified"):
+            if r.get(k):
+                return dt.datetime.fromisoformat(r[k]), k
+        return None, None
+
+    trusted, lags_made, lags_week = set(), [], []
+    for r in new:
+        t, (m, _) = lm.get(r["epi_week"]), made(r)
+        if t and m and per_day[t.date()] == 1 and t >= m - dt.timedelta(hours=1):
+            trusted.add(r["epi_week"])
+            lags_made.append(t - m)
+            lags_week.append(t - _week_closes(r.get("printed_epi_week") or r["epi_week"]))
+    check(len(trusted) >= 10, f"sala_pdf backfill: only {len(trusted)} PDFs with a trusted Last-Modified")
+    margin_made, margin_week = max(lags_made), max(lags_week)
+
+    out = {}
+    for r in new:
+        key = r["epi_week"]
+        if key in trusted:
+            out[key] = (lm[key].isoformat(), "server_last_modified", False)
+            continue
+        floor = [_week_closes(r.get("printed_epi_week") or key)]
+        floor += [dt.datetime.fromisoformat(c if "T" in c else c + "T00:00:00-05:00") for c in r.get("printed_cuts") or []]
+        m, basis = made(r)
+        if m:
+            out[key] = (max([m + margin_made, *floor]).isoformat(), f"{basis}+max_lag", True)
+        else:
+            out[key] = ((max(floor) + margin_week).isoformat(), "week_close+max_lag", True)
+
+    def hours(ds: list[dt.timedelta]) -> dict:
+        h = sorted(round(d.total_seconds() / 3600, 1) for d in ds)
+        return {"n": len(h), "min": h[0], "median": h[len(h) // 2], "max": h[-1]}
+
+    calibration = {"trusted_weeks": sorted(trusted), "lag_from_pdf_date_hours": hours(lags_made),
+                   "lag_from_week_close_hours": hours(lags_week)}
+    return out, calibration
+
+
+def sala_pdf_manifest(rows: list[dict]) -> tuple[str, dict]:
+    dates, calibration = sala_pdf_available_at(rows)
+    out = io.StringIO()
+    w = csv.DictWriter(out, MANIFEST_FIELDS, extrasaction="ignore", lineterminator="\n")
+    w.writeheader()
+    for r in rows:
+        r = dict(r)
+        if r.get("printed_epi_week"):
+            r["printed_matches_path"] = r["printed_epi_week"] == r["epi_week"]
+        r["printed_cuts"] = ";".join(r.get("printed_cuts") or [])
+        if r["epi_week"] in dates:
+            r["available_at"], r["available_at_basis"], r["available_at_imputed"] = dates[r["epi_week"]]
+        w.writerow(r)
+    return out.getvalue(), calibration
 
 
 # Observatorio: an R Shiny app. The export only exists inside a live session, so a
@@ -459,17 +661,98 @@ def observatorio(store: Store, departments: list[str] | None, force: bool) -> di
     return {"changed": True, **summary}
 
 
+CUT_LOG_TAG = "cut-log"
+CUT_LOG_FIELDS = ["fetched_at_utc", "fetched_at_lima", "semana_corte", "fecha_corte", "fecha_corte_se",
+                  "actualizacion", "actualizacion_indices", "actualizacion_tsm",
+                  "sala_diaria_last_modified", "sala_diaria_etag", "sala_pdf_latest_week", "sala_pdf_last_modified",
+                  "run"]
+
+
+def cut_log(store: Store) -> dict:
+    """Read the Observatorio's cut week from its plain HTML (no Shiny session) and append it to a log.
+
+    The page's UI states "Semana de corte", "Fecha de corte" and "Actualización". Run every few
+    hours, the log brackets the hour each weekly cut goes live. Sala diaria's Last-Modified rides
+    along as a cheaper proxy to compare against. So does the newest Sala PDF and its Last-Modified:
+    the hour a PDF first appears tests whether Last-Modified is the upload time or a file time the
+    upload kept, which the backfill's available_at depends on.
+    """
+    status, _, body = http(OBSERVATORIO_URL, UA_IDENTIFIED, timeout=120)
+    check(status == 200, f"cut_log: Observatorio HTTP {status}")
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body.decode("utf-8", errors="replace")))
+
+    def found(pattern: str) -> str | None:
+        """All distinct matches, '|'-joined, so a page that disagrees with itself shows in the log."""
+        vals = list(dict.fromkeys(re.findall(pattern, text)))
+        return "|".join(vals) or None
+
+    semana = found(r"Semana de corte (\d{1,2})\b")
+    check(semana is not None, "cut_log: no 'Semana de corte' in the Observatorio page")
+    _, h, _ = http(SALA_DIARIA_URL, UA_IDENTIFIED, method="HEAD", timeout=120)
+    today = dt.datetime.now(LIMA).date()
+    pdf_week, pdf_lm = None, None
+    for k in range(4):  # newest first: this week back to three weeks ago
+        year, w = epi_week(today - dt.timedelta(weeks=k))
+        _, status, ph = _sala_pdf_head(year, w)
+        if status == 200:
+            pdf_week, pdf_lm = f"{year}-SE{w:02d}", header(ph, "Last-Modified")
+            break
+    row = {"fetched_at_utc": store.stamps["fetched_at_utc"], "fetched_at_lima": store.stamps["fetched_at_lima"],
+           "semana_corte": semana,
+           "fecha_corte": found(r"Fecha de corte: (\d{2}-\d{2}-\d{4})"),
+           "fecha_corte_se": found(r"Fecha de corte: \d{2}-\d{2}-\d{4} \(SE ?(\d{1,2})\)"),
+           "actualizacion": found(r"Actualización: (\d{2}-\d{2}-\d{4})"),
+           "actualizacion_indices": found(r"Actualización de Índices: (\d{2}-\d{2}-\d{4})"),
+           "actualizacion_tsm": found(r"Actualización TSM: (\d{2}-\d{2}-\d{4})"),
+           "sala_diaria_last_modified": header(h, "Last-Modified"), "sala_diaria_etag": header(h, "ETag"),
+           "sala_pdf_latest_week": pdf_week, "sala_pdf_last_modified": pdf_lm,
+           "run": os.environ.get("GITHUB_RUN_ID") or "local"}
+
+    name = "cut-log.csv"
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / name
+        if store.repo:
+            store.ensure_release(CUT_LOG_TAG, "The Observatorio's cut week, read every two hours. "
+                                              "One row per read. See archiver/README.md.")
+            r = store.gh("release", "download", CUT_LOG_TAG, "-p", name, "-D", d, check_rc=False)
+            if r.returncode != 0 and "no assets match" not in r.stderr.lower():
+                raise ArchiveError(f"cut_log: cannot read {name}: {r.stderr.strip()}")
+        else:
+            path = store.dir.parent.parent / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+        new = not path.exists()
+        if not new:
+            with path.open(newline="") as f:
+                check(next(csv.reader(f), None) == CUT_LOG_FIELDS, f"cut_log: {name} has another header")
+        with path.open("a", newline="") as f:
+            w = csv.DictWriter(f, CUT_LOG_FIELDS, lineterminator="\n")
+            if new:
+                w.writeheader()
+            w.writerow(row)
+        if store.repo:
+            store.gh("release", "upload", CUT_LOG_TAG, str(path), "--clobber")
+    return {"changed": True, **row}
+
+
 # ---------------------------------------------------------------- main
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("source", choices=["sala-diaria", "observatorio", "datosabiertos", "sala-pdf"])
+    ap.add_argument("source", choices=["sala-diaria", "observatorio", "datosabiertos", "sala-pdf", "cut-log"])
     ap.add_argument("--publish", metavar="OWNER/REPO", help="upload to this repo's releases (default: stage only)")
     ap.add_argument("--staging", type=Path, default=Path("data/archive-staging"))
     ap.add_argument("--departments", help="observatorio: comma-separated subset, e.g. PIURA,TUMBES")
     ap.add_argument("--force", action="store_true", help="observatorio: capture even if the cut week is unchanged")
+    ap.add_argument("--years", metavar="FIRST-LAST",
+                    help="sala-pdf: backfill every epi-week of these years, e.g. 2020-2026, with a manifest")
     a = ap.parse_args()
+    years = None
+    if a.years:
+        m = re.fullmatch(r"(\d{4})-(\d{4})", a.years)
+        if not m or a.source != "sala-pdf":
+            ap.error("--years takes FIRST-LAST, e.g. 2020-2026, and only with sala-pdf")
+        years = (int(m.group(1)), int(m.group(2)))
     store = Store(a.source, a.staging, a.publish)
     try:
         if a.source == "sala-diaria":
@@ -477,7 +760,9 @@ def main() -> int:
         elif a.source == "datosabiertos":
             out = datosabiertos(store)
         elif a.source == "sala-pdf":
-            out = sala_pdf(store)
+            out = sala_pdf(store, years)
+        elif a.source == "cut-log":
+            out = cut_log(store)
         else:
             out = observatorio(store, a.departments.split(",") if a.departments else None, a.force)
     except ArchiveError as e:
