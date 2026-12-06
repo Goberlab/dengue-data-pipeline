@@ -9,8 +9,16 @@ A Peruvian distrito, identified by its 6-digit UBIGEO. It is the panel's spatial
 _Avoid_: municipality, locality, distrito code
 
 **Epi-week**:
-An epidemiological week in MINSA's calendar, identified by epi-year and week number (1 to 52 or 53). It is the panel's time unit.
+An epidemiological week in MINSA's Sunday-to-Saturday calendar (week 1 holds 4 January), identified by epi-year and week number (1 to 52 or 53). It is the panel's time unit.
 _Avoid_: week (unqualified), calendar week, ISO week
+
+**District population**:
+INEI's total resident population (`Población Total`, including estimated census omission) for a district and stated reference period, either an annual mid-year projection or a census observation.
+_Avoid_: census population, Población Censada, TIA denominator
+
+**Population release**:
+A single INEI publication of district population covering specific reference years, stamped with its own available_at.
+_Avoid_: population table, denominator series
 
 ## The panel
 
@@ -36,20 +44,32 @@ _Avoid_: lead time, step
 
 ## Surveillance
 
+**Reported dengue case**:
+A confirmed or probable dengue case assigned to a surveillance district and onset week in a given snapshot, across all ages and sexes. Hospitalizations and deaths are separate outcomes, though a hospitalized or fatal patient is still counted once as a reported case.
+_Avoid_: notification, encounter, admission
+
 **Onset week**:
-The epi-week in which a case's symptoms began. The historical national case file dates cases this way.
+The epi-week in which a case's symptoms began. Both the historical national case file and the live Observatorio export date cases this way.
 _Avoid_: case week, report week
 
 **Notification week**:
 The epi-week in which a health facility reported a case to surveillance. It comes after the onset week, and the gap between them is the reporting delay.
 _Avoid_: report week, registration week
 
+**Surveillance district**:
+The district recorded against a case in NotiWeb (`ubigeo`). CDC Perú's dictionary calls it probable place of infection and DIRESA Piura's calls it residence, and public files cannot verify which meaning holds.
+_Avoid_: case location, residence, LPI
+
 **Place of infection**:
-The district where surveillance judges a case most likely caught dengue. It can differ from the district where the patient lives.
-_Avoid_: LPI, case location, residence (residence is a different place)
+The epidemiological concept of the district where a case most likely caught dengue, distinct from the patient's residence. No public surveillance field is confirmed to measure it.
+_Avoid_: LPI, residence
+
+**Unlocated case**:
+A reported case whose recorded `ubigeo` does not resolve to a valid district for its onset week, including unknown-place sentinels. It stays outside the district panel.
+_Avoid_: invalid district, unknown district
 
 **Case class**:
-A case's surveillance status: confirmed or probable. Suspected and discarded cases are a different status and are absent from the historical case file.
+A case's surveillance status at a given snapshot: confirmed or probable. Live releases include probables that annual closure later resolves or discards, and some historical releases omit the split while still reporting a total.
 _Avoid_: tipo_dx, diagnosis type
 
 **Snapshot**:
