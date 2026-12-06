@@ -721,7 +721,8 @@ def cut_log(store: Store) -> dict:
             store.ensure_release(CUT_LOG_TAG, "The Observatorio's cut week, read every two hours. "
                                               "One row per read. See archiver/README.md.")
             r = store.gh("release", "download", CUT_LOG_TAG, "-p", name, "-D", d, check_rc=False)
-            if r.returncode != 0 and "no assets match" not in r.stderr.lower():
+            # an empty release says "no assets to download", one without this file "no assets match"
+            if r.returncode != 0 and not any(m in r.stderr.lower() for m in ("no assets match", "no assets to download")):
                 raise ArchiveError(f"cut_log: cannot read {name}: {r.stderr.strip()}")
         else:
             path = store.dir.parent.parent / name
