@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["duckdb>=1.1", "numpy>=1.26"]
+# dependencies = ["duckdb>=1.1", "numpy>=1.26", "openpyxl>=3.1"]
 # ///
 """PROTOTYPE (ticket #12). Print every table behind docs/prototypes/piura-reporting-delay.md.
 
@@ -286,3 +286,36 @@ select same_ubigeo, a_piura_ubigeo, count(*) n from m group by all order by n de
 show("6f. National `diresa` of rows with a Piura ubigeo, and of rows from Piura's DIRESAs with other ubigeos", """
 select diresa, count(*) filter (where ubigeo like '20%') piura_ubigeo, count(*) filter (where ubigeo not like '20%') other_ubigeo
 from N where y between 2023 and 2025 and (ubigeo like '20%' or diresa in ('31', '32', '48')) group by 1 order by 2 desc""")
+
+# 7. Checks added after the independent review (2026-12-05) -------------------------
+show("7a. Entered by the Tuesday, Wednesday or Thursday after the onset week, k = 0", f"""
+select onset_year, round(100 * avg((entered <= onset_week_start + 9)::int), 1) tue,
+  round(100 * avg((entered <= onset_week_start + 10)::int), 1) wed,
+  round(100 * avg((entered <= onset_week_start + 11)::int), 1) thu
+from P where final and {KEEP} group by 1 order by 1""")
+show("7b. 2023 onset weeks with 20+ C+P cases: Wednesday k = 0 share outside 45 to 75%", """
+with s as (select onset_week, count(*) n, avg((entered <= onset_week_start + 10)::int) s
+           from P where final and onset_year = 2023 group by 1 having n >= 20)
+select count(*) n_weeks, count(*) filter (where s < 0.45 or s > 0.75) outside from s""")
+show("7c. C+P rows entered before onset: size of the gap and of entry before notification", """
+select count(*) n, count(*) filter (where w_oe < 0) earlier_epiweek,
+  quantile_cont(-d_oe, [0.25, 0.5, 0.75]) gap_days_q, max(-d_oe) max_gap,
+  quantile_cont(-d_ne, 0.5) entered_before_notified_median, count(*) filter (where d_ne < 0) all_before_notified
+from P where final and d_oe < 0""")
+show("7d. ... by onset year, entry month and subsector", """
+select onset_year, month(entered) entry_month, subsector, count(*) n
+from P where final and d_oe < 0 group by all order by n desc limit 12""")
+show("7e. ... top facilities", """
+select E_SALUD, count(*) n from P where final and d_oe < 0 group by 1 order by n desc limit 5""")
+show("7f. 2026 C+P to SE 16 by class at the July cut", f"""
+select TIPO_DX, count(*) n from P where final and onset_year = 2026 and onset <= DATE '{TRUNC_2026}' group by 1""")
+OBS = ROOT / "data/archive-staging/observatorio/20261123T161922Z"
+if OBS.exists():
+    import openpyxl
+    for cls in ("confirmado", "probable"):
+        ws = openpyxl.load_workbook(OBS / f"observatorio_20261123T161922Z_piura_{cls}.xlsx", read_only=True)["Distrito"]
+        it = ws.iter_rows(values_only=True)
+        hdr = list(next(it))
+        ia, iw, ic = hdr.index("Ano"), hdr.index("Semana"), hdr.index("Casos")
+        n = sum(r[ic] or 0 for r in it if r[ia] == 2026 and r[iw] <= 16)
+        print(f"7g. Observatorio export 2026-11-23, Piura {cls}, 2026 SE 1 to 16: {n}")
