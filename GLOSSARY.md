@@ -35,8 +35,12 @@ The earliest moment a panel value could have been known to someone running a for
 _Avoid_: timestamp, report date, as-of date
 
 **Issue week**:
-The epi-week in which a forecast is made, using only values whose available_at falls before it.
+The epi-week in which a forecast is made, using only values whose available_at falls before that week's forecast cutoff.
 _Avoid_: forecast date, origin, reference week
+
+**Forecast cutoff**:
+The fixed moment within an issue week that gates which snapshots are eligible to inform that week's forecast.
+_Avoid_: cutoff date, run time, as-of time
 
 **Horizon**:
 How many epi-weeks after the issue week a forecast targets. This effort covers horizons 1 to 4.
@@ -75,3 +79,11 @@ _Avoid_: tipo_dx, diagnosis type
 **Snapshot**:
 A timestamped copy of a source exactly as it was published at one moment. A run of snapshots shows what was known on each past date.
 _Avoid_: vintage, version, dump
+
+**Cut week**:
+The latest onset week covered by a live surveillance snapshot's reporting window (`Semana de corte`).
+_Avoid_: latest week, current week, report week
+
+**Surveillance stage**:
+Whether a snapshot's counts for a given epi-year come from CDC Perú's closed annual database (closed) or from a source that may still revise that year (live).
+_Avoid_: status, final, preliminary
