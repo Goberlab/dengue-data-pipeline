@@ -46,6 +46,30 @@ _Avoid_: cutoff date, run time, as-of time
 How many epi-weeks after the issue week a forecast targets. This effort covers horizons 1 to 4.
 _Avoid_: lead time, step
 
+**Revision**:
+A change in a later snapshot of the same source to a value already published for a district and epi-week, including count updates, case-class changes and retractions.
+_Avoid_: update, correction, diff
+
+**Quarantined snapshot**:
+A captured snapshot kept in the archive but withheld from the panel because it failed an ingest or monotonicity check.
+_Avoid_: rejected snapshot, bad capture
+
+**Scoring truth**:
+The designated published count against which forecasts are evaluated, separated into two non-mixable tiers: closed truth (from a named closed snapshot) and settled live truth (from a live Observatorio snapshot at a fixed maturity after the target onset week).
+_Avoid_: ground truth, actuals, final counts
+
+**Truth maturity**:
+The number of MINSA epi-weeks from a target onset week to the cut week of the live snapshot used as settled live truth.
+_Avoid_: lag, delay, age
+
+**As-of replay**:
+Reconstructing what was known before an issue week's forecast cutoff, enforcing `available_at` across every source so no post-cutoff data enters inputs or training labels.
+_Avoid_: point-in-time query, backtest (unqualified)
+
+**Closed retrospective**:
+An explicit, opt-in historical evaluation mode that substitutes a named closed case release up to a declared epi-week lag where contemporaneous live snapshots do not exist, never pooled with as-of replay.
+_Avoid_: simulated live, historical replay, backfilled snapshots
+
 ## Surveillance
 
 **Reported dengue case**:
