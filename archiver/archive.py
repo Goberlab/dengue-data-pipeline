@@ -35,6 +35,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -55,6 +56,7 @@ SALA_DIARIA_WORKBOOKS = {
 }
 OBSERVATORIO_URL = "https://app7.dge.gob.pe/maps2/shiny_observatorio_web/"
 OBSERVATORIO_CASE_CLASSES = ["CONFIRMADO", "PROBABLE"]
+PILOT_DISTRICTS = {"PIURA": 65, "TUMBES": 13, "LAMBAYEQUE": 38}
 DATOSABIERTOS_PACKAGE = (
     "https://www.datosabiertos.gob.pe/api/3/action/package_show?id=vigilancia-epidemiol%C3%B3gica-de-dengue"
 )
@@ -64,6 +66,10 @@ STATE_TAG = "archive-state"
 
 class ArchiveError(Exception):
     """A check failed: the run must fail loudly."""
+
+
+class WrongExport(ArchiveError):
+    """Shiny returned the previous selection while processing new inputs."""
 
 
 def check(cond: bool, msg: str) -> None:
@@ -574,11 +580,67 @@ def _set_inputs(page, wanted: dict) -> None:
     raise ArchiveError(f"observatorio: inputs would not hold: wanted {wanted}, got {got}")
 
 
-def _validate_observatorio(xlsx: bytes, depa: str, case_class: str) -> dict:
+@dataclass(frozen=True)
+class Cut:
+    fecha_corte: dt.date
+    actualizacion: dt.date
+    cut_epi_year: int
+    cut_epi_week: int
+
+    @property
+    def week(self) -> tuple[int, int]:
+        return self.cut_epi_year, self.cut_epi_week
+
+    def metadata(self) -> dict:
+        return {"semana_corte": self.cut_epi_week, "cut_epi_year": self.cut_epi_year,
+                "cut_epi_week": self.cut_epi_week, "fecha_corte": self.fecha_corte.isoformat(),
+                "actualizacion": self.actualizacion.isoformat(), "published_on": self.actualizacion.isoformat()}
+
+
+def _html_text(html: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+
+
+def _page_text(url: str) -> str:
+    status, headers, body = http(url, UA_IDENTIFIED, headers={"Cache-Control": "no-cache"}, timeout=120)
+    check(status == 200, f"{url}: HTTP {status}")
+    check_complete(body, headers, url)
+    return _html_text(body.decode("utf-8"))
+
+
+def _one_match(pattern: str, text: str) -> str:
+    values = set(re.findall(pattern, text))
+    check(len(values) == 1, f"expected one distinct value for {pattern!r}, got {sorted(values)}")
+    return values.pop()
+
+
+def _parse_cut(text: str) -> Cut:
+    date_pattern = r"(\d{2}-\d{2}-\d{4})"
+    fecha = dt.datetime.strptime(_one_match("Fecha de corte: " + date_pattern, text), "%d-%m-%Y").date()
+    updated = dt.datetime.strptime(_one_match("Actualización: " + date_pattern, text), "%d-%m-%Y").date()
+    year, week = epi_week(fecha)
+    semana = int(_one_match(r"Semana de corte (\d{1,2})\b", text))
+    paired = int(_one_match(r"Fecha de corte: [\d-]+ \(SE ?(\d{1,2})\)", text))
+    check(week == semana == paired, f"observatorio: {fecha} gives {year}-SE{week}, page says {semana}/{paired}")
+    return Cut(fecha, updated, year, week)
+
+
+def _recent_snapshot(state: dict, cut: Cut, now: dt.datetime) -> bool:
+    # Legacy state has no verified cut date. Capture once to establish its fingerprint.
+    last = state.get("captured_at_utc")
+    key = ("cut_epi_year", "cut_epi_week", "fecha_corte")
+    return bool(last and state.get("all_departments")
+                and tuple(state.get(k) for k in key) == (*cut.week, cut.fecha_corte.isoformat())
+                and dt.timedelta(0) <= now - dt.datetime.fromisoformat(last) < dt.timedelta(days=7))
+
+
+def _validate_observatorio(xlsx: bytes, depa: str, case_class: str, cut: Cut,
+                           cells: dict | None = None) -> dict:
     import openpyxl
 
     wb = openpyxl.load_workbook(io.BytesIO(xlsx), read_only=True)
-    check("Distrito" in wb.sheetnames, f"observatorio {depa}/{case_class}: no Distrito sheet ({wb.sheetnames})")
+    if "Distrito" not in wb.sheetnames:
+        raise WrongExport(f"observatorio {depa}/{case_class}: no Distrito sheet ({wb.sheetnames})")
     rows = wb["Distrito"].iter_rows(values_only=True)
     hdr = list(next(rows))
     for col in ("Departamento", "UBIGEO", "Ano", "Semana", "Tipo caso", "Casos"):
@@ -590,13 +652,25 @@ def _validate_observatorio(xlsx: bytes, depa: str, case_class: str) -> dict:
         n += 1
         ub, tipo = str(r[ix["UBIGEO"]]), r[ix["Tipo caso"]]
         check(re.fullmatch(r"\d{6}", ub) is not None, f"observatorio {depa}: bad UBIGEO {ub!r}")
-        check(tipo in (case_class, None, "NULL"), f"observatorio {depa}: Tipo caso {tipo!r} in a {case_class} export")
-        if depa != "LIMA METROPOLITANA":
-            check(r[ix["Departamento"]] == depa, f"observatorio {depa}: row for {r[ix['Departamento']]!r}")
+        wk = (int(r[ix["Ano"]]), int(r[ix["Semana"]]))
+        count = r[ix["Casos"]]
+        if isinstance(count, float) and count.is_integer():
+            count = int(count)
+        check(type(count) is int and count >= 0, f"observatorio {depa}: invalid Casos {count!r} at {ub}/{wk}")
+        blank = tipo is None or str(tipo).strip().upper() in ("", "NULL", "NONE")
+        check(count == 0 or not blank, f"observatorio {depa}: positive Casos with blank Tipo caso at {ub}/{wk}")
+        check(blank or wk <= cut.week, f"observatorio {depa}: Tipo caso beyond cut {cut.week} at {ub}/{wk}")
+        if not blank and tipo != case_class:
+            raise WrongExport(f"observatorio {depa}: Tipo caso {tipo!r} in a {case_class} export")
+        if depa != "LIMA METROPOLITANA" and r[ix["Departamento"]] != depa:
+            raise WrongExport(f"observatorio {depa}: row for {r[ix['Departamento']]!r}")
+        if cells is not None and wk[0] == cut.cut_epi_year and wk <= cut.week:
+            key = (ub, wk[1])
+            check(key not in cells, f"observatorio {depa}/{case_class}: duplicate {key}")
+            cells[key] = count
         per_district[ub] = per_district.get(ub, 0) + 1
-        years.add(int(r[ix["Ano"]]))
-        if tipo not in (None, "NULL"):
-            wk = (int(r[ix["Ano"]]), int(r[ix["Semana"]]))
+        years.add(wk[0])
+        if not blank:
             last_reported = max(last_reported or wk, wk)
     check(n > 0 and per_district, f"observatorio {depa}/{case_class}: empty Distrito sheet")
     check(len(set(per_district.values())) == 1,
@@ -605,66 +679,121 @@ def _validate_observatorio(xlsx: bytes, depa: str, case_class: str) -> dict:
             "last_week_with_tipo": f"{last_reported[0]}-SE{last_reported[1]:02d}" if last_reported else None}
 
 
-def observatorio(store: Store, departments: list[str] | None, force: bool) -> dict:
+def _compare_totals(depa: str, cells: dict, cut: Cut) -> dict:
+    confirmed, probable, total = (cells[k] for k in ("CONFIRMADO", "PROBABLE", "TOTAL"))
+    check(confirmed.keys() == probable.keys() == total.keys(), f"{depa}: district/epi-week keys differ")
+    districts = {ub for ub, week in total}
+    check(bool(districts) and len(total) == len(districts) * cut.cut_epi_week and
+          all(1 <= week <= cut.cut_epi_week for ub, week in total), f"{depa}: incomplete epi-week coverage")
+    if depa in PILOT_DISTRICTS:
+        check(len(districts) == PILOT_DISTRICTS[depa], f"{depa}: found {len(districts)} pilot districts")
+    residuals = []
+    for key, count in sorted(total.items()):
+        difference = count - confirmed[key] - probable[key]
+        if difference:
+            ub, week = key
+            residuals.append({"ubigeo": ub, "epi_week": week, "total": count, "confirmed": confirmed[key],
+                              "probable": probable[key], "residual": difference})
+    return {"districts": len(districts), "cells": len(total), "confirmed": sum(confirmed.values()),
+            "probable": sum(probable.values()), "total": sum(total.values()), "residuals": residuals}
+
+
+def observatorio(store: Store, departments: list[str] | None, force: bool, *, check_total: bool = False) -> dict:
+    state = store.load_state()
+    cut = _parse_cut(_page_text(OBSERVATORIO_URL))
+    if not check_total and not force and _recent_snapshot(state, cut, dt.datetime.now(dt.UTC)):
+        store.commit(state, {})
+        return {"changed": False, **cut.metadata()}
+
+    depas, slider, exports, comparisons = _download_observatorio(store, departments, cut, check_total)
+    after = _parse_cut(_page_text(OBSERVATORIO_URL))
+    check(after == cut, f"observatorio: cut changed during capture: {cut} -> {after}; retry the whole capture")
+    completed = now_stamps()["fetched_at_utc"]
+    store.stamps.update(completed_at_utc=completed)
+    summary = {**cut.metadata(), "exports": exports, "slider_years": slider}
+    if check_total:
+        summary["total_check"] = comparisons
+        if any(result["residuals"] for result in comparisons.values()):
+            store.add_text("total-check.json", json.dumps(summary, indent=2))
+            raise ArchiveError(f"TOTAL differs from the case classes; see {store.files[-1]}")
+        state = {**cut.metadata(), "completed_at_utc": completed}
+    elif departments:
+        state = {**state, "last_subset": {**summary, "completed_at_utc": completed}}
+    else:
+        state = {**cut.metadata(), "captured_at_utc": completed, "completed_at_utc": completed,
+                 "all_departments": True, "departments": depas}
+    store.commit(state, summary)
+    return {"changed": True, **summary}
+
+
+def _fetch_observatorio(page, url, depa, case_class, slider, cut, check_total):
+    wanted = {"tendencias-sel_enfermedad": "dengue", "tendencias-sel_tipodx": case_class,
+              "tendencias-sel_depa": depa, "tendencias-sel_ano": slider}
+    for attempt in range(3):
+        _set_inputs(page, wanted)
+        page.click("#tendencias-btn_zona")
+        _wait_idle(page, settle=2.5)
+        r = page.request.get(url, timeout=300_000)
+        body = r.body()
+        check(r.status == 200, f"observatorio {depa}/{case_class}: HTTP {r.status}")
+        check("spreadsheetml" in (r.headers.get("content-type") or ""),
+              f"observatorio {depa}/{case_class}: content-type {r.headers.get('content-type')}")
+        counts = {} if check_total else None
+        try:
+            info = _validate_observatorio(body, depa, case_class, cut, counts)
+            if info["years"] != slider or any(page.evaluate(JS_INPUT, k) != v for k, v in wanted.items()):
+                raise WrongExport(f"observatorio: export does not match {wanted}: {info}")
+            return body, info, counts
+        except WrongExport:
+            if attempt == 2:
+                raise
+
+
+def _download_observatorio(store: Store, departments: list[str] | None, cut: Cut, check_total: bool):
     from playwright.sync_api import sync_playwright
 
-    state = store.load_state()
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(user_agent=UA_IDENTIFIED)
         page.goto(OBSERVATORIO_URL, wait_until="domcontentloaded", timeout=180_000)
-        page.wait_for_function("window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected()", timeout=180_000)
+        page.wait_for_function("window.Shiny?.shinyapp?.config?.sessionId && Shiny.shinyapp.isConnected()", timeout=180_000)
         _wait_idle(page)
         page.evaluate("document.querySelector('a[data-value=\"tendencias\"]').click()")
         _wait_idle(page)
-        text = page.evaluate("document.body.innerText")
-        cut = re.search(r"Semana de corte\s*(\d{1,2})", text)
-        check(cut is not None, "observatorio: no 'Semana de corte' on the Tendencias tab")
-        cut_week = int(cut.group(1))
-        last = state.get("captured_at_utc")
-        age_days = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(last.replace("Z", "+00:00"))).days \
-            if last else None
-        # a subset capture (a test, a pilot run) never stands in for the weekly national one
-        if (not force and state.get("all_departments") and state.get("semana_corte") == cut_week
-                and age_days is not None and age_days < 7):
-            browser.close()
-            store.commit(state, {})
-            return {"changed": False, "semana_corte": cut_week}
-
+        check(_parse_cut(_html_text(page.content())) == cut,
+              "observatorio: Shiny session opened on another cut")
         options = page.evaluate("Object.keys(document.getElementById('tendencias-sel_depa').selectize.options)")
         depas = departments or [d for d in options if d != "NACIONAL"]
-        check(all(d in options for d in depas), f"observatorio: unknown department in {depas}")
+        if not departments:
+            check(len(set(depas) - {"LIMA REGION", "LIMA METROPOLITANA"}) == 25,
+                  f"observatorio: incomplete national department list {depas}")
+        if check_total and not departments:
+            depas = [d for d in depas if d not in ("LIMA REGION", "LIMA METROPOLITANA")]
+        check(depas and all(d in options and d != "NACIONAL" for d in depas), f"observatorio: unknown department in {depas}")
         slider = page.evaluate("[...['data-min','data-max']].map(a => +document.getElementById('tendencias-sel_ano').getAttribute(a))")
         sid = page.evaluate("Shiny.shinyapp.config.sessionId")
-        captured = {}
+        if check_total:
+            check(slider[0] <= cut.cut_epi_year <= slider[1], "cut epi-year outside the year slider")
+            slider = [cut.cut_epi_year, cut.cut_epi_year]
+        url = f"{OBSERVATORIO_URL}session/{sid}/download/tendencias-down_climasalud?w="
+        comparisons = {}
+        exports = 0
+        case_classes = [*OBSERVATORIO_CASE_CLASSES, "TOTAL"] if check_total else OBSERVATORIO_CASE_CLASSES
         for depa in depas:
-            for case_class in OBSERVATORIO_CASE_CLASSES:
-                _set_inputs(page, {"tendencias-sel_enfermedad": "dengue", "tendencias-sel_tipodx": case_class,
-                                   "tendencias-sel_depa": depa, "tendencias-sel_ano": slider})
-                page.click("#tendencias-btn_zona")
-                _wait_idle(page, settle=2.5)
-                _set_inputs(page, {"tendencias-sel_depa": depa, "tendencias-sel_tipodx": case_class})
-                url = f"{OBSERVATORIO_URL}session/{sid}/download/tendencias-down_climasalud?w="
-                r = page.request.get(url, timeout=300_000)
-                body = r.body()
-                check(r.status == 200, f"observatorio {depa}/{case_class}: HTTP {r.status}")
-                check("spreadsheetml" in (r.headers.get("content-type") or ""),
-                      f"observatorio {depa}/{case_class}: content-type {r.headers.get('content-type')}")
-                info = _validate_observatorio(body, depa, case_class)
-                check(info["years"] == slider, f"observatorio {depa}/{case_class}: years {info['years']}, asked {slider}")
+            cells = {}
+            for case_class in case_classes:
+                body, info, counts = _fetch_observatorio(page, url, depa, case_class, slider, cut, check_total)
+                if check_total:
+                    cells[case_class] = counts
                 slug = re.sub(r"[^a-z0-9]+", "-", depa.lower()).strip("-")
                 store.add(f"{slug}_{case_class.lower()}.xlsx", body,
-                          {"department": depa, "case_class": case_class, "semana_corte": cut_week, **info})
-                captured[f"{depa}/{case_class}"] = info["rows"]
+                          {"department": depa, "case_class": case_class, "semana_corte": cut.cut_epi_week, **info})
+                exports += 1
                 time.sleep(3)
+            if check_total:
+                comparisons[depa] = _compare_totals(depa, cells, cut)
         browser.close()
-    summary = {"semana_corte": cut_week, "exports": len(captured), "slider_years": slider}
-    if departments:  # keep the last national capture's fingerprint; this one was partial
-        store.commit(state, summary)
-    else:
-        store.commit({"semana_corte": cut_week, "captured_at_utc": store.stamps["fetched_at_utc"],
-                      "all_departments": True, "departments": depas}, summary)
-    return {"changed": True, **summary}
+    return depas, slider, exports, comparisons
 
 
 CUT_LOG_TAG = "cut-log"
@@ -672,6 +801,20 @@ CUT_LOG_FIELDS = ["fetched_at_utc", "fetched_at_lima", "semana_corte", "fecha_co
                   "actualizacion", "actualizacion_indices", "actualizacion_tsm",
                   "sala_diaria_last_modified", "sala_diaria_etag", "sala_pdf_latest_week", "sala_pdf_last_modified",
                   "run"]
+
+
+def _cut_advanced(previous: dict | None, cut: Cut) -> bool:
+    if previous is None or not previous.get("fecha_corte"):
+        return False
+    # The old logger permitted missing dates and joined conflicting labels with "|".
+    # Its last row can still serve as a log entry even when it cannot date an advance.
+    try:
+        old_date = dt.datetime.strptime(previous["fecha_corte"], "%d-%m-%Y").date()
+        old_se = int(previous["semana_corte"])
+    except (TypeError, ValueError):
+        return False
+    old_week = epi_week(old_date)
+    return old_week[1] == old_se and (*cut.week, cut.fecha_corte) > (*old_week, old_date)
 
 
 def cut_log(store: Store) -> dict:
@@ -683,17 +826,14 @@ def cut_log(store: Store) -> dict:
     the hour a PDF first appears tests whether Last-Modified is the upload time or a file time the
     upload kept, which the backfill's available_at depends on.
     """
-    status, _, body = http(OBSERVATORIO_URL, UA_IDENTIFIED, timeout=120)
-    check(status == 200, f"cut_log: Observatorio HTTP {status}")
-    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body.decode("utf-8", errors="replace")))
+    text = _page_text(OBSERVATORIO_URL)
+    cut = _parse_cut(text)
 
     def found(pattern: str) -> str | None:
         """All distinct matches, '|'-joined, so a page that disagrees with itself shows in the log."""
         vals = list(dict.fromkeys(re.findall(pattern, text)))
         return "|".join(vals) or None
 
-    semana = found(r"Semana de corte (\d{1,2})\b")
-    check(semana is not None, "cut_log: no 'Semana de corte' in the Observatorio page")
     _, h, _ = http(SALA_DIARIA_URL, UA_IDENTIFIED, method="HEAD", timeout=120)
     today = dt.datetime.now(LIMA).date()
     pdf_week, pdf_lm = None, None
@@ -704,10 +844,8 @@ def cut_log(store: Store) -> dict:
             pdf_week, pdf_lm = f"{year}-SE{w:02d}", header(ph, "Last-Modified")
             break
     row = {"fetched_at_utc": store.stamps["fetched_at_utc"], "fetched_at_lima": store.stamps["fetched_at_lima"],
-           "semana_corte": semana,
-           "fecha_corte": found(r"Fecha de corte: (\d{2}-\d{2}-\d{4})"),
-           "fecha_corte_se": found(r"Fecha de corte: \d{2}-\d{2}-\d{4} \(SE ?(\d{1,2})\)"),
-           "actualizacion": found(r"Actualización: (\d{2}-\d{2}-\d{4})"),
+           "semana_corte": cut.cut_epi_week, "fecha_corte": cut.fecha_corte.strftime("%d-%m-%Y"),
+           "fecha_corte_se": cut.cut_epi_week, "actualizacion": cut.actualizacion.strftime("%d-%m-%Y"),
            "actualizacion_indices": found(r"Actualización de Índices: (\d{2}-\d{2}-\d{4})"),
            "actualizacion_tsm": found(r"Actualización TSM: (\d{2}-\d{2}-\d{4})"),
            "sala_diaria_last_modified": header(h, "Last-Modified"), "sala_diaria_etag": header(h, "ETag"),
@@ -728,9 +866,14 @@ def cut_log(store: Store) -> dict:
             path = store.dir.parent.parent / name
             path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists()
+        previous = None
         if not new:
             with path.open(newline="") as f:
-                check(next(csv.reader(f), None) == CUT_LOG_FIELDS, f"cut_log: {name} has another header")
+                reader = csv.DictReader(f)
+                check(reader.fieldnames == CUT_LOG_FIELDS, f"cut_log: {name} has another header")
+                for logged_row in reader:
+                    previous = logged_row
+        advanced = _cut_advanced(previous, cut)
         with path.open("a", newline="") as f:
             w = csv.DictWriter(f, CUT_LOG_FIELDS, lineterminator="\n")
             if new:
@@ -738,7 +881,11 @@ def cut_log(store: Store) -> dict:
             w.writerow(row)
         if store.repo:
             store.gh("release", "upload", CUT_LOG_TAG, str(path), "--clobber")
-    return {"changed": True, **row}
+    if output := os.environ.get("GITHUB_OUTPUT"):
+        with open(output, "a") as f:
+            f.write(f"cut_advanced={str(advanced).lower()}\n")
+    return {"changed": True, "cut_advanced": advanced, "cut_epi_year": cut.cut_epi_year,
+            "cut_epi_week": cut.cut_epi_week, **row}
 
 
 # ---------------------------------------------------------------- main
@@ -746,7 +893,8 @@ def cut_log(store: Store) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("source", choices=["sala-diaria", "observatorio", "datosabiertos", "sala-pdf", "cut-log"])
+    ap.add_argument("source", choices=["sala-diaria", "observatorio", "datosabiertos", "sala-pdf",
+                                       "cut-log", "observatorio-total-check"])
     ap.add_argument("--publish", metavar="OWNER/REPO", help="upload to this repo's releases (default: stage only)")
     ap.add_argument("--staging", type=Path, default=Path("data/archive-staging"))
     ap.add_argument("--departments", help="observatorio: comma-separated subset, e.g. PIURA,TUMBES")
@@ -770,6 +918,9 @@ def main() -> int:
             out = sala_pdf(store, years)
         elif a.source == "cut-log":
             out = cut_log(store)
+        elif a.source == "observatorio-total-check":
+            departments = list(PILOT_DISTRICTS) if not a.departments else a.departments.split(",")
+            out = observatorio(store, None if departments == ["all"] else departments, True, check_total=True)
         else:
             out = observatorio(store, a.departments.split(",") if a.departments else None, a.force)
     except ArchiveError as e:
