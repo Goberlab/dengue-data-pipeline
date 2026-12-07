@@ -34,12 +34,14 @@ def cell(store, item, u, w, column=0):
 
 
 def prelim_proxy_at(onset):
-    # S is the Saturday ending the observation epi-week. S+7 starts six days
-    # after the following Sunday cutoff.
+    # S is the Saturday ending the observation epi-week. Treat S+7 as a synthetic
+    # sensitivity instant at Saturday 00:00 America/Lima (05:00Z), six days after
+    # cutoff(onset), so lag-1 rainfall enters the S+7 sensitivity run; note that
+    # ADR-0003's UTC-12 date-only rule would land 7 hours after cutoff(s).
     return cutoff(onset) + timedelta(days=6)
 
 
-def case_selection(store, onset, s, t, role, mode, lag, measures, pin):
+def case_selection(store, onset, s, t, role, mode, lag, measures, pin, maturity=4):
     if onset is None:
         return None, False
     y, _ = epi(onset)
@@ -53,16 +55,16 @@ def case_selection(store, onset, s, t, role, mode, lag, measures, pin):
     before = cutoff(issue)
     item, stale = store.resolve("case_grid", y, before, measures=measures)
     if item and item.cut:
-        maturity = (item.cut - onset) // WEEK
+        age = (item.cut - onset) // WEEK
         if role == "training_labels" and item.source != "observatorio":
             return None, False
-        if maturity < (4 if role == "training_labels" else 0):
+        if age < (maturity if role == "training_labels" else 0):
             return None, False
     return item, stale
 
 
 def frame(store, s, t, *, mode="strict_as_of", lag=1, pin=None, with_class=False,
-          chirps_proxy=False):
+          chirps_proxy=False, maturity=4):
     if t < s:
         raise ValueError("Training cutoff precedes example")
     if mode == "closed_retrospective":
@@ -94,7 +96,7 @@ def frame(store, s, t, *, mode="strict_as_of", lag=1, pin=None, with_class=False
                     feature=feature, family=family, onset=onset, replay_mode=mode,
                     reference_year=(2025 if feature == "census_observation" else y)
                                    if family == "population" else None,
-                    relaxed_gates=",".join(gates), closed_snapshot_pin=pin, k_lag=lag if retrospective else None,
+                    relaxed_gates=",".join(f"{role}:{g}" for g in gates), closed_snapshot_pin=pin, k_lag=lag if retrospective else None,
                     number=value if isinstance(value, (float, int)) else None,
                     category=value if isinstance(value, str) else None,
                     resolved_snapshot_id=item.snapshot_id if item else None,
@@ -110,7 +112,7 @@ def frame(store, s, t, *, mode="strict_as_of", lag=1, pin=None, with_class=False
 
         def cases(feature, onset, role="inputs", class_column=False):
             measures = "total_and_class" if class_column else "total_only"
-            selection = case_selection(store, onset, s, t, role, mode, lag, measures, pin)
+            selection = case_selection(store, onset, s, t, role, mode, lag, measures, pin, maturity=maturity)
             gates = (("closed_cases", "case_class") if class_column else ("closed_cases",)) if retrospective else ()
             emit(feature, "cases", onset, role, selection,
                  lambda item, u: cell(store, item, u, epi(onset)[1], int(class_column)),

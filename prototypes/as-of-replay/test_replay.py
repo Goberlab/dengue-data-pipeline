@@ -28,8 +28,8 @@ def test_every_accepted_slice_roundtrips_including_nulls(store):
     assert cells["cases"] == 104751
     assert cells["unlocated_cases"] == 212
     assert cells["population"] == 3928
-    assert cells["climate"] > 20000
-    assert cells["case_grid"] > 750000
+    assert cells["climate"] == 20068
+    assert cells["case_grid"] == 760305
     assert cells["closure_state"] and cells["regime"] and cells["lineage"]
     assert set(cells) == {m.family for m in store.manifest}
 
@@ -210,6 +210,19 @@ def test_chirps_prelim_final_and_era_archive_bound(store):
     era = [s for s in store.manifest if s.source == "era5_land"][0]
     assert store.resolve("climate", era.year, era.available_at, era.source, era.period)[0] is None
     assert store.resolve("climate", era.year, era.available_at + EPSILON, era.source, era.period)[0] == era
+    # Real-data equality-at-cutoff: the 2022 historical proxy sits exactly on cutoff(2023 SE 52).
+    proxy_2022 = store.resolve("cases", 2022, cutoff(week(2024, 1)))[0]
+    assert proxy_2022.available_at == cutoff(week(2023, 52))
+    assert store.resolve("cases", 2022, cutoff(week(2023, 52)))[0] is None
+    # Frame-level climate filter excludes slices whose available_at equals cutoff(s).
+    st = Store()
+    s_eq = week(2026, 47)
+    st.add(Slice("lineage", "inei", 0, 0, "lin", cutoff(s_eq) - WEEK, "observed_publication_date", "static",
+                 geography="20"), {("200101", 0): ("2001", "2000-01-01")})
+    st.add(Slice("climate", "era5_land", 2026, 46, "era_eq", cutoff(s_eq), "observed_publication_utc", "final",
+                 geography="20"), {("200101", 46): (12.5,)})
+    eq_df = frame(st, s_eq, s_eq)
+    assert eq_df[eq_df.feature == "era5_land"].number.isna().all()
 
 
 def test_retrospective_gates_by_role_and_example(store):
@@ -221,7 +234,8 @@ def test_retrospective_gates_by_role_and_example(store):
         for feature, part in rows.groupby("feature"):
             if feature in ("recent_total", "previous_total", "total_lag5", "total_lag6", "seasonal_naive", "target_total",
                            "recent_confirmed", "unlocated_total"):
-                gates = "closed_cases,case_class" if feature == "recent_confirmed" else "closed_cases"
+                gates = (f"{role}:closed_cases,{role}:case_class" if feature == "recent_confirmed"
+                         else f"{role}:closed_cases")
                 assert set(part.relaxed_gates) == {gates}
                 used = part.dropna(subset=["number"])
                 assert set(used.resolved_snapshot_id) <= {PIN}
@@ -243,7 +257,7 @@ def test_retrospective_gates_by_role_and_example(store):
     proxy = frame(store, s, s, mode="closed_retrospective", pin=PIN, chirps_proxy=True)
     rain = proxy[proxy.feature == "chirps_v3"]
     assert rain.number.notna().any()
-    assert set(rain.relaxed_gates) == {"chirps_final_as_prelim_proxy"}
+    assert set(rain.relaxed_gates) == {"inputs:chirps_final_as_prelim_proxy"}
     assert all(cutoff(d) + timedelta(days=6) < cutoff(s) for d in rain.onset)
     assert (rain.resolved_available_at > cutoff(s)).all()
     assert (rain.proxy_available_at < cutoff(s)).all()

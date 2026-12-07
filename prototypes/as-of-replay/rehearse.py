@@ -58,7 +58,7 @@ def extracts(store):
             s = week(y, w)
             if mode == "closed_retrospective" and s >= week(2026, 47):
                 continue
-            # Fit at the declared later cutoff, retaining the issue-week vintage of inputs.
+            # Fit at the declared later cutoff, retaining the issue-week snapshot of inputs.
             t = week(2026, 48) if mode == "strict_as_of" else s
             for k in ((1,) if mode == "strict_as_of" else (1, 2)):
                 df = frame(store, s, t, mode=mode, lag=k, with_class=True,
