@@ -7,7 +7,7 @@ The work is still at the planning stage. The plan is a wayfinder map: the GitHub
 ## Ground rules
 
 - Raw and derived data never go in git (see `.gitignore`). Commit code, docs and small fixtures only.
-- Never treat a missing dengue count as zero. Never assume a value was known before its `available_at`.
+- Never treat a missing dengue count as zero. A recorded zero needs snapshot coverage (`docs/adr/0004-recorded-zero-needs-snapshot-coverage.md`). Never assume a value was known before its `available_at`.
 - Read `GLOSSARY.md` before naming anything. Use its terms in code, issues and docs.
 
 ## Agent skills
