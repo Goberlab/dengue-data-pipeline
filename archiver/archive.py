@@ -56,7 +56,7 @@ SALA_DIARIA_WORKBOOKS = {
 }
 OBSERVATORIO_URL = "https://app7.dge.gob.pe/maps2/shiny_observatorio_web/"
 OBSERVATORIO_CASE_CLASSES = ["CONFIRMADO", "PROBABLE"]
-PILOT_DISTRICTS = {"PIURA": 65, "TUMBES": 13, "LAMBAYEQUE": 38}
+PILOT_DEPARTMENT_DISTRICT_COUNTS = {"PIURA": 65, "TUMBES": 13, "LAMBAYEQUE": 38}
 DATOSABIERTOS_PACKAGE = (
     "https://www.datosabiertos.gob.pe/api/3/action/package_show?id=vigilancia-epidemiol%C3%B3gica-de-dengue"
 )
@@ -605,7 +605,7 @@ def _page_text(url: str) -> str:
     status, headers, body = http(url, UA_IDENTIFIED, headers={"Cache-Control": "no-cache"}, timeout=120)
     check(status == 200, f"{url}: HTTP {status}")
     check_complete(body, headers, url)
-    return _html_text(body.decode("utf-8"))
+    return _html_text(body.decode("utf-8", errors="replace"))
 
 
 def _one_match(pattern: str, text: str) -> str:
@@ -652,7 +652,13 @@ def _validate_observatorio(xlsx: bytes, depa: str, case_class: str, cut: Cut,
         n += 1
         ub, tipo = str(r[ix["UBIGEO"]]), r[ix["Tipo caso"]]
         check(re.fullmatch(r"\d{6}", ub) is not None, f"observatorio {depa}: bad UBIGEO {ub!r}")
-        wk = (int(r[ix["Ano"]]), int(r[ix["Semana"]]))
+        raw_year, raw_week = r[ix["Ano"]], r[ix["Semana"]]
+        try:
+            check(raw_year is not None and raw_week is not None and not isinstance(raw_year, bool) and not isinstance(raw_week, bool),
+                  f"observatorio {depa}: invalid Ano/Semana ({raw_year!r}, {raw_week!r}) at {ub}")
+            wk = (int(raw_year), int(raw_week))
+        except (TypeError, ValueError) as exc:
+            raise ArchiveError(f"observatorio {depa}: invalid Ano/Semana ({raw_year!r}, {raw_week!r}) at {ub}") from exc
         count = r[ix["Casos"]]
         if isinstance(count, float) and count.is_integer():
             count = int(count)
@@ -685,8 +691,8 @@ def _compare_totals(depa: str, cells: dict, cut: Cut) -> dict:
     districts = {ub for ub, week in total}
     check(bool(districts) and len(total) == len(districts) * cut.cut_epi_week and
           all(1 <= week <= cut.cut_epi_week for ub, week in total), f"{depa}: incomplete epi-week coverage")
-    if depa in PILOT_DISTRICTS:
-        check(len(districts) == PILOT_DISTRICTS[depa], f"{depa}: found {len(districts)} pilot districts")
+    if depa in PILOT_DEPARTMENT_DISTRICT_COUNTS:
+        check(len(districts) == PILOT_DEPARTMENT_DISTRICT_COUNTS[depa], f"{depa}: found {len(districts)} pilot districts")
     residuals = []
     for key, count in sorted(total.items()):
         difference = count - confirmed[key] - probable[key]
@@ -778,6 +784,7 @@ def _download_observatorio(store: Store, departments: list[str] | None, cut: Cut
         url = f"{OBSERVATORIO_URL}session/{sid}/download/tendencias-down_climasalud?w="
         comparisons = {}
         exports = 0
+        max_reported_week: tuple[int, int] | None = None
         case_classes = [*OBSERVATORIO_CASE_CLASSES, "TOTAL"] if check_total else OBSERVATORIO_CASE_CLASSES
         for depa in depas:
             cells = {}
@@ -785,6 +792,10 @@ def _download_observatorio(store: Store, departments: list[str] | None, cut: Cut
                 body, info, counts = _fetch_observatorio(page, url, depa, case_class, slider, cut, check_total)
                 if check_total:
                     cells[case_class] = counts
+                if info["last_week_with_tipo"]:
+                    y_s, w_s = info["last_week_with_tipo"].split("-SE")
+                    wk_seen = (int(y_s), int(w_s))
+                    max_reported_week = max(max_reported_week or wk_seen, wk_seen)
                 slug = re.sub(r"[^a-z0-9]+", "-", depa.lower()).strip("-")
                 store.add(f"{slug}_{case_class.lower()}.xlsx", body,
                           {"department": depa, "case_class": case_class, "semana_corte": cut.cut_epi_week, **info})
@@ -793,6 +804,9 @@ def _download_observatorio(store: Store, departments: list[str] | None, cut: Cut
             if check_total:
                 comparisons[depa] = _compare_totals(depa, cells, cut)
         browser.close()
+    if not departments and not check_total:
+        check(max_reported_week == cut.week,
+              f"observatorio: stale national export reached {max_reported_week}, expected cut {cut.week}")
     return depas, slider, exports, comparisons
 
 
@@ -827,12 +841,18 @@ def cut_log(store: Store) -> dict:
     upload kept, which the backfill's available_at depends on.
     """
     text = _page_text(OBSERVATORIO_URL)
-    cut = _parse_cut(text)
 
     def found(pattern: str) -> str | None:
         """All distinct matches, '|'-joined, so a page that disagrees with itself shows in the log."""
         vals = list(dict.fromkeys(re.findall(pattern, text)))
         return "|".join(vals) or None
+
+    parse_error: ArchiveError | None = None
+    cut: Cut | None = None
+    try:
+        cut = _parse_cut(text)
+    except ArchiveError as exc:
+        parse_error = exc
 
     _, h, _ = http(SALA_DIARIA_URL, UA_IDENTIFIED, method="HEAD", timeout=120)
     today = dt.datetime.now(LIMA).date()
@@ -844,8 +864,10 @@ def cut_log(store: Store) -> dict:
             pdf_week, pdf_lm = f"{year}-SE{w:02d}", header(ph, "Last-Modified")
             break
     row = {"fetched_at_utc": store.stamps["fetched_at_utc"], "fetched_at_lima": store.stamps["fetched_at_lima"],
-           "semana_corte": cut.cut_epi_week, "fecha_corte": cut.fecha_corte.strftime("%d-%m-%Y"),
-           "fecha_corte_se": cut.cut_epi_week, "actualizacion": cut.actualizacion.strftime("%d-%m-%Y"),
+           "semana_corte": cut.cut_epi_week if cut else found(r"Semana de corte (\d{1,2})\b"),
+           "fecha_corte": cut.fecha_corte.strftime("%d-%m-%Y") if cut else found(r"Fecha de corte: (\d{2}-\d{2}-\d{4})"),
+           "fecha_corte_se": cut.cut_epi_week if cut else found(r"Fecha de corte: [\d-]+ \(SE ?(\d{1,2})\)"),
+           "actualizacion": cut.actualizacion.strftime("%d-%m-%Y") if cut else found(r"Actualización: (\d{2}-\d{2}-\d{4})"),
            "actualizacion_indices": found(r"Actualización de Índices: (\d{2}-\d{2}-\d{4})"),
            "actualizacion_tsm": found(r"Actualización TSM: (\d{2}-\d{2}-\d{4})"),
            "sala_diaria_last_modified": header(h, "Last-Modified"), "sala_diaria_etag": header(h, "ETag"),
@@ -873,7 +895,7 @@ def cut_log(store: Store) -> dict:
                 check(reader.fieldnames == CUT_LOG_FIELDS, f"cut_log: {name} has another header")
                 for logged_row in reader:
                     previous = logged_row
-        advanced = _cut_advanced(previous, cut)
+        advanced = bool(cut and _cut_advanced(previous, cut))
         with path.open("a", newline="") as f:
             w = csv.DictWriter(f, CUT_LOG_FIELDS, lineterminator="\n")
             if new:
@@ -884,6 +906,9 @@ def cut_log(store: Store) -> dict:
     if output := os.environ.get("GITHUB_OUTPUT"):
         with open(output, "a") as f:
             f.write(f"cut_advanced={str(advanced).lower()}\n")
+    if parse_error is not None:
+        raise parse_error
+    assert cut is not None
     return {"changed": True, "cut_advanced": advanced, "cut_epi_year": cut.cut_epi_year,
             "cut_epi_week": cut.cut_epi_week, **row}
 
@@ -919,7 +944,7 @@ def main() -> int:
         elif a.source == "cut-log":
             out = cut_log(store)
         elif a.source == "observatorio-total-check":
-            departments = list(PILOT_DISTRICTS) if not a.departments else a.departments.split(",")
+            departments = list(PILOT_DEPARTMENT_DISTRICT_COUNTS) if not a.departments else a.departments.split(",")
             out = observatorio(store, None if departments == ["all"] else departments, True, check_total=True)
         else:
             out = observatorio(store, a.departments.split(",") if a.departments else None, a.force)

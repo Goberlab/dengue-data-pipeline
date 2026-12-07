@@ -10,6 +10,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import archive as a
+import check_sentinels as cs
+import hashlib
 import openpyxl
 
 
@@ -72,6 +74,15 @@ class WorkbookTests(unittest.TestCase):
     def test_missing_count_is_not_zero(self):
         with self.assertRaisesRegex(a.ArchiveError, "invalid Casos"):
             self.validate((2026, 1, "CONFIRMADO", None))
+
+    def test_malformed_year_or_week_raises_archive_error(self):
+        for row in [(None, 1, "CONFIRMADO", 1), (2026, None, "CONFIRMADO", 1), ("bad", 1, "CONFIRMADO", 1)]:
+            with self.subTest(row=row), self.assertRaisesRegex(a.ArchiveError, "invalid Ano/Semana"):
+                self.validate(row)
+
+    def test_department_mismatch_raises_wrong_export(self):
+        with self.assertRaisesRegex(a.WrongExport, "row for 'PIURA'"):
+            a._validate_observatorio(workbook([(2026, 1, "CONFIRMADO", 1)]), "TUMBES", "CONFIRMADO", a._parse_cut(page()))
 
     def test_compare_totals_preserves_cell_residuals_and_coverage(self):
         cut = a._parse_cut(page(1, "09-01-2027", "12-01-2027"))
@@ -178,6 +189,22 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(fake.click.call_count, 2)
         self.assertEqual(counts, {("200101", 1): 2})
 
+    def test_shiny_stale_response_exhausts_retries(self):
+        fake = Mock()
+        cut = a._parse_cut(page())
+        slider = [2026, 2026]
+        wanted = {"tendencias-sel_enfermedad": "dengue", "tendencias-sel_tipodx": "CONFIRMADO",
+                  "tendencias-sel_depa": "PIURA", "tendencias-sel_ano": slider}
+        fake.evaluate.side_effect = lambda js, key: wanted[key]
+        response = fake.request.get.return_value
+        response.status = 200
+        response.headers = {"content-type": "spreadsheetml"}
+        response.body.return_value = workbook([(2026, 1, "PROBABLE", 1)])
+        with patch.object(a, "_set_inputs"), patch.object(a, "_wait_idle"), \
+                self.assertRaises(a.WrongExport):
+            a._fetch_observatorio(fake, "url", "PIURA", "CONFIRMADO", slider, cut, True)
+        self.assertEqual(fake.click.call_count, 3)
+
     def test_skip_reads_page_but_does_not_start_a_download(self):
         state = {**a._parse_cut(page()).metadata(), "all_departments": True,
                  "captured_at_utc": a.now_stamps()["fetched_at_utc"]}
@@ -229,6 +256,48 @@ class CutLogTests(unittest.TestCase):
                 self.assertFalse(a._cut_advanced({"fecha_corte": fecha, "semana_corte": semana}, a._parse_cut(page())))
             self.assertTrue(a._cut_advanced({"fecha_corte": "01-01-2027", "semana_corte": "52"},
                                             a._parse_cut(page())))
+
+    def test_disagreeing_page_still_logs_row_and_emits_false_before_failing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            output = root / "output"
+            conflicting = page() + " " + page(updated="07-01-2027")
+            with patch.dict(os.environ, GITHUB_OUTPUT=str(output)), \
+                    patch.object(a, "_page_text", return_value=conflicting), \
+                    patch.object(a, "http", return_value=(200, {"Last-Modified": "Mon, 07 Dec 2026 12:00:00 GMT"}, b"")), \
+                    patch.object(a, "_sala_pdf_head", return_value=("url", 200, {"Last-Modified": "Mon, 07 Dec 2026 11:00:00 GMT"})):
+                with self.assertRaises(a.ArchiveError):
+                    a.cut_log(a.Store("cut-log", root, None))
+            self.assertEqual(output.read_text().splitlines(), ["cut_advanced=false"])
+            with (root / "cut-log.csv").open() as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["actualizacion"], "06-01-2027|07-01-2027")
+            self.assertEqual(rows[0]["sala_diaria_last_modified"], "Mon, 07 Dec 2026 12:00:00 GMT")
+
+
+class SentinelOfflineTests(unittest.TestCase):
+    def test_dates_and_observatorio_counts(self):
+        text = "Fecha de corte: * 28-11-2026 (SE 47) Fecha de actualización: 03-12-2026"
+        self.assertEqual(cs.dates(text), {
+            "fecha_corte": "2026-11-28", "cut_epi_year": 2026,
+            "cut_epi_week": 47, "actualizacion": "2026-12-03",
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wb_bytes = workbook([(2026, 46, "CONFIRMADO", 10), (2026, 47, "CONFIRMADO", 4), (2026, 48, None, 0)])
+            asset = root / "piura_confirmado.xlsx"
+            asset.write_bytes(wb_bytes)
+            meta_path = root / "meta.json"
+            meta = {
+                "summary": {"cut_epi_year": 2026, "cut_epi_week": 47},
+                "files": [{
+                    "asset": asset.name, "department": "PIURA", "case_class": "CONFIRMADO",
+                    "sha256": hashlib.sha256(wb_bytes).hexdigest(),
+                }],
+            }
+            counts = cs.observatorio_counts(meta_path, meta)
+            self.assertEqual(counts, {("200101", 46, "CONFIRMADO"): 10, ("200101", 47, "CONFIRMADO"): 4})
 
 
 if __name__ == "__main__":

@@ -23,7 +23,6 @@ from archive import (
     now_stamps,
 )
 from openpyxl import load_workbook
-from playwright.sync_api import sync_playwright
 
 METAXENICAS_URL = "https://app7.dge.gob.pe/maps2/shiny_metaxenicas_web/"
 SENTINELS = {
@@ -49,6 +48,8 @@ def dates(text):
 
 
 def metaxenicas_counts(cut):
+    from playwright.sync_api import sync_playwright
+
     counts = {}
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -136,7 +137,12 @@ def main():
     rows = [{"ubigeo": ub, "epi_week": week, "case_class": c, "observatorio": obs[ub, week, c],
              "metaxenicas": met[ub, week, c]} for ub, week, c in sorted(expected)]
     mismatches = sum(r["observatorio"] != r["metaxenicas"] for r in rows)
-    result = {"observatorio_meta": args.snapshot_meta.name, "metaxenicas": cut,
+    obs_actualizacion = meta["summary"].get("actualizacion")
+    result = {"observatorio_meta": args.snapshot_meta.name,
+              "observatorio_fecha_corte": meta["summary"].get("fecha_corte"),
+              "observatorio_actualizacion": obs_actualizacion,
+              "metaxenicas": cut,
+              "actualizacion_differs": obs_actualizacion != cut["actualizacion"],
               "started_at_utc": started, "completed_at_utc": finished, "mismatches": mismatches, "rows": rows}
     args.output.write_text(json.dumps(result, indent=2))
     print(f"{len(rows)} cells, {mismatches} differences: {args.output}")

@@ -22,15 +22,17 @@ Each Observatorio run checked the page labels before and after the downloads. Me
 | Lambayeque | 38 | 1,786 | 13,703 | 9,398 | 23,101 | 0 |
 | National | 1,891 | 88,877 | 93,641 | 42,684 | 136,325 | 0 |
 
-The monthly pilot command fetched nine workbooks for epi-year 2026. The national cross-check paired 25 additional 2026 TOTAL exports with the same cut's two full-history workbooks for each canonical department.
+The monthly pilot command fetched nine workbooks for epi-year 2026 (`CONFIRMADO`, `PROBABLE`, and `TOTAL` across Piura, Tumbes, and Lambayeque). To keep the one-off national cross-check within five minutes without re-downloading 50 existing case-class workbooks, the national check paired 25 ad-hoc 2026 `TOTAL` exports with the same cut's already-validated national C/P workbooks (79 workbooks in total) and verified that the Lima Metropolitana and Lima Región exports partitioned canonical Lima with zero differences. The committed `observatorio-total-check --departments all` command runs a standalone 75-workbook check (fetching `CONFIRMADO`, `PROBABLE`, and `TOTAL` together for all 25 canonical departments).
 
 ## Check B. Six sentinel districts
 
 The two apps agreed on **539 of 564** district–epi-week–case class counts. The comparison used the Metaxénicas `ten-fig02a-echart` series. Each query verified the rendered chart's department, province and district against the six names selected for Gate 3. [Sentinel definitions](https://github.com/Goberlab/dengue-data-pipeline/blob/research/cdc-dashboards/docs/research/cdc-dashboards.md#test-panel-and-sentinel-districts)
 
-**Check B did not pass for production acceptance.** Observatorio reported 15,206 cases and Metaxénicas 15,242. All 25 differences were higher in Metaxénicas, by 15 confirmed and 21 probable cases in total (0.236% of its six-district count). Of the 36 additional cases, 28 fell in SE 40–46 and eight in SE 22–39. All 12 case-class counts agreed in SE 47.
+**Check B did not pass for production acceptance.** Observatorio reported 15,206 cases and Metaxénicas 15,242. All 25 differences were higher in Metaxénicas, by 15 confirmed and 21 probable cases in total (0.236% of its six-district count). Of the 36 additional cases, 28 fell in SE 40–46 and eight in SE 22–39. Two details complicate a pure lag reading: all 12 case-class counts agreed in SE 47 (the newest epi-week, where a one-day-newer extract would ordinarily add cases), and all eight differences in SE 22–39 are `+1` confirmed with no matching decrease in probable (new confirmed additions rather than probable-to-confirmed reclassifications). A one-day publication lag remains plausible if both apps freeze notifications at the cut date while late entries or retrospective district updates land on 3 December.
 
-The one-day publication gap could account for late reports or revisions to earlier onset weeks. Neither export dates individual revisions. ADR-0002 gives no numeric Gate 3 tolerance for that gap. These reads therefore leave production acceptance open. A pair from the same publication date, or a dated revision history, could distinguish lag from a source difference. The evidence does not establish the beyond-lag failure required to activate the Tier 1 pilot fallback. [Source decision](../adr/0002-case-series-sources.md)
+Neither export dates individual revisions, and ADR-0002 specifies no numeric Gate 3 tolerance for an update-date gap. The closest precedent is the #3 dashboard research ([docs/research/cdc-dashboards.md](https://github.com/Goberlab/dengue-data-pipeline/blob/research/cdc-dashboards/docs/research/cdc-dashboards.md) on branch `research/cdc-dashboards`), where Piura department ran −29 / 19,263 (−0.15%) across a two-day update gap and was counted as a match; 0.236% across one day is in the same range. Still, without a same-date comparison these reads leave production acceptance open while not establishing the beyond-lag failure required to activate the Tier 1 pilot fallback. [Source decision](../adr/0002-case-series-sources.md)
+
+**Next step to clear Check B:** rerun `archiver/check_sentinels.py` once both apps show the same `Actualización` date, or compare Metaxénicas `ten-tbl06a/c` department totals against Observatorio to distinguish late case entry from cross-district reassignments.
 
 A second live Metaxénicas session (16:29:13–16:30:21 UTC) reproduced all 564 values. The checker returned exit code 1 on both comparisons. The two reads used the same nine-workbook Observatorio pilot snapshot.
 
@@ -108,6 +110,6 @@ The national staging run validated 54 workbooks covering 2018–2026, including 
 uv run archiver/archive.py observatorio --force
 uv run archiver/archive.py observatorio-total-check
 uv run archiver/check_sentinels.py path/to/pilot_meta.json /tmp/gate3-sentinels.json
-uv run archiver/archive.py observatorio-total-check --departments all
+uv run archiver/archive.py observatorio-total-check --departments all   # standalone 75-workbook national check
 uv run --with openpyxl==3.1.5 python -m unittest discover -s archiver
 ```

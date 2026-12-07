@@ -112,12 +112,14 @@ jobs:
           sparse-checkout: archiver
       - uses: astral-sh/setup-uv@v6
       - run: uvx playwright@1.64.1 install --with-deps chromium-headless-shell
-      - run: uv run archiver/archive.py observatorio-total-check
+      - run: uv run archiver/archive.py observatorio-total-check > "$RUNNER_TEMP/total-check-result.json"
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
-          name: total-check-diagnostics
-          path: data/archive-staging/observatorio-total-check/**/*total-check.json
+          name: total-check-results
+          path: |
+            ${{ runner.temp }}/total-check-result.json
+            data/archive-staging/observatorio-total-check/**/*total-check.json
 ```
 
 ### Compare the six sentinel districts
