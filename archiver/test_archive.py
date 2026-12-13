@@ -1,4 +1,4 @@
-"""Run with uv run --with openpyxl==3.1.5 python -m unittest discover -s archiver."""
+"""Run with uv run --with openpyxl==3.1.5 --with playwright==1.64.1 python -m unittest discover -s archiver."""
 import csv
 import datetime as dt
 import hashlib
@@ -8,11 +8,12 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import archive as a
 import check_sentinels as cs
 import openpyxl
+from playwright.sync_api import Error, TimeoutError as PlaywrightTimeout
 
 
 def page(week=52, fecha="02-01-2027", updated="06-01-2027"):
@@ -180,7 +181,66 @@ class CaptureTests(unittest.TestCase):
         diagnostic = json.loads(next(self.store.dir.glob("*total-check.json")).read_text())
         self.assertEqual(diagnostic["total_check"], comparisons)
 
-    def test_shiny_stale_response_is_reprocessed(self):
+    def test_connect_reloads_after_timeout_and_rechecks_cut(self):
+        fake = Mock()
+        fake.wait_for_function.side_effect = [
+            PlaywrightTimeout("Page.wait_for_function: Timeout 180000ms exceeded."), None]
+        fake.content.return_value = page()
+        with patch.object(a, "_wait_idle"), patch.object(a.time, "sleep") as sleep:
+            a._connect_observatorio(fake, a._parse_cut(page()), a.time.monotonic() + 600)
+        self.assertEqual(fake.goto.call_count, 2)
+        sleep.assert_called_once_with(5)
+        fake.wait_for_function.side_effect = None
+        fake.content.return_value = page(fecha="01-01-2027")
+        with patch.object(a, "_wait_idle"), self.assertRaisesRegex(a.ArchiveError, "another cut"):
+            a._connect_observatorio(fake, a._parse_cut(page()), a.time.monotonic() + 600)
+        self.assertEqual(fake.goto.call_count, 3)
+
+    def test_workbook_retries_reset_and_timeout_then_validates(self):
+        fake = Mock()
+        response = Mock(status=200, headers={"content-type": "spreadsheetml"})
+        response.body.return_value = workbook([(2026, 1, "CONFIRMADO", 2)])
+        fake.request.get.side_effect = [Error("APIRequestContext.get: aborted (ECONNRESET)"),
+                                        PlaywrightTimeout("Request timed out"), response]
+        fake.evaluate.side_effect = ["dengue", "CONFIRMADO", "PIURA", [2026, 2026]]
+        with patch.object(a, "_set_inputs"), patch.object(a, "_wait_idle"), patch.object(a.time, "sleep") as sleep:
+            _, _, counts = a._fetch_observatorio(fake, "url", "PIURA", "CONFIRMADO",
+                                                  [2026, 2026], a._parse_cut(page()), True, a.time.monotonic() + 900)
+        self.assertEqual(fake.click.call_count, 3)
+        self.assertEqual(sleep.call_args_list, [call(5), call(10)])
+        self.assertEqual(counts, {("200101", 1): 2})
+
+    def test_validation_and_unrelated_playwright_errors_fail_immediately(self):
+        fake = Mock()
+        response = fake.request.get.return_value
+        response.status = 200
+        response.headers = {"content-type": "spreadsheetml"}
+        response.body.return_value = workbook([(2026, 1, "CONFIRMADO", None)])
+        with patch.object(a, "_set_inputs"), patch.object(a, "_wait_idle"), patch.object(a.time, "sleep") as sleep:
+            with self.assertRaisesRegex(a.ArchiveError, "invalid Casos"):
+                a._fetch_observatorio(fake, "url", "PIURA", "CONFIRMADO", [2026, 2026],
+                                       a._parse_cut(page()), True, a.time.monotonic() + 600)
+            fake.request.get.side_effect = Error("Invalid URL")
+            with self.assertRaisesRegex(Error, "Invalid URL"):
+                a._fetch_observatorio(fake, "url", "PIURA", "CONFIRMADO", [2026, 2026],
+                                       a._parse_cut(page()), True, a.time.monotonic() + 600)
+        sleep.assert_not_called()
+        self.assertEqual(fake.click.call_count, 2)
+
+    def test_download_deadline_caps_wait_and_stops_backoff(self):
+        fake = Mock()
+        fake.wait_for_function.side_effect = PlaywrightTimeout("connect")
+        with patch.object(a.time, "monotonic", return_value=100), patch.object(a.time, "sleep") as sleep:
+            with self.assertRaises(PlaywrightTimeout):
+                a._connect_observatorio(fake, a._parse_cut(page()), 104)
+            self.assertEqual(fake.wait_for_function.call_args.kwargs["timeout"], 4000)
+            with self.assertRaisesRegex(a.ArchiveError, "time budget"):
+                a._connect_observatorio(fake, a._parse_cut(page()), 100)
+        sleep.assert_not_called()
+        self.assertEqual(fake.goto.call_count, 1)
+
+    @patch("archive.time.sleep")
+    def test_shiny_stale_response_is_reprocessed(self, sleep):
         fake = Mock()
         cut = a._parse_cut(page())
         slider = [2026, 2026]
@@ -192,7 +252,7 @@ class CaptureTests(unittest.TestCase):
         response.headers = {"content-type": "spreadsheetml"}
         response.body.side_effect = [workbook([(2026, 1, "PROBABLE", 1)]), workbook([(2026, 1, "CONFIRMADO", 2)])]
         with patch.object(a, "_set_inputs"), patch.object(a, "_wait_idle"):
-            _, _, counts = a._fetch_observatorio(fake, "url", "PIURA", "CONFIRMADO", slider, cut, True)
+            _, _, counts = a._fetch_observatorio(fake, "url", "PIURA", "CONFIRMADO", slider, cut, True, a.time.monotonic() + 600)
         self.assertEqual(fake.click.call_count, 2)
         self.assertEqual(counts, {("200101", 1): 2})
 
@@ -204,7 +264,8 @@ class CaptureTests(unittest.TestCase):
         with self.assertRaisesRegex(a.WrongExport, "no Distrito sheet"):
             a._validate_observatorio(data.getvalue(), "AMAZONAS", "CONFIRMADO", a._parse_cut(page()))
 
-    def test_shiny_stale_response_exhausts_retries(self):
+    @patch("archive.time.sleep")
+    def test_shiny_stale_response_exhausts_retries(self, sleep):
         fake = Mock()
         cut = a._parse_cut(page())
         slider = [2026, 2026]
@@ -217,7 +278,7 @@ class CaptureTests(unittest.TestCase):
         response.body.return_value = workbook([(2026, 1, "PROBABLE", 1)])
         with patch.object(a, "_set_inputs"), patch.object(a, "_wait_idle"), \
                 self.assertRaises(a.WrongExport):
-            a._fetch_observatorio(fake, "url", "PIURA", "CONFIRMADO", slider, cut, True)
+            a._fetch_observatorio(fake, "url", "PIURA", "CONFIRMADO", slider, cut, True, a.time.monotonic() + 600)
         self.assertEqual(fake.click.call_count, 3)
 
     def test_skip_reads_page_but_does_not_start_a_download(self):
@@ -251,6 +312,110 @@ class CaptureTests(unittest.TestCase):
 
 
 class CutLogTests(unittest.TestCase):
+    def setUp(self):
+        # Old page fixtures must not go stale as the real calendar advances.
+        self.enterContext(patch.object(a, "now_stamps", side_effect=lambda: {
+            "fetched_at_utc": "2027-01-12T12:00:00Z", "fetched_at_lima": "2027-01-12T07:00:00-05:00",
+            "stamp": "20270112T120000Z", "month": "2027-01"}))
+        self.enterContext(patch.dict(os.environ, GITHUB_OUTPUT=""))
+
+    def save_national(self, root, text):
+        store = a.Store("observatorio", root, None)
+        store.commit({**a._parse_cut(text).metadata(), "all_departments": True,
+                      "captured_at_utc": "2027-01-06T12:00:00Z"}, {})
+
+    def read(self, root, text, now):
+        store = a.Store("cut-log", root, None)
+        store.stamps.update(fetched_at_utc=now, fetched_at_lima=dt.datetime.fromisoformat(now).astimezone(a.LIMA).isoformat())
+        with patch.object(a, "_page_text", return_value=text), patch.object(a, "http", return_value=(200, {}, b"")), \
+                patch.object(a, "_sala_pdf_head", return_value=("url", 200, {})), \
+                patch.dict(os.environ, GITHUB_OUTPUT=str(root / "output")):
+            return a.cut_log(store)["capture_due"]
+
+    def test_failed_capture_retries_after_cooldown_until_national_success(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.save_national(root, page())
+            new = page(1, "09-01-2027", "12-01-2027")
+            self.assertTrue(self.read(root, new, "2027-01-12T12:00:00Z"))
+            # Dispatch failed or only a subset landed. Neither advances national state.
+            national = a.Store("observatorio", root, None)
+            national.commit({**national.load_state(), "last_subset": a._parse_cut(new).metadata()}, {})
+            self.assertFalse(self.read(root, new, "2027-01-12T12:59:59Z"))
+            self.assertTrue(self.read(root, new, "2027-01-12T13:00:00Z"))
+            self.save_national(root, new)
+            self.assertFalse(self.read(root, new, "2027-01-14T14:00:00Z"))
+            self.assertFalse(self.read(root, page(), "2027-01-14T15:00:00Z"))
+
+    def test_legacy_state_requests_a_dated_national_capture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a.Store("observatorio", root, None).commit({"all_departments": True, "semana_corte": 52}, {})
+            self.assertTrue(self.read(root, page(), "2027-01-06T12:00:00Z"))
+
+    def test_uncaptured_alert_after_24_hours_preserves_dispatch_and_csv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.save_national(root, page(fecha="01-01-2027"))
+            self.assertTrue(self.read(root, page(), "2027-01-06T12:00:00Z"))
+            self.assertTrue(self.read(root, page(), "2027-01-07T12:00:00Z"))
+            with self.assertRaisesRegex(a.ArchiveError, "uncaptured.*2027-01-02.*2027-01-01.*2027-01-06"):
+                self.read(root, page(), "2027-01-07T12:00:01Z")
+            self.assertEqual((root / "output").read_text().splitlines()[-1], "capture_due=false")
+            with self.assertRaisesRegex(a.ArchiveError, "uncaptured.*2027-01-06"):
+                self.read(root, page(updated="07-01-2027"), "2027-01-07T13:00:00Z")
+            self.assertEqual((root / "output").read_text().splitlines()[-1], "capture_due=true")
+            with (root / "cut-log.csv").open() as f:
+                self.assertEqual(len(list(csv.DictReader(f))), 4)
+
+    def test_invalid_read_does_not_start_or_restart_the_gap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.save_national(root, page(fecha="01-01-2027"))
+            invalid = page() + " " + page(updated="07-01-2027")
+            with self.assertRaises(a.ArchiveError):
+                self.read(root, invalid, "2027-01-06T12:00:00Z")
+            self.assertTrue(self.read(root, page(), "2027-01-08T12:00:00Z"))
+            with self.assertRaises(a.ArchiveError):
+                self.read(root, invalid, "2027-01-09T10:00:00Z")
+            with self.assertRaisesRegex(a.ArchiveError, "uncaptured.*2027-01-08"):
+                self.read(root, page(1, "09-01-2027", "12-01-2027"), "2027-01-12T12:00:00Z")
+
+    def test_stale_publication_uses_lima_calendar_even_when_captured(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.save_national(root, page())
+            self.assertFalse(self.read(root, page(), "2027-01-17T04:59:59Z"))
+            with self.assertRaisesRegex(a.ArchiveError, "Actualización 2027-01-06.*10 days.*2027-01-17"):
+                self.read(root, page(), "2027-01-17T05:00:00Z")
+            self.assertEqual((root / "output").read_text().splitlines()[-1], "capture_due=false")
+
+    def test_both_alerts_after_release_upload(self):
+        store = a.Store("cut-log", Path("unused"), "example/archive")
+        store.stamps["fetched_at_utc"] = "2027-01-17T12:00:00Z"
+        events = []
+
+        def gh(*args, **kwargs):
+            events.append(args[1])
+            if args[1] == "download":
+                with (Path(args[-1]) / "cut-log.csv").open("w") as f:
+                    writer = csv.DictWriter(f, a.CUT_LOG_FIELDS)
+                    writer.writeheader()
+                    writer.writerow(dict(fetched_at_utc="2027-01-06T12:00:00Z", semana_corte=52, fecha_corte_se=52,
+                                         fecha_corte="02-01-2027", actualizacion="06-01-2027"))
+            return Mock(returncode=0)
+
+        def state(source=None):
+            events.append("state")
+            return {"all_departments": True, "fecha_corte": "2026-12-26", "captured_at_utc": "2026-12-30T12:00:00Z"}
+
+        with patch.object(store, "gh", gh), patch.object(store, "load_state", state), patch.object(store, "commit"), \
+                patch.object(a, "_page_text", return_value=page()), patch.object(a, "http", return_value=(200, {}, b"")), \
+                patch.object(a, "_sala_pdf_head", return_value=("url", 200, {})), \
+                self.assertRaisesRegex(a.ArchiveError, "uncaptured.*Actualización"):
+            a.cut_log(store)
+        self.assertLess(events.index("upload"), events.index("state"))
+
     def test_append_existing_csv_and_emit_after_logging(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -259,10 +424,11 @@ class CutLogTests(unittest.TestCase):
                     patch.object(a, "_page_text", side_effect=[page(), page(), page(1, "09-01-2027")]), \
                     patch.object(a, "http", return_value=(200, {}, b"")), \
                     patch.object(a, "_sala_pdf_head", return_value=("url", 200, {})):
-                advanced = [a.cut_log(a.Store("cut-log", root, None))["cut_advanced"] for _ in range(3)]
-            self.assertEqual(advanced, [False, False, True])
+                self.save_national(root, page())
+                due = [a.cut_log(a.Store("cut-log", root, None))["capture_due"] for _ in range(3)]
+            self.assertEqual(due, [False, False, True])
             self.assertEqual(output.read_text().splitlines(),
-                             ["cut_advanced=false", "cut_advanced=false", "cut_advanced=true"])
+                             ["capture_due=false", "capture_due=false", "capture_due=true"])
             with (root / "cut-log.csv").open() as f:
                 rows = list(csv.DictReader(f))
             self.assertEqual(rows[-1]["fecha_corte"], "09-01-2027")
@@ -283,12 +449,13 @@ class CutLogTests(unittest.TestCase):
                 patch.object(a, "_sala_pdf_head", return_value=("url", 200, {})), \
                 patch.object(a, "_page_text", side_effect=[page(), conflict, page(fecha="32-12-2026"), new, new]):
             store = a.Store("cut-log", Path(tmp), None)
-            self.assertFalse(a.cut_log(store)["cut_advanced"])
+            self.save_national(Path(tmp), page())
+            self.assertFalse(a.cut_log(store)["capture_due"])
             for _ in range(2):
                 with self.assertRaises(a.ArchiveError):
                     a.cut_log(store)
-            self.assertTrue(a.cut_log(store)["cut_advanced"])
-            self.assertFalse(a.cut_log(store)["cut_advanced"])
+            self.assertTrue(a.cut_log(store)["capture_due"])
+            self.assertFalse(a.cut_log(store)["capture_due"])
 
     def test_sala_outages_leave_probes_blank_and_preserve_dispatch(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(a, "http", side_effect=TimeoutError("offline")), \
@@ -297,8 +464,9 @@ class CutLogTests(unittest.TestCase):
                                                          page(updated="07-01-2027"), page(fecha="01-01-2027")]), \
                 patch("sys.stderr", new_callable=io.StringIO) as warnings:
             store = a.Store("cut-log", Path(tmp), None)
+            self.save_national(Path(tmp), page(fecha="01-01-2027"))
             rows = [a.cut_log(store) for _ in range(4)]
-            self.assertEqual([r["cut_advanced"] for r in rows], [False, True, False, False])
+            self.assertEqual([r["capture_due"] for r in rows], [False, True, False, False])
             self.assertIsNone(rows[1]["sala_diaria_last_modified"])
             self.assertIsNone(rows[1]["sala_pdf_latest_week"])
             self.assertIn("HTTP 503", warnings.getvalue())
@@ -314,7 +482,7 @@ class CutLogTests(unittest.TestCase):
                     patch.object(a, "_sala_pdf_head", return_value=("url", 200, {"Last-Modified": "Mon, 07 Dec 2026 11:00:00 GMT"})):
                 with self.assertRaises(a.ArchiveError):
                     a.cut_log(a.Store("cut-log", root, None))
-            self.assertEqual(output.read_text().splitlines(), ["cut_advanced=false"])
+            self.assertEqual(output.read_text().splitlines(), ["capture_due=false"])
             with (root / "cut-log.csv").open() as f:
                 rows = list(csv.DictReader(f))
             self.assertEqual(len(rows), 1)
