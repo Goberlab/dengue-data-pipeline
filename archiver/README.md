@@ -4,14 +4,14 @@ CDC Perú replaces its dengue dashboards in place, and the national case file on
 
 It runs once a day on GitHub Actions in the private [Goberlab/dengue-data-archive](https://github.com/Goberlab/dengue-data-archive) repo (its `.github/workflows/archive.yml`, 23:17 UTC = 18:17 Lima), one job per source. That workflow checks out this repo's `main` and runs `archiver/archive.py`. It can also be started by hand from that repo's Actions tab, for one source, a subset of departments, or another ref of this repo. Scheduled runs often start hours late (four hours or more on some days in November and December 2026), so a run's timestamp is when it ran, not when it was scheduled.
 
-A second workflow in that repo, `.github/workflows/cut-log.yml`, reads the Observatorio's cut week every two hours (see [Cut log](#cut-log)).
+A second workflow in that repo, `.github/workflows/cut-log.yml`, requests a read of the Observatorio's cut week every two hours. Actual gaps can be much longer. See [Cut log](#cut-log).
 
 ## Sources
 
 | Source | What is saved | When a snapshot is taken | Checks that fail the run |
 |---|---|---|---|
 | `sala-diaria`: [Sala situacional diaria de dengue](https://app7.dge.gob.pe/maps2/sala_diaria_dengue.html) | The raw HTML (gzipped) and its four embedded workbooks (department indicators, district indicators, district cases by clinical form, death records) | When the page's ETag or Last-Modified changes. One conditional request a day. | Truncated or short body, no closing `</html>`, fewer than 30 widget payloads, no "Fecha de corte", the four workbooks missing or not valid xlsx |
-| `observatorio`: [Observatorio de Clima y Salud](https://app7.dge.gob.pe/maps2/shiny_observatorio_web/) | The "Descargar base" workbook per department and case class (confirmed, probable), 2018 to the current year: district × epi-week cases plus the app's weekly climate columns | When the page's "Semana de corte" changes, or 7 days after the last capture | Inputs that will not hold, non-xlsx response, missing `Distrito` sheet, bad UBIGEO, wrong department or case class in rows, districts with unequal week counts, years not matching the request |
+| `observatorio`: [Observatorio de Clima y Salud](https://app7.dge.gob.pe/maps2/shiny_observatorio_web/) | The "Descargar base" workbook per department and case class (confirmed, probable), 2018 to the current year: district × epi-week cases plus the app's weekly climate columns | When the cut epi-year, cut epi-week or cut date changes, or 7 days after the last national capture | Inputs that will not hold, non-xlsx response, missing `Distrito` sheet, bad UBIGEO, wrong department or case class in rows, districts with unequal week counts, years not matching the request |
 | `datosabiertos`: [Vigilancia epidemiológica de dengue](https://www.datosabiertos.gob.pe/dataset/vigilancia-epidemiol%C3%B3gica-de-dengue) | The `package_show` metadata JSON, and each listed CSV (gzipped) | Metadata when its hash changes. A CSV when its Content-Length or Last-Modified changes and its hash differs. | API not `success`, truncated CSV, header without `ubigeo`, `ano` and `semana`, fewer than 100,000 lines |
 | `sala-pdf`: Sala situacional dengue PDF (`dge.gob.pe/portal/docs/vigilancia/sala/<year>/SE<nn>/dengue.pdf`) | Each weekly PDF. Its meta.json also records what the PDF says about itself: CreationDate, ModDate, the epi-week it reports ("Corte Hasta la SE nn") and any printed cut ("Corte al dd/mm/yyyy H:hh:mm") | Weeks in the last six not yet held, or whose Last-Modified moved. `--years` walks whole years instead (see [Sala PDF backfill](#sala-pdf-backfill)) | Not a PDF, truncated, a week that redirects anywhere but the portal home |
 
@@ -25,9 +25,9 @@ A run that finds nothing new uploads nothing and only updates its bookkeeping. A
 
 ## Cut log
 
-The Observatorio replaces its export when CDC cuts a new week, and the [reporting-delay prototype](https://github.com/Goberlab/dengue-data-pipeline/issues/12) showed that completeness at the latest onset week moves 4 to 8 points with the cut day. The daily run can only tell which day it first saw a new cut. `cut-log` reads the cut hour by hour instead.
+The Observatorio replaces its export when CDC cuts a new week, and the [reporting-delay prototype](https://github.com/Goberlab/dengue-data-pipeline/issues/12) showed that completeness at the latest onset week moves 4 to 8 points with the cut day. The daily run can only tell which day it first saw a new cut. The cut log bounds the change between two successful reads.
 
-The Observatorio's HTML, as served before any Shiny session starts, already states the cut: "Semana de corte 47", "Fecha de corte: 28-11-2026 (SE47)" and "Actualización: 02-12-2026" (plus the dates of the climate indices and sea surface temperature). So `cut-log` is one plain GET of a 270 KB page, with no browser and no export, plus a HEAD of Sala diaria for its Last-Modified as a cheaper proxy to compare against, and HEADs for the newest Sala PDF. The PDF's first appearance, two hours at a time, tests whether its Last-Modified is the upload time or a file time the upload kept: in 2026, Last-Modified equals the PDF's own CreationDate to the second for all 34 PDFs, which fits either. Each run appends one row to `cut-log.csv` in the `cut-log` release. The cut happened between the last row with the old week and the first row with the new one.
+The Observatorio's HTML, as served before any Shiny session starts, already states the cut: "Semana de corte 47", "Fecha de corte: 28-11-2026 (SE47)" and "Actualización: 02-12-2026" (plus the dates of the climate indices and sea surface temperature). So `cut-log` is one plain GET of a 270 KB page, with no browser and no export, plus a HEAD of Sala diaria for its Last-Modified as a cheaper proxy to compare against, and HEADs for the newest Sala PDF. The PDF's first appearance tests whether its Last-Modified is the upload time or a file time the upload kept: in 2026, Last-Modified equals the PDF's own CreationDate to the second for all 34 PDFs, which fits either. Each run appends one row to `cut-log.csv` in the `cut-log` release. Use the recorded read times to bound a cut. From 7 to 13 December 2026 the two-hour schedule produced only 11 scheduled reads, with gaps as long as 17 hours. A failed Sala probe leaves its fields blank and logs a warning so it cannot block the Observatorio capture.
 
 ```sh
 python3 archiver/archive.py cut-log                          # append to data/archive-staging/cut-log.csv
@@ -36,6 +36,32 @@ gh release download cut-log -R Goberlab/dengue-data-archive -p cut-log.csv
 ```
 
 It needs only the standard library, so the workflow runs it with the runner's `python3`, about 20 seconds a run.
+
+### Dispatch on a new cut
+
+The existing CSV schema keeps the dates in CDC's `DD-MM-YYYY` format. The command derives the epi-year from the date on each side of the comparison. It emits `cut_advanced=true` to `GITHUB_OUTPUT` after saving the row when the cut week advances or the cut date moves forward within the same epi-week. The first valid row establishes the baseline. A repeat, a regression or a change to the publication date alone emits `false`. An inconsistent page fails the run after logging the conflicting labels and emitting `false`. The next read compares against the last valid row so the bad read cannot hide an advance.
+
+The private [cut-log workflow](https://github.com/Goberlab/dengue-data-archive/blob/main/.github/workflows/cut-log.yml) dispatches `archive.yml` with `source=observatorio` and the same pipeline ref on `true`. The archive workflow serializes Observatorio runs. If dispatch or capture fails, rerun `archive.yml` for Observatorio directly. Repeating the cut read will usually see the same cut. The daily archive remains a backup.
+
+### Snapshot times and the cut week
+
+`fetched_at_utc` records when capture started. Use the top-level `completed_at_utc` for Observatorio `available_at`. The archiver stamps completion after validating the last workbook and confirming that the three cut labels still match a fresh GET. If a label changes, the command exits with an error before writing the metadata, advancing state or uploading assets. Rerun the command to capture the new cut in full.
+
+The snapshot summary and national state carry `cut_epi_year`, `cut_epi_week`, `fecha_corte` and `actualizacion` (also exposed as `published_on`). Both dates use ISO format. For example, a cut date of 2 January 2027 belongs to **2026 SE 52**. A legacy state file with only `semana_corte` prompts a fresh capture. A subset capture keeps its cut under `last_subset` and preserves the national heartbeat. For older snapshots, use the verified last-asset upload time as specified in [ADR-0002](../docs/adr/0002-case-series-sources.md).
+
+### Monthly pilot TOTAL check
+
+Run `uv run archiver/archive.py observatorio-total-check` monthly in a checkout with the same Chromium installation as the regular archiver. It stages nine fresh workbooks under `data/archive-staging/observatorio-total-check/`. The command requests the cut epi-year and compares each published surveillance district and onset week through the cut across the three pilot departments. It checks identical keys, one row per cell, complete epi-week coverage and all 116 pilot districts. The JSON result includes counts by department. A mismatch exits nonzero and leaves the exact cell residuals in the staging directory. The check has its own state file. Use `--departments all` to check the 25 canonical departments.
+
+The [monthly workflow](https://github.com/Goberlab/dengue-data-archive/blob/main/.github/workflows/observatorio-total-check.yml) requests the pilot check at 16:17 UTC on the first day of each month. It retains the JSON summary and any residuals in the private run. The workbooks stay in temporary staging. A residual requires investigation and a routine TOTAL download for each department before production ingest.
+
+### Compare the six sentinel districts
+
+Pass the completed national or pilot snapshot metadata to the checker while Metaxénicas still shows that cut. It verifies each chart's full department, province and district label, reads both case classes, and writes the counts for every onset week. The command exits zero on an exact match and one on a count difference. Use both publication dates when reviewing a difference. The December 2026 results are in the [Gate 3 report](../docs/prototypes/observatorio-gate3.md).
+
+```sh
+uv run archiver/check_sentinels.py path/to/observatorio_meta.json /tmp/sentinel-comparison.json
+```
 
 ## Sala PDF backfill
 
@@ -53,7 +79,7 @@ The calibration (which weeks were trusted, and their lags) is in the snapshot's 
 Snapshots are GitHub release assets of the private [Goberlab/dengue-data-archive](https://github.com/Goberlab/dengue-data-archive) repo, outside every branch's git history. It is private because the dashboard snapshots include MINSA's individual death records and most sources carry no explicit license (only the datosabiertos file is ODC-BY). It can be made public later; a public upload can't be taken back.
 
 - One release per source per month, tagged `<source>-YYYY-MM` (UTC month of the fetch).
-- Each snapshot is a set of assets sharing one timestamp, `<source>_<YYYYMMDDTHHMMSSZ>_<file>`, plus `<source>_<timestamp>_meta.json`. The metadata file records fetch time in UTC and Lima time, the URL, HTTP validators, byte counts and SHA-256 of the uncompressed payload, what the checks saw (cut date or week, districts, rows), and the archiver commit and run.
+- Each snapshot is a set of assets sharing one timestamp, `<source>_<YYYYMMDDTHHMMSSZ>_<file>`, plus `<source>_<timestamp>_meta.json`. The metadata file records fetch time in UTC and Lima time, the URL, HTTP validators, byte counts and SHA-256 of the uncompressed payload, what the checks saw (cut date or week, districts, rows), and the archiver commit and run. The private workflow sets `ARCHIVER_COMMIT` to the checked-out pipeline commit. Older runs recorded the archive workflow commit instead.
 - The `archive-state` release holds one `state-<source>.json` per source: the last fingerprint seen. It's bookkeeping, not data.
 - The `cut-log` release holds `cut-log.csv`, rewritten by each cut-log run.
 
@@ -74,7 +100,7 @@ uv run archiver/archive.py observatorio --departments PIURA,TUMBES --force
 uv run archiver/archive.py datosabiertos --publish OWNER/REPO   # stage and upload
 ```
 
-The first Observatorio run needs `uvx playwright@1.64.1 install chromium-headless-shell`. Staging-only runs keep their state in `data/archive-staging/state-<source>.json`, separate from the published state.
+The first Observatorio run needs `uvx playwright@1.64.1 install chromium-headless-shell`. Staging-only runs keep their state in `data/archive-staging/<source>/state-<source>.json`, separate from the published state.
 
 ## If GitHub's runners get blocked
 
