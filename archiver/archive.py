@@ -156,6 +156,7 @@ class Store:
 
     def __init__(self, source: str, staging: Path, repo: str | None):
         self.source, self.repo = source, repo
+        self.staging = staging
         self.stamps = now_stamps()
         self.dir = staging / source / self.stamps["stamp"]
         self.files: list[Path] = []
@@ -189,10 +190,11 @@ class Store:
         if r.returncode != 0 and self.gh("release", "view", tag, check_rc=False).returncode != 0:
             raise ArchiveError(f"cannot create release {tag}: {r.stderr.strip()}")
 
-    def load_state(self) -> dict:
-        name = f"state-{self.source}.json"
+    def load_state(self, source: str | None = None) -> dict:
+        source = source or self.source
+        name = f"state-{source}.json"
         if not self.repo:
-            p = self.dir.parent / name
+            p = self.staging / source / name
             return json.loads(p.read_text()) if p.exists() else {}
         r = self.gh("release", "view", STATE_TAG, "--json", "assets", check_rc=False)
         if r.returncode != 0:
@@ -550,20 +552,49 @@ JS_SET_SELECT = """([id, v]) => { const el = document.getElementById(id);
 JS_INPUT = "id => Shiny.shinyapp.$inputValues[id]"
 
 
-def _wait_idle(page, settle: float = 1.5, timeout: float = 180) -> None:
-    t0, calm = time.time(), None
-    while time.time() - t0 < timeout:
+class ShinyTimeout(ArchiveError):
+    """Shiny stayed busy past the idle timeout."""
+
+
+def _remaining_ms(deadline: float, limit_seconds: int) -> int:
+    remaining = int((deadline - time.monotonic()) * 1000)
+    check(remaining > 0, "observatorio: Shiny download time budget exhausted")
+    return min(remaining, limit_seconds * 1000)
+
+
+def _retry_shiny(label: str, deadline: float, operation):
+    from playwright.sync_api import Error, TimeoutError as PlaywrightTimeout
+
+    for delay in (5, 10, None):
+        check(time.monotonic() < deadline, "observatorio: Shiny download time budget exhausted")
+        try:
+            return operation()
+        except (WrongExport, ShinyTimeout, ConnectionResetError, Error) as exc:
+            if isinstance(exc, Error) and not isinstance(exc, PlaywrightTimeout):
+                if not re.search(r"ECONNRESET|ERR_CONNECTION_RESET|Timeout \d+ms exceeded", str(exc)):
+                    raise
+            if delay is None or time.monotonic() + delay >= deadline:
+                raise
+            reason = str(exc).partition("\n")[0] or type(exc).__name__
+            print(f"observatorio {label}: {reason} (retry in {delay}s)", file=sys.stderr)
+            time.sleep(delay)
+
+
+def _wait_idle(page, settle: float = 1.5, *, deadline: float = float("inf")) -> None:
+    end = min(deadline, time.monotonic() + 180)
+    calm = None
+    while time.monotonic() < end:
         if page.evaluate("document.documentElement.classList.contains('shiny-busy')"):
             calm = None
         elif calm is None:
-            calm = time.time()
-        elif time.time() - calm >= settle:
+            calm = time.monotonic()
+        elif time.monotonic() - calm >= settle:
             return
         time.sleep(0.25)
-    raise ArchiveError("observatorio: Shiny never went idle")
+    raise ShinyTimeout("observatorio: Shiny never went idle")
 
 
-def _set_inputs(page, wanted: dict) -> None:
+def _set_inputs(page, wanted: dict, deadline: float) -> None:
     """Set inputs and re-check until they hold: the server sometimes resets the department late."""
     for _ in range(6):
         for id_, v in wanted.items():
@@ -573,8 +604,8 @@ def _set_inputs(page, wanted: dict) -> None:
                                   [id_, v])
                 else:
                     page.evaluate(JS_SET_SELECT, [id_, v])
-                _wait_idle(page)
-        _wait_idle(page, settle=2.5)
+                _wait_idle(page, deadline=deadline)
+        _wait_idle(page, settle=2.5, deadline=deadline)
         if all(page.evaluate(JS_INPUT, k) == v for k, v in wanted.items()):
             return
     got = {k: page.evaluate(JS_INPUT, k) for k in wanted}
@@ -734,42 +765,51 @@ def observatorio(store: Store, departments: list[str] | None, force: bool, *, ch
     return {"changed": True, **summary}
 
 
-def _fetch_observatorio(page, url, depa, case_class, slider, cut, check_total):
+def _connect_observatorio(page, cut: Cut, deadline: float) -> None:
+    def connect():
+        page.goto(OBSERVATORIO_URL, wait_until="domcontentloaded", timeout=_remaining_ms(deadline, 180))
+        page.wait_for_function("window.Shiny?.shinyapp?.config?.sessionId && Shiny.shinyapp.isConnected()",
+                               timeout=_remaining_ms(deadline, 180))
+        _wait_idle(page, deadline=deadline)
+        page.evaluate("document.querySelector('a[data-value=\"tendencias\"]').click()")
+        _wait_idle(page, deadline=deadline)
+        check(_parse_cut(_html_text(page.content())) == cut,
+              "observatorio: Shiny session opened on another cut")
+
+    _retry_shiny("connect", deadline, connect)
+
+
+def _fetch_observatorio(page, url, depa, case_class, slider, cut, check_total, deadline):
     wanted = {"tendencias-sel_enfermedad": "dengue", "tendencias-sel_tipodx": case_class,
               "tendencias-sel_depa": depa, "tendencias-sel_ano": slider}
-    for attempt in range(3):
-        _set_inputs(page, wanted)
-        page.click("#tendencias-btn_zona")
-        _wait_idle(page, settle=2.5)
-        r = page.request.get(url, timeout=300_000)
+
+    def fetch():
+        _set_inputs(page, wanted, deadline)
+        page.click("#tendencias-btn_zona", timeout=_remaining_ms(deadline, 30))
+        _wait_idle(page, settle=2.5, deadline=deadline)
+        r = page.request.get(url, timeout=_remaining_ms(deadline, 300))
         body = r.body()
         check(r.status == 200, f"observatorio {depa}/{case_class}: HTTP {r.status}")
         check("spreadsheetml" in (r.headers.get("content-type") or ""),
               f"observatorio {depa}/{case_class}: content-type {r.headers.get('content-type')}")
         counts = {} if check_total else None
-        try:
-            info = _validate_observatorio(body, depa, case_class, cut, counts)
-            if info["years"] != slider or any(page.evaluate(JS_INPUT, k) != v for k, v in wanted.items()):
-                raise WrongExport(f"observatorio: export does not match {wanted}: {info}")
-            return body, info, counts
-        except WrongExport:
-            if attempt == 2:
-                raise
+        info = _validate_observatorio(body, depa, case_class, cut, counts)
+        if info["years"] != slider or any(page.evaluate(JS_INPUT, k) != v for k, v in wanted.items()):
+            raise WrongExport(f"observatorio: export does not match {wanted}: {info}")
+        return body, info, counts
+
+    return _retry_shiny(f"{depa}/{case_class}", deadline, fetch)
 
 
 def _download_observatorio(store: Store, departments: list[str] | None, cut: Cut, check_total: bool):
     from playwright.sync_api import sync_playwright
 
+    # The jobs have 60 and 30 minutes respectively, including setup and publication.
+    deadline = time.monotonic() + (20 if check_total and departments else 45) * 60
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(user_agent=UA_IDENTIFIED)
-        page.goto(OBSERVATORIO_URL, wait_until="domcontentloaded", timeout=180_000)
-        page.wait_for_function("window.Shiny?.shinyapp?.config?.sessionId && Shiny.shinyapp.isConnected()", timeout=180_000)
-        _wait_idle(page)
-        page.evaluate("document.querySelector('a[data-value=\"tendencias\"]').click()")
-        _wait_idle(page)
-        check(_parse_cut(_html_text(page.content())) == cut,
-              "observatorio: Shiny session opened on another cut")
+        _connect_observatorio(page, cut, deadline)
         options = page.evaluate("Object.keys(document.getElementById('tendencias-sel_depa').selectize.options)")
         depas = departments or [d for d in options if d != "NACIONAL"]
         if not departments:
@@ -791,7 +831,7 @@ def _download_observatorio(store: Store, departments: list[str] | None, cut: Cut
         for depa in depas:
             cells = {}
             for case_class in case_classes:
-                body, info, counts = _fetch_observatorio(page, url, depa, case_class, slider, cut, check_total)
+                body, info, counts = _fetch_observatorio(page, url, depa, case_class, slider, cut, check_total, deadline)
                 if check_total:
                     cells[case_class] = counts
                 if info["last_week_with_tipo"]:
@@ -830,6 +870,46 @@ def _logged_cut(row: dict) -> Cut | None:
     except (TypeError, ValueError):
         pass  # Missing dates and conflicting labels joined with "|" are diagnostic rows.
     return None
+
+
+def _capture_status(store: Store, cut: Cut, history: list[dict]) -> tuple[bool, list[str]]:
+    """Only a completed national capture clears the outstanding cut."""
+    now = dt.datetime.fromisoformat(store.stamps["fetched_at_utc"])
+    today = now.astimezone(LIMA).date()
+    national = store.load_state("observatorio")
+    captured = None
+    if national.get("all_departments") and national.get("captured_at_utc") and national.get("fecha_corte"):
+        captured = dt.date.fromisoformat(national["fecha_corte"])
+
+    alerts = []
+    due = False
+    if captured is None or cut.fecha_corte > captured:
+        # A later cut or an invalid read must not restart the 24-hour clock.
+        first_seen = now
+        for row in history:
+            previous = _logged_cut(row)
+            if previous is None or previous.fecha_corte > cut.fecha_corte:
+                continue
+            if captured is None and previous.fecha_corte != cut.fecha_corte:
+                continue  # No dated baseline. Only count sightings of this cut.
+            if captured is not None and previous.fecha_corte <= captured:
+                continue
+            first_seen = dt.datetime.fromisoformat(row["fetched_at_utc"])
+            break
+        if now - first_seen > dt.timedelta(hours=24):
+            alerts.append(f"uncaptured for over 24h: live cut {cut.fecha_corte}, last national cut "
+                          f"{captured or 'unknown'}, gap first seen {first_seen.isoformat()}, now {now.isoformat()}")
+
+        # cut-log runs serially. Record the request separately from successful captures.
+        last = store.load_state().get("requested_at_utc")
+        due = not last or now - dt.datetime.fromisoformat(last) >= dt.timedelta(hours=1)
+        if due:
+            store.commit({"requested_at_utc": store.stamps["fetched_at_utc"]}, {})
+
+    if today - cut.actualizacion > dt.timedelta(days=10):
+        alerts.append(f"Actualización {cut.actualizacion} is over 10 days old on {today} in Lima "
+                      f"(live cut {cut.fecha_corte})")
+    return due, alerts
 
 
 def cut_log(store: Store) -> dict:
@@ -894,19 +974,15 @@ def cut_log(store: Store) -> dict:
             if r.returncode != 0 and not any(m in r.stderr.lower() for m in ("no assets match", "no assets to download")):
                 raise ArchiveError(f"cut_log: cannot read {name}: {r.stderr.strip()}")
         else:
-            path = store.dir.parent.parent / name
+            path = store.staging / name
             path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists()
-        previous = None
+        history = []
         if not new:
             with path.open(newline="") as f:
                 reader = csv.DictReader(f)
                 check(reader.fieldnames == CUT_LOG_FIELDS, f"cut_log: {name} has another header")
-                for logged_row in reversed(list(reader)):
-                    previous = _logged_cut(logged_row)
-                    if previous:
-                        break
-        advanced = bool(cut and previous and cut.fecha_corte > previous.fecha_corte)
+                history = list(reader)
         with path.open("a", newline="") as f:
             w = csv.DictWriter(f, CUT_LOG_FIELDS, lineterminator="\n")
             if new:
@@ -914,13 +990,17 @@ def cut_log(store: Store) -> dict:
             w.writerow(row)
         if store.repo:
             store.gh("release", "upload", CUT_LOG_TAG, str(path), "--clobber")
+    # Save the read before checking state. The workflow can dispatch even on a red run.
+    due, alerts = _capture_status(store, cut, history) if cut else (False, [])
     if output := os.environ.get("GITHUB_OUTPUT"):
         with open(output, "a") as f:
-            f.write(f"cut_advanced={str(advanced).lower()}\n")
+            f.write(f"capture_due={str(due).lower()}\n")
     if parse_error is not None:
         raise parse_error
+    if alerts:
+        raise ArchiveError("observatorio: " + " | ".join(alerts))
     assert cut is not None
-    return {"changed": True, "cut_advanced": advanced, "cut_epi_year": cut.cut_epi_year,
+    return {"changed": True, "capture_due": due, "cut_epi_year": cut.cut_epi_year,
             "cut_epi_week": cut.cut_epi_week, **row}
 
 

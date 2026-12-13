@@ -20,6 +20,7 @@ A run that finds nothing new uploads nothing and only updates its bookkeeping. A
 ### Source quirks worth knowing
 
 - **datosabiertos** answers HTTP 418 to any User-Agent that isn't a plain browser string, including one that names this project. CDC Perú's servers accept a named client, so they get one.
+- **Sala diaria** started redirecting to a [Shiny app](https://app7.dge.gob.pe/maps2/shiny_sala_diaria_web/?enf=dengue) on 13 December 2026. The old URL now serves 319 bytes of HTML with a JavaScript redirect. The new page has download buttons and no embedded workbooks. The static capture fails its size check, and the cut log's Sala diaria headers now describe the redirect.
 - **Sala PDF**: a week that isn't on the server answers 302 to `https://www.dge.gob.pe/portalnuevo/`, a 200 HTML page, not 404. The archiver doesn't follow redirects, so a missing week can't pass for a found one. A redirect anywhere else fails the run, since it could mean the PDFs moved. The server's Last-Modified is 2025-04-29 for 258 of the 2020 to 2025 PDFs (a bulk re-upload) and 2026-01-15 for three late-2025 ones, so it is not their publication date. The 2025 SE52 path serves the SE49 PDF.
 - **Observatorio** is an R Shiny app. Its export exists only inside a live session, so the job drives headless Chromium: it sets the inputs, presses "Click para mostrar / Procesar", then fetches the download URL. The year slider defaults to the last two years and limits the export, so the job widens it to the slider's full range. Epi-weeks after the cut are padded with `Casos = 0` and an empty `Tipo caso`. Those zeros are not data. The `Pais` (national) export double-counts Lima Metropolitana and is not captured.
 
@@ -37,11 +38,24 @@ gh release download cut-log -R Goberlab/dengue-data-archive -p cut-log.csv
 
 It needs only the standard library, so the workflow runs it with the runner's `python3`, about 20 seconds a run.
 
-### Dispatch on a new cut
+### Capture requests and alerts
 
-The existing CSV schema keeps the dates in CDC's `DD-MM-YYYY` format. The command derives the epi-year from the date on each side of the comparison. It emits `cut_advanced=true` to `GITHUB_OUTPUT` after saving the row when the cut week advances or the cut date moves forward within the same epi-week. The first valid row establishes the baseline. A repeat, a regression or a change to the publication date alone emits `false`. An inconsistent page fails the run after logging the conflicting labels and emitting `false`. The next read compares against the last valid row so the bad read cannot hide an advance.
+GitHub's schedule is best effort. Two hours is the requested interval between reads. There is no deadline for capture after publication. The daily archive still checks for a new cut and takes a national snapshot every seven days even if the cut stays the same.
 
-The private [cut-log workflow](https://github.com/Goberlab/dengue-data-archive/blob/main/.github/workflows/cut-log.yml) dispatches `archive.yml` with `source=observatorio` and the same pipeline ref on `true`. The archive workflow serializes Observatorio runs. If dispatch or capture fails, rerun `archive.yml` for Observatorio directly. Repeating the cut read will usually see the same cut. The daily archive remains a backup.
+After saving the CSV, `cut-log` compares the live `fecha_corte` with the last successful national capture in `archive-state/state-observatorio.json`. It requests a capture when the date advances, even within the same epi-week, or when there is no dated national capture yet. A subset capture, a failed export or a dispatch alone cannot clear the request. A change to `Actualización` alone does not request a capture. Conflicting page labels stay in the CSV and fail the read without a dispatch.
+
+The [cut-log workflow](https://github.com/Goberlab/dengue-data-archive/blob/main/.github/workflows/cut-log.yml) dispatches `archive.yml` with `source=observatorio` and the same pipeline ref when `capture_due=true`. Each request starts a one-hour cooldown in `archive-state/state-cut-log.json`. The next eligible read requests the capture again if the national state still trails the page. The archive workflow serializes Observatorio jobs. To retry sooner, run the Observatorio job by hand.
+
+After uploading the CSV and writing the dispatch decision, the command fails the run on either of these conditions. A red run can still dispatch a capture.
+
+- More than 24 hours have elapsed since the first valid logged read ahead of the last national cut. A later advance does not reset the clock. Without a dated national capture, the clock starts at the first valid read of the current cut.
+- The Lima calendar date is more than 10 days past the page's `Actualización`, even if the archive holds that cut. See the outage threshold in [ADR-0002](../docs/adr/0002-case-series-sources.md).
+
+The error lists every condition that fired and its dates. GitHub can only send a failure notification when a run executes.
+
+### Capture retries
+
+The initial Shiny connection and each workbook get up to three attempts, with waits of 5 and 10 seconds. A connection reset, Playwright timeout or Shiny idle timeout retries the affected operation. A stale selection such as a `Pais` sheet retries that workbook. Other validation failures stop the capture immediately. The Shiny waits and retries share a 45-minute budget for a national capture and 20 minutes for the monthly pilot TOTAL check. The jobs allow 60 and 30 minutes respectively, including setup and publication.
 
 ### Snapshot times and the cut week
 
