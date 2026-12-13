@@ -311,8 +311,93 @@ class CaptureTests(unittest.TestCase):
         self.assertFalse(a._recent_snapshot(legacy, cut, last))
 
 
+DAILY_PAGE = "Corte diario: 11-12-2026 Fecha de corte 11-12-2026 Hora de corte (Perú) 08:00"
+
+
+def sala_book(*rows):
+    book = openpyxl.Workbook()
+    for row in rows:
+        book.active.append(row)
+    data = io.BytesIO()
+    book.save(data)
+    return data.getvalue()
+
+
+class SalaDiariaTests(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.store = a.Store("sala-diaria", root, None)
+        playwright = self.enterContext(patch("playwright.sync_api.sync_playwright"))
+        self.page = playwright.return_value.__enter__.return_value.chromium.launch.return_value.new_page.return_value
+        self.page.content.return_value = DAILY_PAGE
+        inputs = {"tab-sel_enf": "DENGUE", "tab-sel_ambito": "DEP", "tab-sel_dep": "TODOS"}
+        self.page.evaluate.side_effect = lambda js, name: inputs[name]
+        self.enterContext(patch.object(a, "_wait_idle"))
+        self.sleep = self.enterContext(patch.object(a.time, "sleep"))
+        self.read = self.enterContext(patch.object(a, "_page_text", return_value=DAILY_PAGE))
+        self.indicators = sala_book(
+            ["N°", "DIRIS/GERESA/DIRESA", "Confirmados", "Probables", "Total de casos",
+             "%", "Incidencia", "En investigación", "Relacionados a dengue", "Total de fallecidos"],
+            [1, "PIURA", 2, 1, 3, 100, 1, 0, 1, 1], [2, "TOTAL", 2, 1, 3, 100, 1, 0, 1, 1])
+        self.district = sala_book(
+            ["Departamento", "Provincia", "Distrito", "Sin signos de alarma", "Con signos de alarma", "Grave",
+             "Casos**", "Incidencia** x100mil", "Fallecidos***"], ["PIURA", "PIURA", "CASTILLA", 1, 1, 1, 3, 1, 1])
+        self.cases = sala_book(["Departamento", "1", "3", "Total"], ["PIURA", 1, 2, 3], ["Total", 1, 2, 3])
+        self.deaths = sala_book(["Departamento", "3", "Total"], ["PIURA", 1, 1], ["Total", 1, 1])
+        self.age_cases = sala_book(["Dimensión", "Categoría", "Confirmados", "Probables", "Total"],
+                                   ["Curso de vida", "Adulto", 2, 1, 3], ["Sexo", "Femenino", 2, 1, 3])
+        self.age_deaths = sala_book(["Dimensión", "Categoría", "Fallecido por dengue", "En investigación", "Total"],
+                                    ["Curso de vida", "Adulto", 1, 0, 1], ["Sexo", "Femenino", 1, 0, 1])
+        self.response = Mock(status=200, headers={"content-type": "spreadsheetml"})
+        self.page.request.get.return_value = self.response
+        self.books = [self.indicators, self.district, self.cases, self.deaths, self.age_cases, self.age_deaths]
+        self.response.body.side_effect = self.books
+
+    def test_migrate_static_state_retry_then_skip_same_cut(self):
+        self.store.commit({"fecha_corte": "11-12-2026", "etag": "static"}, {})
+        self.page.goto.side_effect = [PlaywrightTimeout("connect"), None]
+        self.response.body.side_effect = self.books[:-1] + [self.age_cases, self.age_deaths]
+        result = a.sala_diaria(self.store)
+        self.assertEqual(self.sleep.call_args_list, [call(5), call(5)])
+        self.assertEqual(result["cut_at_lima"], "2026-12-11T08:00:00-05:00")
+        self.assertEqual(result["exports"], 6)
+        meta = json.loads(self.store.files[-1].read_text())
+        self.assertEqual(meta["completed_at_utc"], self.store.load_state()["completed_at_utc"])
+        self.assertEqual([f["sha256"] for f in meta["files"]], [a.sha256(b) for b in self.books])
+        self.assertEqual(self.read.call_args_list, [call(a.SALA_DIARIA_URL, timeout=120)] * 2)
+        with patch.object(a, "_download_sala") as download:
+            self.assertFalse(a.sala_diaria(a.Store("sala-diaria", self.store.staging, None))["changed"])
+            download.assert_not_called()
+
+    def test_inconsistent_dates_and_time(self):
+        for text in ["redirect", DAILY_PAGE.replace("11-12", "12-12", 1), DAILY_PAGE.replace("08:", "25:")]:
+            with self.subTest(text=text), self.assertRaises(a.ArchiveError):
+                a._sala_cut(text)
+
+    def test_cut_change_does_not_commit(self):
+        self.read.side_effect = [DAILY_PAGE, DAILY_PAGE.replace("08:", "09:")]
+        with self.assertRaisesRegex(a.ArchiveError, "cut changed"):
+            a.sala_diaria(self.store)
+        self.assertFalse(self.store.load_state())
+        self.assertNotIn("completed_at_utc", self.store.stamps)
+
+    def test_mismatched_totals_do_not_commit(self):
+        self.response.body.side_effect = [self.indicators, self.district, self.deaths]
+        with self.assertRaisesRegex(a.ArchiveError, "cases disagree"):
+            a.sala_diaria(self.store)
+        self.assertFalse(self.store.load_state())
+        self.sleep.assert_not_called()
+
+    def test_reject_invalid_or_filtered_workbook_and_missing_counts(self):
+        for body in [b"html", self.district, sala_book(["Distrito", "1", "Total"], ["A", 1, 1], ["Total", 1, 1]),
+                     sala_book(["Departamento", "1", "Total"], ["PIURA", None, 0], ["Total", 0, 0])]:
+            with self.subTest(length=len(body)), self.assertRaises(a.ArchiveError):
+                a._validate_sala("casos_sem", body)
+
+
 class CutLogTests(unittest.TestCase):
     def setUp(self):
+        self.daily = self.enterContext(patch.object(a, "_read_sala_cut", return_value=a._sala_cut(DAILY_PAGE)))
         # Old page fixtures must not go stale as the real calendar advances.
         self.enterContext(patch.object(a, "now_stamps", side_effect=lambda: {
             "fetched_at_utc": "2027-01-12T12:00:00Z", "fetched_at_lima": "2027-01-12T07:00:00-05:00",
@@ -327,7 +412,7 @@ class CutLogTests(unittest.TestCase):
     def read(self, root, text, now):
         store = a.Store("cut-log", root, None)
         store.stamps.update(fetched_at_utc=now, fetched_at_lima=dt.datetime.fromisoformat(now).astimezone(a.LIMA).isoformat())
-        with patch.object(a, "_page_text", return_value=text), patch.object(a, "http", return_value=(200, {}, b"")), \
+        with patch.object(a, "_page_text", return_value=text), \
                 patch.object(a, "_sala_pdf_head", return_value=("url", 200, {})), \
                 patch.dict(os.environ, GITHUB_OUTPUT=str(root / "output")):
             return a.cut_log(store)["capture_due"]
@@ -410,11 +495,30 @@ class CutLogTests(unittest.TestCase):
             return {"all_departments": True, "fecha_corte": "2026-12-26", "captured_at_utc": "2026-12-30T12:00:00Z"}
 
         with patch.object(store, "gh", gh), patch.object(store, "load_state", state), patch.object(store, "commit"), \
-                patch.object(a, "_page_text", return_value=page()), patch.object(a, "http", return_value=(200, {}, b"")), \
+                patch.object(a, "_page_text", return_value=page()), \
                 patch.object(a, "_sala_pdf_head", return_value=("url", 200, {})), \
                 self.assertRaisesRegex(a.ArchiveError, "uncaptured.*Actualización"):
             a.cut_log(store)
         self.assertLess(events.index("upload"), events.index("state"))
+
+    def test_migrate_old_header_preserving_history_and_log_printed_cut(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "cut-log.csv"
+            with path.open("w") as f:
+                writer = csv.DictWriter(f, a.CUT_LOG_FIELDS[:-1])
+                writer.writeheader()
+                writer.writerow({"sala_diaria_last_modified": "Thu, 10 Dec 2026 17:08:17 GMT", "sala_diaria_etag": "old"})
+            self.read(root, page(), "2027-01-06T12:00:00Z")
+            self.daily.assert_called_once_with(timeout=20)
+            with path.open() as f:
+                old, new = csv.DictReader(f)
+            self.assertEqual(old["sala_diaria_last_modified"], "Thu, 10 Dec 2026 17:08:17 GMT")
+            self.assertEqual(old["sala_diaria_etag"], "old")
+            self.assertEqual(old["sala_diaria_cut_at_lima"], "")
+            self.assertEqual(new["sala_diaria_last_modified"], "")
+            self.assertEqual(new["sala_diaria_etag"], "")
+            self.assertEqual(new["sala_diaria_cut_at_lima"], "2026-12-11T08:00:00-05:00")
 
     def test_append_existing_csv_and_emit_after_logging(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -422,7 +526,6 @@ class CutLogTests(unittest.TestCase):
             output = root / "output"
             with patch.dict(os.environ, GITHUB_OUTPUT=str(output)), \
                     patch.object(a, "_page_text", side_effect=[page(), page(), page(1, "09-01-2027")]), \
-                    patch.object(a, "http", return_value=(200, {}, b"")), \
                     patch.object(a, "_sala_pdf_head", return_value=("url", 200, {})):
                 self.save_national(root, page())
                 due = [a.cut_log(a.Store("cut-log", root, None))["capture_due"] for _ in range(3)]
@@ -445,7 +548,7 @@ class CutLogTests(unittest.TestCase):
     def test_failed_reads_do_not_hide_the_next_advance(self):
         new = page(1, "09-01-2027", "12-01-2027")
         conflict = new + " " + page(1, "09-01-2027", "13-01-2027")
-        with tempfile.TemporaryDirectory() as tmp, patch.object(a, "http", return_value=(200, {}, b"")), \
+        with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(a, "_sala_pdf_head", return_value=("url", 200, {})), \
                 patch.object(a, "_page_text", side_effect=[page(), conflict, page(fecha="32-12-2026"), new, new]):
             store = a.Store("cut-log", Path(tmp), None)
@@ -458,7 +561,8 @@ class CutLogTests(unittest.TestCase):
             self.assertFalse(a.cut_log(store)["capture_due"])
 
     def test_sala_outages_leave_probes_blank_and_preserve_dispatch(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(a, "http", side_effect=TimeoutError("offline")), \
+        self.daily.side_effect = TimeoutError("offline")
+        with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(a, "_sala_pdf_head", side_effect=a.ArchiveError("HTTP 503")), \
                 patch.object(a, "_page_text", side_effect=[page(fecha="01-01-2027"), page(),
                                                          page(updated="07-01-2027"), page(fecha="01-01-2027")]), \
@@ -467,7 +571,7 @@ class CutLogTests(unittest.TestCase):
             self.save_national(Path(tmp), page(fecha="01-01-2027"))
             rows = [a.cut_log(store) for _ in range(4)]
             self.assertEqual([r["capture_due"] for r in rows], [False, True, False, False])
-            self.assertIsNone(rows[1]["sala_diaria_last_modified"])
+            self.assertIsNone(rows[1]["sala_diaria_cut_at_lima"])
             self.assertIsNone(rows[1]["sala_pdf_latest_week"])
             self.assertIn("HTTP 503", warnings.getvalue())
 
@@ -478,7 +582,6 @@ class CutLogTests(unittest.TestCase):
             conflicting = page() + " " + page(updated="07-01-2027")
             with patch.dict(os.environ, GITHUB_OUTPUT=str(output)), \
                     patch.object(a, "_page_text", return_value=conflicting), \
-                    patch.object(a, "http", return_value=(200, {"Last-Modified": "Mon, 07 Dec 2026 12:00:00 GMT"}, b"")), \
                     patch.object(a, "_sala_pdf_head", return_value=("url", 200, {"Last-Modified": "Mon, 07 Dec 2026 11:00:00 GMT"})):
                 with self.assertRaises(a.ArchiveError):
                     a.cut_log(a.Store("cut-log", root, None))
@@ -487,7 +590,7 @@ class CutLogTests(unittest.TestCase):
                 rows = list(csv.DictReader(f))
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["actualizacion"], "06-01-2027|07-01-2027")
-            self.assertEqual(rows[0]["sala_diaria_last_modified"], "Mon, 07 Dec 2026 12:00:00 GMT")
+            self.assertEqual(rows[0]["sala_diaria_cut_at_lima"], "2026-12-11T08:00:00-05:00")
 
 
 class SentinelOfflineTests(unittest.TestCase):

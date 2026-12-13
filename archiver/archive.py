@@ -18,7 +18,6 @@ source's state in the `archive-state` release. Any failed check exits non-zero.
 from __future__ import annotations
 
 import argparse
-import base64
 import csv
 import datetime as dt
 import gzip
@@ -35,6 +34,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import closing
 from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -47,13 +47,7 @@ UA_IDENTIFIED = f"Mozilla/5.0 (compatible; GoberlabDengueArchiver/0.1; +{REPO_UR
 # datosabiertos.gob.pe answers HTTP 418 to any User-Agent that is not a plain browser string.
 UA_BROWSER = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-SALA_DIARIA_URL = "https://app7.dge.gob.pe/maps2/sala_diaria_dengue.html"
-SALA_DIARIA_WORKBOOKS = {
-    "indicadores_dengue_diario.xlsx",
-    "indicadores_dengue_diario_distrito.xlsx",
-    "casos_dengue_forma_clinica.xlsx",
-    "defunciones_dengue.xlsx",
-}
+SALA_DIARIA_URL = "https://app7.dge.gob.pe/maps2/shiny_sala_diaria_web/?enf=dengue"
 OBSERVATORIO_URL = "https://app7.dge.gob.pe/maps2/shiny_observatorio_web/"
 OBSERVATORIO_CASE_CLASSES = ["CONFIRMADO", "PROBABLE"]
 PILOT_DEPARTMENT_DISTRICT_COUNTS = {"PIURA": 65, "TUMBES": 13, "LAMBAYEQUE": 38}
@@ -238,47 +232,138 @@ class Store:
 # ---------------------------------------------------------------- sources
 
 
+def _sala_cut(text: str) -> dt.datetime:
+    date = _one_match(r"Corte diario: (\d{2}-\d{2}-\d{4})", text)
+    check(_one_match(r"Fecha de corte (\d{2}-\d{2}-\d{4})", text) == date, "sala-diaria: conflicting cut dates")
+    hour = _one_match(r"Hora de corte \(Perú\) (\d{2}:\d{2})", text)
+    try:
+        return dt.datetime.strptime(f"{date} {hour}", "%d-%m-%Y %H:%M").replace(tzinfo=LIMA)
+    except ValueError as exc:
+        raise ArchiveError(f"sala-diaria: invalid cut {date} {hour}") from exc
+
+
+def _read_sala_cut(*, timeout: int = 120) -> dt.datetime:
+    return _sala_cut(_page_text(SALA_DIARIA_URL, timeout=timeout))
+
+
+def _validate_sala(name: str, body: bytes) -> tuple[int, dict]:
+    """Return the row count and national totals for comparison across the six views."""
+    import openpyxl
+
+    try:
+        with closing(openpyxl.load_workbook(io.BytesIO(body), read_only=True)) as book:
+            header, *rows = book.active.values
+    except (ValueError, KeyError, OSError, zipfile.BadZipFile) as exc:
+        raise ArchiveError(f"sala-diaria: invalid workbook {name}") from exc
+    check(rows and all(len(row) == len(header) for row in rows), f"sala-diaria: empty or ragged {name}")
+
+    def check_split(start, end):
+        for row in rows:
+            counts = row[start:end + 1]
+            check(all(type(v) is int and v >= 0 for v in counts) and sum(counts[:-1]) == counts[-1],
+                  f"sala-diaria: invalid counts in {name}")
+
+    if name == "tbl_dep":
+        check(header[1:5] == ("DIRIS/GERESA/DIRESA", "Confirmados", "Probables", "Total de casos")
+              and header[7:10] == ("En investigación", "Relacionados a dengue", "Total de fallecidos") and rows[-1][1] == "TOTAL",
+              "sala-diaria: expected national indicators")
+        check_split(2, 4)
+        check_split(7, 9)
+        columns = {"cases": 4, "deaths": 9}
+    elif name == "tbl_dis":
+        check(header[:9] == ("Departamento", "Provincia", "Distrito", "Sin signos de alarma",
+                             "Con signos de alarma", "Grave", "Casos**", "Incidencia** x100mil", "Fallecidos***"),
+              "sala-diaria: expected district indicators and clinical forms")
+        check_split(3, 6)
+        columns = {"cases": 6, "deaths": 8}
+    elif name in ("casos_sem", "def_sem"):
+        weeks = [str(w) for w in header[1:-1]]
+        check(header[0] == "Departamento" and header[-1] == "Total" and rows[-1][0] == "Total"
+              and weeks and set(weeks) <= {str(n) for n in range(1, 54)}
+              and len(set(weeks)) == len(weeks), f"sala-diaria: invalid weekly matrix {name}")
+        check_split(1, len(header) - 1)
+        columns = {"cases" if name == "casos_sem" else "deaths": -1}
+    else:
+        cases = name == "edad_sexo_casos"
+        split = ("Confirmados", "Probables") if cases else ("Fallecido por dengue", "En investigación")
+        if header[:5] != ("Dimensión", "Categoría", *split, "Total"):
+            raise WrongExport(f"sala-diaria: unexpected age and sex selection for {name}")
+        check({r[0] for r in rows} == {"Curso de vida", "Sexo"}, f"sala-diaria: missing dimension in {name}")
+        check_split(2, 4)
+        columns = {"cases" if cases else "deaths": 4}
+
+    totals = {}
+    for outcome, i in columns.items():
+        check(all(type(r[i]) is int and r[i] >= 0 for r in rows), f"sala-diaria: invalid {outcome} in {name}")
+        if name == "tbl_dis":
+            total = sum(r[i] for r in rows)
+        elif name.startswith("edad_sexo"):
+            total = sum(r[i] for r in rows if r[0] == "Sexo")
+            check(total == sum(r[i] for r in rows if r[0] == "Curso de vida"), f"sala-diaria: margins differ in {name}")
+        else:
+            total = rows[-1][i]
+            check(len(rows) > 1 and total == sum(r[i] for r in rows[:-1]), f"sala-diaria: bad total in {name}")
+        totals[outcome] = total
+    return len(rows), totals
+
+
+def _download_sala(store: Store, cut: dt.datetime) -> None:
+    from playwright.sync_api import sync_playwright
+
+    deadline = time.monotonic() + 15 * 60
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(user_agent=UA_IDENTIFIED)
+
+        def connect():
+            page.goto(SALA_DIARIA_URL, wait_until="domcontentloaded", timeout=_remaining_ms(deadline, 180))
+            page.wait_for_function("window.Shiny?.shinyapp?.config?.sessionId && Shiny.shinyapp.isConnected()",
+                                   timeout=_remaining_ms(deadline, 180))
+            _wait_idle(page, deadline=deadline)
+            check(_sala_cut(_html_text(page.content())) == cut, "sala-diaria: session opened on another cut")
+
+        _retry_shiny("sala-diaria connect", deadline, connect)
+        totals = {}
+
+        def fetch(name, tab, link):
+            selector = f'a[data-value="{tab}"]' if tab else 'label[for="tab-edad_tipo2"]'
+            page.click(selector, timeout=_remaining_ms(deadline, 30))
+            _wait_idle(page, deadline=deadline)
+            anchor = page.locator(f'#tab-dl_{link}[href*="/download/"]')
+            url = anchor.evaluate("e => e.href", timeout=_remaining_ms(deadline, 90))
+            response = page.request.get(url, timeout=_remaining_ms(deadline, 180))
+            check(response.status == 200 and "spreadsheetml" in response.headers.get("content-type", ""),
+                  f"sala-diaria: expected xlsx for {name}, HTTP {response.status}")
+            body = response.body()
+            rows, counts = _validate_sala(name, body)
+            check(page.evaluate(JS_INPUT, "tab-sel_enf") == "DENGUE"
+                  and page.evaluate(JS_INPUT, "tab-sel_ambito") == "DEP"
+                  and page.evaluate(JS_INPUT, "tab-sel_dep") == "TODOS", "sala-diaria: expected national dengue")
+            for key, value in counts.items():
+                check(totals.setdefault(key, value) == value, f"sala-diaria: {key} disagree in {name}")
+            store.add(name + ".xlsx", body, {"download": "tab-dl_" + link, "rows": rows})
+
+        for name, tab in [("tbl_dep", "Indicadores"), ("tbl_dis", "Por distrito"),
+                          ("casos_sem", "Matrices semanales"), ("def_sem", "def_sem"),
+                          ("edad_sexo_casos", "Edad y sexo"), ("edad_sexo_def", None)]:
+            link = "tbl_edad_sexo" if name.startswith("edad_sexo") else name
+            _retry_shiny(f"sala-diaria {name}", deadline, lambda: fetch(name, tab, link))
+        browser.close()
+
+
 def sala_diaria(store: Store) -> dict:
-    """Daily dashboard: one conditional GET of an 18 MB static HTML with everything inlined."""
     state = store.load_state()
-    cond = {}
-    if state.get("etag"):
-        cond["If-None-Match"] = state["etag"]
-    if state.get("last_modified"):
-        cond["If-Modified-Since"] = state["last_modified"]
-    status, h, body = http(SALA_DIARIA_URL, UA_IDENTIFIED, headers=cond)
-    if status == 304:
+    cut = _read_sala_cut()
+    summary = {"fecha_corte": cut.date().isoformat(), "cut_at_lima": cut.isoformat()}
+    if state.get("cut_at_lima") == cut.isoformat():
         store.commit(state, {})
-        return {"changed": False}
-    check(status == 200, f"sala_diaria: HTTP {status}")
-    check_complete(body, h, SALA_DIARIA_URL)
-    check(len(body) > 5_000_000, f"sala_diaria: only {len(body)} bytes, expected about 18 MB")
-    html = body.decode("utf-8", errors="replace")
-    check(html.rstrip().endswith("</html>"), "sala_diaria: HTML does not end with </html>")
-    widgets = len(re.findall(r'<script type="application/json" data-for="htmlwidget-', html))
-    check(widgets >= 30, f"sala_diaria: {widgets} htmlwidget payloads, expected about 37")
-    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
-    cut = re.search(r"(\d{2}-\d{2}-\d{4}) Fecha de corte", text)
-    check(cut is not None, "sala_diaria: no 'Fecha de corte' found")
-
-    validators = {"etag": header(h, "ETag"), "last_modified": header(h, "Last-Modified")}
-    if sha256(body) == state.get("sha256"):  # server ignored the conditional request
-        store.commit({**state, **validators}, {})
-        return {"changed": False}
-    store.add("sala_diaria_dengue.html", body, {"url": SALA_DIARIA_URL, **validators}, compress=True)
-    found = set()
-    for m in re.finditer(r"data:application/vnd\.openxmlformats[^;\"']*;base64,([A-Za-z0-9+/=]+)", html):
-        name = re.search(r"download\s*=\s*(?:&#39;|'|\")([^&'\"]+)", html[m.end():m.end() + 900])
-        check(name is not None, "sala_diaria: embedded workbook without a filename")
-        xlsx = base64.b64decode(m.group(1))
-        check(zipfile.is_zipfile(io.BytesIO(xlsx)), f"sala_diaria: {name.group(1)} is not a valid xlsx")
-        store.add(name.group(1), xlsx, {"extracted_from": "sala_diaria_dengue.html"})
-        found.add(name.group(1))
-    check(found == SALA_DIARIA_WORKBOOKS, f"sala_diaria: workbooks found {sorted(found)}")
-
-    summary = {"fecha_corte": cut.group(1), "htmlwidgets": widgets}
-    store.commit({"etag": header(h, "ETag"), "last_modified": header(h, "Last-Modified"),
-                  "sha256": sha256(body), "fecha_corte": cut.group(1)}, summary)
+        return {"changed": False, **summary}
+    _download_sala(store, cut)
+    check(_read_sala_cut() == cut, "sala-diaria: cut changed during capture")
+    completed = now_stamps()["fetched_at_utc"]
+    store.stamps.update(completed_at_utc=completed)
+    summary.update(url=SALA_DIARIA_URL, exports=len(store.records))
+    store.commit({**summary, "completed_at_utc": completed}, summary)
     return {"changed": True, **summary}
 
 
@@ -558,7 +643,7 @@ class ShinyTimeout(ArchiveError):
 
 def _remaining_ms(deadline: float, limit_seconds: int) -> int:
     remaining = int((deadline - time.monotonic()) * 1000)
-    check(remaining > 0, "observatorio: Shiny download time budget exhausted")
+    check(remaining > 0, "Shiny download time budget exhausted")
     return min(remaining, limit_seconds * 1000)
 
 
@@ -566,7 +651,7 @@ def _retry_shiny(label: str, deadline: float, operation):
     from playwright.sync_api import Error, TimeoutError as PlaywrightTimeout
 
     for delay in (5, 10, None):
-        check(time.monotonic() < deadline, "observatorio: Shiny download time budget exhausted")
+        check(time.monotonic() < deadline, "Shiny download time budget exhausted")
         try:
             return operation()
         except (WrongExport, ShinyTimeout, ConnectionResetError, Error) as exc:
@@ -576,7 +661,7 @@ def _retry_shiny(label: str, deadline: float, operation):
             if delay is None or time.monotonic() + delay >= deadline:
                 raise
             reason = str(exc).partition("\n")[0] or type(exc).__name__
-            print(f"observatorio {label}: {reason} (retry in {delay}s)", file=sys.stderr)
+            print(f"{label}: {reason} (retry in {delay}s)", file=sys.stderr)
             time.sleep(delay)
 
 
@@ -591,7 +676,7 @@ def _wait_idle(page, settle: float = 1.5, *, deadline: float = float("inf")) -> 
         elif time.monotonic() - calm >= settle:
             return
         time.sleep(0.25)
-    raise ShinyTimeout("observatorio: Shiny never went idle")
+    raise ShinyTimeout("Shiny never went idle")
 
 
 def _set_inputs(page, wanted: dict, deadline: float) -> None:
@@ -633,8 +718,8 @@ def _html_text(html: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
 
 
-def _page_text(url: str) -> str:
-    status, headers, body = http(url, UA_IDENTIFIED, headers={"Cache-Control": "no-cache"}, timeout=120)
+def _page_text(url: str, *, timeout: int = 120) -> str:
+    status, headers, body = http(url, UA_IDENTIFIED, headers={"Cache-Control": "no-cache"}, timeout=timeout)
     check(status == 200, f"{url}: HTTP {status}")
     check_complete(body, headers, url)
     return _html_text(body.decode("utf-8", errors="replace"))
@@ -776,7 +861,7 @@ def _connect_observatorio(page, cut: Cut, deadline: float) -> None:
         check(_parse_cut(_html_text(page.content())) == cut,
               "observatorio: Shiny session opened on another cut")
 
-    _retry_shiny("connect", deadline, connect)
+    _retry_shiny("observatorio connect", deadline, connect)
 
 
 def _fetch_observatorio(page, url, depa, case_class, slider, cut, check_total, deadline):
@@ -798,7 +883,7 @@ def _fetch_observatorio(page, url, depa, case_class, slider, cut, check_total, d
             raise WrongExport(f"observatorio: export does not match {wanted}: {info}")
         return body, info, counts
 
-    return _retry_shiny(f"{depa}/{case_class}", deadline, fetch)
+    return _retry_shiny(f"observatorio {depa}/{case_class}", deadline, fetch)
 
 
 def _download_observatorio(store: Store, departments: list[str] | None, cut: Cut, check_total: bool):
@@ -856,7 +941,7 @@ CUT_LOG_TAG = "cut-log"
 CUT_LOG_FIELDS = ["fetched_at_utc", "fetched_at_lima", "semana_corte", "fecha_corte", "fecha_corte_se",
                   "actualizacion", "actualizacion_indices", "actualizacion_tsm",
                   "sala_diaria_last_modified", "sala_diaria_etag", "sala_pdf_latest_week", "sala_pdf_last_modified",
-                  "run"]
+                  "run", "sala_diaria_cut_at_lima"]
 
 
 def _logged_cut(row: dict) -> Cut | None:
@@ -916,10 +1001,9 @@ def cut_log(store: Store) -> dict:
     """Read the Observatorio's cut week from its plain HTML (no Shiny session) and append it to a log.
 
     The page's UI states "Semana de corte", "Fecha de corte" and "Actualización". Run every few
-    hours, the log brackets the hour each weekly cut goes live. Sala diaria's Last-Modified rides
-    along as a cheaper proxy to compare against. So does the newest Sala PDF and its Last-Modified:
-    the hour a PDF first appears tests whether Last-Modified is the upload time or a file time the
-    upload kept, which the backfill's available_at depends on.
+    hours, the log brackets when each weekly cut goes live. Record the printed Sala diaria cut
+    and the newest Sala PDF alongside it. Compare the PDF's first appearance with its Last-Modified
+    to check whether the server preserves the file time on upload.
     """
     text = _page_text(OBSERVATORIO_URL)
 
@@ -936,9 +1020,9 @@ def cut_log(store: Store) -> dict:
         parse_error = exc
 
     # These probes help date other sources. Neither should block a new Observatorio capture.
-    h = {}
+    daily = None
     try:
-        _, h, _ = http(SALA_DIARIA_URL, UA_IDENTIFIED, method="HEAD", timeout=20)
+        daily = _read_sala_cut(timeout=20).isoformat()
     except (ArchiveError, OSError) as exc:
         print(f"cut-log: Sala diaria unavailable: {exc}", file=sys.stderr)
     today = dt.datetime.now(LIMA).date()
@@ -959,7 +1043,7 @@ def cut_log(store: Store) -> dict:
            "actualizacion": cut.actualizacion.strftime("%d-%m-%Y") if cut else found(r"Actualización: (\d{2}-\d{2}-\d{4})"),
            "actualizacion_indices": found(r"Actualización de Índices: (\d{2}-\d{2}-\d{4})"),
            "actualizacion_tsm": found(r"Actualización TSM: (\d{2}-\d{2}-\d{4})"),
-           "sala_diaria_last_modified": header(h, "Last-Modified"), "sala_diaria_etag": header(h, "ETag"),
+           "sala_diaria_last_modified": None, "sala_diaria_etag": None, "sala_diaria_cut_at_lima": daily,
            "sala_pdf_latest_week": pdf_week, "sala_pdf_last_modified": pdf_lm,
            "run": os.environ.get("GITHUB_RUN_ID") or "local"}
 
@@ -976,18 +1060,20 @@ def cut_log(store: Store) -> dict:
         else:
             path = store.staging / name
             path.parent.mkdir(parents=True, exist_ok=True)
-        new = not path.exists()
         history = []
-        if not new:
+        if path.exists():
             with path.open(newline="") as f:
                 reader = csv.DictReader(f)
-                check(reader.fieldnames == CUT_LOG_FIELDS, f"cut_log: {name} has another header")
+                # Static Sala diaria logs end at "run". Keep those rows and leave their new field blank.
+                check(reader.fieldnames in (CUT_LOG_FIELDS, CUT_LOG_FIELDS[:-1]), f"cut_log: {name} has another header")
                 history = list(reader)
-        with path.open("a", newline="") as f:
+        updated = path.with_suffix(".tmp")
+        with updated.open("w", newline="") as f:
             w = csv.DictWriter(f, CUT_LOG_FIELDS, lineterminator="\n")
-            if new:
-                w.writeheader()
+            w.writeheader()
+            w.writerows(history)
             w.writerow(row)
+        updated.replace(path)
         if store.repo:
             store.gh("release", "upload", CUT_LOG_TAG, str(path), "--clobber")
     # Save the read before checking state. The workflow can dispatch even on a red run.

@@ -10,7 +10,7 @@ A second workflow in that repo, `.github/workflows/cut-log.yml`, requests a read
 
 | Source | What is saved | When a snapshot is taken | Checks that fail the run |
 |---|---|---|---|
-| `sala-diaria`: [Sala situacional diaria de dengue](https://app7.dge.gob.pe/maps2/sala_diaria_dengue.html) | The raw HTML (gzipped) and its four embedded workbooks (department indicators, district indicators, district cases by clinical form, death records) | When the page's ETag or Last-Modified changes. One conditional request a day. | Truncated or short body, no closing `</html>`, fewer than 30 widget payloads, no "Fecha de corte", the four workbooks missing or not valid xlsx |
+| `sala-diaria`: [Sala situacional diaria](https://app7.dge.gob.pe/maps2/shiny_sala_diaria_web/?enf=dengue) | Six national workbooks. Indicators by health directorate and district, weekly cases and deaths by department, and age and sex tables for both outcomes | When the printed Lima cut date or time changes | Conflicting cut labels, wrong disease or geography, missing or malformed tables, invalid counts or inconsistent totals |
 | `observatorio`: [Observatorio de Clima y Salud](https://app7.dge.gob.pe/maps2/shiny_observatorio_web/) | The "Descargar base" workbook per department and case class (confirmed, probable), 2018 to the current year: district × epi-week cases plus the app's weekly climate columns | When the cut epi-year, cut epi-week or cut date changes, or 7 days after the last national capture | Inputs that will not hold, non-xlsx response, missing `Distrito` sheet, bad UBIGEO, wrong department or case class in rows, districts with unequal week counts, years not matching the request |
 | `datosabiertos`: [Vigilancia epidemiológica de dengue](https://www.datosabiertos.gob.pe/dataset/vigilancia-epidemiol%C3%B3gica-de-dengue) | The `package_show` metadata JSON, and each listed CSV (gzipped) | Metadata when its hash changes. A CSV when its Content-Length or Last-Modified changes and its hash differs. | API not `success`, truncated CSV, header without `ubigeo`, `ano` and `semana`, fewer than 100,000 lines |
 | `sala-pdf`: Sala situacional dengue PDF (`dge.gob.pe/portal/docs/vigilancia/sala/<year>/SE<nn>/dengue.pdf`) | Each weekly PDF. Its meta.json also records what the PDF says about itself: CreationDate, ModDate, the epi-week it reports ("Corte Hasta la SE nn") and any printed cut ("Corte al dd/mm/yyyy H:hh:mm") | Weeks in the last six not yet held, or whose Last-Modified moved. `--years` walks whole years instead (see [Sala PDF backfill](#sala-pdf-backfill)) | Not a PDF, truncated, a week that redirects anywhere but the portal home |
@@ -20,7 +20,7 @@ A run that finds nothing new uploads nothing and only updates its bookkeeping. A
 ### Source quirks worth knowing
 
 - **datosabiertos** answers HTTP 418 to any User-Agent that isn't a plain browser string, including one that names this project. CDC Perú's servers accept a named client, so they get one.
-- **Sala diaria** started redirecting to a [Shiny app](https://app7.dge.gob.pe/maps2/shiny_sala_diaria_web/?enf=dengue) on 13 December 2026. The old URL now serves 319 bytes of HTML with a JavaScript redirect. The new page has download buttons and no embedded workbooks. The static capture fails its size check, and the cut log's Sala diaria headers now describe the redirect.
+- **Sala diaria** moved to Shiny on 13 December 2026. The [survey](../docs/prototypes/sala-diaria-shiny.md) explains which tables we keep and why the source stays outside the panel. The first run ignores static-page validators. Later runs check the printed cut before starting Chromium. The session and a final GET must agree with that cut. Metadata records `fecha_corte` as an ISO date, `cut_at_lima` with the printed hour and UTC offset, and `completed_at_utc` after validation. The cut is not a publication timestamp. Earlier releases keep the original HTML and four embedded workbooks.
 - **Sala PDF**: a week that isn't on the server answers 302 to `https://www.dge.gob.pe/portalnuevo/`, a 200 HTML page, not 404. The archiver doesn't follow redirects, so a missing week can't pass for a found one. A redirect anywhere else fails the run, since it could mean the PDFs moved. The server's Last-Modified is 2025-04-29 for 258 of the 2020 to 2025 PDFs (a bulk re-upload) and 2026-01-15 for three late-2025 ones, so it is not their publication date. The 2025 SE52 path serves the SE49 PDF.
 - **Observatorio** is an R Shiny app. Its export exists only inside a live session, so the job drives headless Chromium: it sets the inputs, presses "Click para mostrar / Procesar", then fetches the download URL. The year slider defaults to the last two years and limits the export, so the job widens it to the slider's full range. Epi-weeks after the cut are padded with `Casos = 0` and an empty `Tipo caso`. Those zeros are not data. The `Pais` (national) export double-counts Lima Metropolitana and is not captured.
 
@@ -28,7 +28,11 @@ A run that finds nothing new uploads nothing and only updates its bookkeeping. A
 
 The Observatorio replaces its export when CDC cuts a new week, and the [reporting-delay prototype](https://github.com/Goberlab/dengue-data-pipeline/issues/12) showed that completeness at the latest onset week moves 4 to 8 points with the cut day. The daily run can only tell which day it first saw a new cut. The cut log bounds the change between two successful reads.
 
-The Observatorio's HTML, as served before any Shiny session starts, already states the cut: "Semana de corte 47", "Fecha de corte: 28-11-2026 (SE47)" and "Actualización: 02-12-2026" (plus the dates of the climate indices and sea surface temperature). So `cut-log` is one plain GET of a 270 KB page, with no browser and no export, plus a HEAD of Sala diaria for its Last-Modified as a cheaper proxy to compare against, and HEADs for the newest Sala PDF. The PDF's first appearance tests whether its Last-Modified is the upload time or a file time the upload kept: in 2026, Last-Modified equals the PDF's own CreationDate to the second for all 34 PDFs, which fits either. Each run appends one row to `cut-log.csv` in the `cut-log` release. Use the recorded read times to bound a cut. From 7 to 13 December 2026 the two-hour schedule produced only 11 scheduled reads, with gaps as long as 17 hours. A failed Sala probe leaves its fields blank and logs a warning so it cannot block the Observatorio capture.
+The Observatorio and Sala diaria both print their cuts in the initial HTML. The watcher reads each page with a plain GET and checks for the newest Sala PDF with HEAD requests. The PDF's first appearance helps test whether Last-Modified records its upload time. A failed Sala probe leaves its fields blank and logs a warning so it cannot block the Observatorio capture.
+
+Each run appends one row to `cut-log.csv` in the `cut-log` release. The first run after the Shiny move adds `sala_diaria_cut_at_lima` at the end, leaving earlier rows blank in that column. The old `sala_diaria_last_modified` and `sala_diaria_etag` columns retain their history and stay blank on new rows. Values collected from the redirect describe the redirect itself. Older pipeline refs will reject the new CSV header.
+
+Use the recorded read times to bound a cut. From 7 to 13 December 2026 the two-hour schedule produced only 11 scheduled reads, with gaps as long as 17 hours.
 
 ```sh
 python3 archiver/archive.py cut-log                          # append to data/archive-staging/cut-log.csv
@@ -55,7 +59,7 @@ The error lists every condition that fired and its dates. GitHub can only send a
 
 ### Capture retries
 
-The initial Shiny connection and each workbook get up to three attempts, with waits of 5 and 10 seconds. A connection reset, Playwright timeout or Shiny idle timeout retries the affected operation. A stale selection such as a `Pais` sheet retries that workbook. Other validation failures stop the capture immediately. The Shiny waits and retries share a 45-minute budget for a national capture and 20 minutes for the monthly pilot TOTAL check. The jobs allow 60 and 30 minutes respectively, including setup and publication.
+The initial Shiny connection and each workbook get up to three attempts, with waits of 5 and 10 seconds. A connection reset, Playwright timeout or Shiny idle timeout retries the affected operation. A stale selection such as a `Pais` sheet retries that workbook. Other validation failures stop the capture immediately. The Shiny waits and retries share a 15-minute budget for Sala diaria, 45 minutes for a national Observatorio capture and 20 minutes for the monthly pilot TOTAL check. The daily jobs allow 60 minutes and the monthly check allows 30 minutes, including setup and publication.
 
 ### Snapshot times and the cut week
 
@@ -90,7 +94,7 @@ The calibration (which weeks were trusted, and their lags) is in the snapshot's 
 
 ## Where snapshots live
 
-Snapshots are GitHub release assets of the private [Goberlab/dengue-data-archive](https://github.com/Goberlab/dengue-data-archive) repo, outside every branch's git history. It is private because the dashboard snapshots include MINSA's individual death records and most sources carry no explicit license (only the datosabiertos file is ODC-BY). It can be made public later; a public upload can't be taken back.
+Snapshots are GitHub release assets of the private [Goberlab/dengue-data-archive](https://github.com/Goberlab/dengue-data-archive) repo, outside every branch's git history. It is private because older dashboard snapshots include MINSA's individual death records and most sources carry no explicit license (only the datosabiertos file is ODC-BY). It can be made public later; a public upload can't be taken back.
 
 - One release per source per month, tagged `<source>-YYYY-MM` (UTC month of the fetch).
 - Each snapshot is a set of assets sharing one timestamp, `<source>_<YYYYMMDDTHHMMSSZ>_<file>`, plus `<source>_<timestamp>_meta.json`. The metadata file records fetch time in UTC and Lima time, the URL, HTTP validators, byte counts and SHA-256 of the uncompressed payload, what the checks saw (cut date or week, districts, rows), and the archiver commit and run. The private workflow sets `ARCHIVER_COMMIT` to the checked-out pipeline commit. Older runs recorded the archive workflow commit instead.
@@ -114,7 +118,7 @@ uv run archiver/archive.py observatorio --departments PIURA,TUMBES --force
 uv run archiver/archive.py datosabiertos --publish OWNER/REPO   # stage and upload
 ```
 
-The first Observatorio run needs `uvx playwright@1.64.1 install chromium-headless-shell`. Staging-only runs keep their state in `data/archive-staging/<source>/state-<source>.json`, separate from the published state.
+The first Observatorio or Sala diaria run needs `uvx playwright@1.64.1 install chromium-headless-shell`. Staging-only runs keep their state in `data/archive-staging/<source>/state-<source>.json`, separate from the published state.
 
 ## If GitHub's runners get blocked
 
