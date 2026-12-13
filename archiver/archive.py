@@ -209,7 +209,8 @@ class Store:
         """Write meta.json, upload the snapshot if there is one, then save state."""
         if self.records:
             meta = {"source": self.source, **self.stamps, "files": self.records, "summary": summary,
-                    "archiver": {"commit": os.environ.get("GITHUB_SHA"), "run": os.environ.get("GITHUB_RUN_ID")}}
+                    "archiver": {"commit": os.environ.get("ARCHIVER_COMMIT", os.environ.get("GITHUB_SHA")),
+                                 "run": os.environ.get("GITHUB_RUN_ID")}}
             meta_path = self.dir / f"{self.source}_{self.stamps['stamp']}_meta.json"
             meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False))
             self.files.append(meta_path)
@@ -365,11 +366,11 @@ def pdf_facts(pdf: bytes) -> dict:
             "printed_cuts": sorted(cuts), "pdf_error": None}
 
 
-def _sala_pdf_head(year: int, w: int) -> tuple[str, int, dict]:
+def _sala_pdf_head(year: int, w: int, *, timeout: int = 300) -> tuple[str, int, dict]:
     """HEAD one week's PDF without following redirects: a missing week answers 302 to the portal home."""
     for label in dict.fromkeys([f"{w:02d}", str(w)]):  # early weeks may be SE1 or SE01
         url = SALA_PDF_URL.format(year=year, week=label)
-        status, h, _ = http(url, UA_IDENTIFIED, method="HEAD", follow_redirects=False)
+        status, h, _ = http(url, UA_IDENTIFIED, method="HEAD", follow_redirects=False, timeout=timeout)
         if status == 200:
             return url, status, h
     if status in (301, 302, 303, 307, 308):
@@ -616,8 +617,11 @@ def _one_match(pattern: str, text: str) -> str:
 
 def _parse_cut(text: str) -> Cut:
     date_pattern = r"(\d{2}-\d{2}-\d{4})"
-    fecha = dt.datetime.strptime(_one_match("Fecha de corte: " + date_pattern, text), "%d-%m-%Y").date()
-    updated = dt.datetime.strptime(_one_match("Actualización: " + date_pattern, text), "%d-%m-%Y").date()
+    try:
+        fecha = dt.datetime.strptime(_one_match("Fecha de corte: " + date_pattern, text), "%d-%m-%Y").date()
+        updated = dt.datetime.strptime(_one_match("Actualización: " + date_pattern, text), "%d-%m-%Y").date()
+    except ValueError as exc:
+        raise ArchiveError(f"observatorio: invalid cut or publication date: {exc}") from exc
     year, week = epi_week(fecha)
     semana = int(_one_match(r"Semana de corte (\d{1,2})\b", text))
     paired = int(_one_match(r"Fecha de corte: [\d-]+ \(SE ?(\d{1,2})\)", text))
@@ -653,12 +657,10 @@ def _validate_observatorio(xlsx: bytes, depa: str, case_class: str, cut: Cut,
         ub, tipo = str(r[ix["UBIGEO"]]), r[ix["Tipo caso"]]
         check(re.fullmatch(r"\d{6}", ub) is not None, f"observatorio {depa}: bad UBIGEO {ub!r}")
         raw_year, raw_week = r[ix["Ano"]], r[ix["Semana"]]
-        try:
-            check(raw_year is not None and raw_week is not None and not isinstance(raw_year, bool) and not isinstance(raw_week, bool),
-                  f"observatorio {depa}: invalid Ano/Semana ({raw_year!r}, {raw_week!r}) at {ub}")
-            wk = (int(raw_year), int(raw_week))
-        except (TypeError, ValueError) as exc:
-            raise ArchiveError(f"observatorio {depa}: invalid Ano/Semana ({raw_year!r}, {raw_week!r}) at {ub}") from exc
+        check(all(str(v).isdecimal() or (isinstance(v, float) and v.is_integer()) for v in (raw_year, raw_week)),
+              f"observatorio {depa}: invalid Ano/Semana ({raw_year!r}, {raw_week!r}) at {ub}")
+        wk = (int(raw_year), int(raw_week))
+        check(1 <= wk[1] <= 53, f"observatorio {depa}: invalid Ano/Semana {wk} at {ub}")
         count = r[ix["Casos"]]
         if isinstance(count, float) and count.is_integer():
             count = int(count)
@@ -668,7 +670,7 @@ def _validate_observatorio(xlsx: bytes, depa: str, case_class: str, cut: Cut,
         check(blank or wk <= cut.week, f"observatorio {depa}: Tipo caso beyond cut {cut.week} at {ub}/{wk}")
         if not blank and tipo != case_class:
             raise WrongExport(f"observatorio {depa}: Tipo caso {tipo!r} in a {case_class} export")
-        if depa != "LIMA METROPOLITANA" and r[ix["Departamento"]] != depa:
+        if r[ix["Departamento"]] != depa:
             raise WrongExport(f"observatorio {depa}: row for {r[ix['Departamento']]!r}")
         if cells is not None and wk[0] == cut.cut_epi_year and wk <= cut.week:
             key = (ub, wk[1])
@@ -817,18 +819,17 @@ CUT_LOG_FIELDS = ["fetched_at_utc", "fetched_at_lima", "semana_corte", "fecha_co
                   "run"]
 
 
-def _cut_advanced(previous: dict | None, cut: Cut) -> bool:
-    if previous is None or not previous.get("fecha_corte"):
-        return False
-    # The old logger permitted missing dates and joined conflicting labels with "|".
-    # Its last row can still serve as a log entry even when it cannot date an advance.
+def _logged_cut(row: dict) -> Cut | None:
+    """A failed read stays in the CSV, but cannot consume a change of cut."""
     try:
-        old_date = dt.datetime.strptime(previous["fecha_corte"], "%d-%m-%Y").date()
-        old_se = int(previous["semana_corte"])
+        day = dt.datetime.strptime(row["fecha_corte"], "%d-%m-%Y").date()
+        updated = dt.datetime.strptime(row["actualizacion"], "%d-%m-%Y").date()
+        year, week = epi_week(day)
+        if int(row["semana_corte"]) == int(row["fecha_corte_se"]) == week:
+            return Cut(day, updated, year, week)
     except (TypeError, ValueError):
-        return False
-    old_week = epi_week(old_date)
-    return old_week[1] == old_se and (*cut.week, cut.fecha_corte) > (*old_week, old_date)
+        pass  # Missing dates and conflicting labels joined with "|" are diagnostic rows.
+    return None
 
 
 def cut_log(store: Store) -> dict:
@@ -854,15 +855,23 @@ def cut_log(store: Store) -> dict:
     except ArchiveError as exc:
         parse_error = exc
 
-    _, h, _ = http(SALA_DIARIA_URL, UA_IDENTIFIED, method="HEAD", timeout=120)
+    # These probes help date other sources. Neither should block a new Observatorio capture.
+    h = {}
+    try:
+        _, h, _ = http(SALA_DIARIA_URL, UA_IDENTIFIED, method="HEAD", timeout=20)
+    except (ArchiveError, OSError) as exc:
+        print(f"cut-log: Sala diaria unavailable: {exc}", file=sys.stderr)
     today = dt.datetime.now(LIMA).date()
     pdf_week, pdf_lm = None, None
-    for k in range(4):  # newest first: this week back to three weeks ago
-        year, w = epi_week(today - dt.timedelta(weeks=k))
-        _, status, ph = _sala_pdf_head(year, w)
-        if status == 200:
-            pdf_week, pdf_lm = f"{year}-SE{w:02d}", header(ph, "Last-Modified")
-            break
+    try:
+        for k in range(4):  # newest first: this week back to three weeks ago
+            year, w = epi_week(today - dt.timedelta(weeks=k))
+            _, status, ph = _sala_pdf_head(year, w, timeout=20)
+            if status == 200:
+                pdf_week, pdf_lm = f"{year}-SE{w:02d}", header(ph, "Last-Modified")
+                break
+    except (ArchiveError, OSError) as exc:
+        print(f"cut-log: Sala PDF unavailable: {exc}", file=sys.stderr)
     row = {"fetched_at_utc": store.stamps["fetched_at_utc"], "fetched_at_lima": store.stamps["fetched_at_lima"],
            "semana_corte": cut.cut_epi_week if cut else found(r"Semana de corte (\d{1,2})\b"),
            "fecha_corte": cut.fecha_corte.strftime("%d-%m-%Y") if cut else found(r"Fecha de corte: (\d{2}-\d{2}-\d{4})"),
@@ -893,9 +902,11 @@ def cut_log(store: Store) -> dict:
             with path.open(newline="") as f:
                 reader = csv.DictReader(f)
                 check(reader.fieldnames == CUT_LOG_FIELDS, f"cut_log: {name} has another header")
-                for logged_row in reader:
-                    previous = logged_row
-        advanced = bool(cut and _cut_advanced(previous, cut))
+                for logged_row in reversed(list(reader)):
+                    previous = _logged_cut(logged_row)
+                    if previous:
+                        break
+        advanced = bool(cut and previous and cut.fecha_corte > previous.fecha_corte)
         with path.open("a", newline="") as f:
             w = csv.DictWriter(f, CUT_LOG_FIELDS, lineterminator="\n")
             if new:

@@ -1,6 +1,7 @@
 """Run with uv run --with openpyxl==3.1.5 python -m unittest discover -s archiver."""
 import csv
 import datetime as dt
+import hashlib
 import io
 import json
 import os
@@ -11,7 +12,6 @@ from unittest.mock import Mock, patch
 
 import archive as a
 import check_sentinels as cs
-import hashlib
 import openpyxl
 
 
@@ -76,13 +76,19 @@ class WorkbookTests(unittest.TestCase):
             self.validate((2026, 1, "CONFIRMADO", None))
 
     def test_malformed_year_or_week_raises_archive_error(self):
-        for row in [(None, 1, "CONFIRMADO", 1), (2026, None, "CONFIRMADO", 1), ("bad", 1, "CONFIRMADO", 1)]:
+        for row in [(None, 1, "CONFIRMADO", 1), (2026, None, "CONFIRMADO", 1), ("bad", 1, "CONFIRMADO", 1),
+                    (2026, 52.5, "CONFIRMADO", 1), (2026, 0, "CONFIRMADO", 1), (2026, True, "CONFIRMADO", 1)]:
             with self.subTest(row=row), self.assertRaisesRegex(a.ArchiveError, "invalid Ano/Semana"):
                 self.validate(row)
 
     def test_department_mismatch_raises_wrong_export(self):
         with self.assertRaisesRegex(a.WrongExport, "row for 'PIURA'"):
             a._validate_observatorio(workbook([(2026, 1, "CONFIRMADO", 1)]), "TUMBES", "CONFIRMADO", a._parse_cut(page()))
+
+    def test_lima_metropolitana_rejects_a_stale_department(self):
+        with self.assertRaisesRegex(a.WrongExport, "row for 'PIURA'"):
+            a._validate_observatorio(workbook([(2026, 1, "CONFIRMADO", 1)]),
+                                     "LIMA METROPOLITANA", "CONFIRMADO", a._parse_cut(page()))
 
     def test_compare_totals_preserves_cell_residuals_and_coverage(self):
         cut = a._parse_cut(page(1, "09-01-2027", "12-01-2027"))
@@ -134,10 +140,11 @@ class CaptureTests(unittest.TestCase):
 
         started = self.store.stamps["fetched_at_utc"]
         with patch.object(a, "_page_text", read), patch.object(a, "_download_observatorio", download), \
-                patch.object(a, "now_stamps", clock):
+                patch.object(a, "now_stamps", clock), patch.dict(os.environ, ARCHIVER_COMMIT="pipeline", GITHUB_SHA="archive"):
             a.observatorio(self.store, None, True)
         self.assertEqual(events, ["read", "validated", "read", "clock"])
         meta = json.loads(next(self.store.dir.glob("*_meta.json")).read_text())
+        self.assertEqual(meta["archiver"]["commit"], "pipeline")
         self.assertEqual(meta["fetched_at_utc"], started)
         self.assertEqual(meta["completed_at_utc"], self.completed)
         self.assertLess(meta["fetched_at_utc"], meta["completed_at_utc"])
@@ -188,6 +195,14 @@ class CaptureTests(unittest.TestCase):
             _, _, counts = a._fetch_observatorio(fake, "url", "PIURA", "CONFIRMADO", slider, cut, True)
         self.assertEqual(fake.click.call_count, 2)
         self.assertEqual(counts, {("200101", 1): 2})
+
+    def test_national_sheet_instead_of_department_is_retryable(self):
+        book = openpyxl.Workbook()
+        book.active.title = "Pais"
+        data = io.BytesIO()
+        book.save(data)
+        with self.assertRaisesRegex(a.WrongExport, "no Distrito sheet"):
+            a._validate_observatorio(data.getvalue(), "AMAZONAS", "CONFIRMADO", a._parse_cut(page()))
 
     def test_shiny_stale_response_exhausts_retries(self):
         fake = Mock()
@@ -251,11 +266,42 @@ class CutLogTests(unittest.TestCase):
             with (root / "cut-log.csv").open() as f:
                 rows = list(csv.DictReader(f))
             self.assertEqual(rows[-1]["fecha_corte"], "09-01-2027")
-            self.assertFalse(a._cut_advanced(rows[-1], a._parse_cut(page())))
-            for fecha, semana in [("", "52"), ("01-01-2027|02-01-2027", "52"), ("02-01-2027", "51")]:
-                self.assertFalse(a._cut_advanced({"fecha_corte": fecha, "semana_corte": semana}, a._parse_cut(page())))
-            self.assertTrue(a._cut_advanced({"fecha_corte": "01-01-2027", "semana_corte": "52"},
-                                            a._parse_cut(page())))
+
+    def test_ambiguous_or_inconsistent_csv_dates_are_not_a_baseline(self):
+        row = {"semana_corte": "52", "fecha_corte": "02-01-2027",
+               "fecha_corte_se": "52", "actualizacion": "06-01-2027"}
+        self.assertEqual(a._logged_cut(row), a._parse_cut(page()))
+        for change in [{"fecha_corte": ""}, {"fecha_corte": "01-01-2027|02-01-2027"},
+                       {"semana_corte": "51"}, {"fecha_corte_se": "1"}, {"actualizacion": None}]:
+            with self.subTest(change=change):
+                self.assertIsNone(a._logged_cut({**row, **change}))
+
+    def test_failed_reads_do_not_hide_the_next_advance(self):
+        new = page(1, "09-01-2027", "12-01-2027")
+        conflict = new + " " + page(1, "09-01-2027", "13-01-2027")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(a, "http", return_value=(200, {}, b"")), \
+                patch.object(a, "_sala_pdf_head", return_value=("url", 200, {})), \
+                patch.object(a, "_page_text", side_effect=[page(), conflict, page(fecha="32-12-2026"), new, new]):
+            store = a.Store("cut-log", Path(tmp), None)
+            self.assertFalse(a.cut_log(store)["cut_advanced"])
+            for _ in range(2):
+                with self.assertRaises(a.ArchiveError):
+                    a.cut_log(store)
+            self.assertTrue(a.cut_log(store)["cut_advanced"])
+            self.assertFalse(a.cut_log(store)["cut_advanced"])
+
+    def test_sala_outages_leave_probes_blank_and_preserve_dispatch(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(a, "http", side_effect=TimeoutError("offline")), \
+                patch.object(a, "_sala_pdf_head", side_effect=a.ArchiveError("HTTP 503")), \
+                patch.object(a, "_page_text", side_effect=[page(fecha="01-01-2027"), page(),
+                                                         page(updated="07-01-2027"), page(fecha="01-01-2027")]), \
+                patch("sys.stderr", new_callable=io.StringIO) as warnings:
+            store = a.Store("cut-log", Path(tmp), None)
+            rows = [a.cut_log(store) for _ in range(4)]
+            self.assertEqual([r["cut_advanced"] for r in rows], [False, True, False, False])
+            self.assertIsNone(rows[1]["sala_diaria_last_modified"])
+            self.assertIsNone(rows[1]["sala_pdf_latest_week"])
+            self.assertIn("HTTP 503", warnings.getvalue())
 
     def test_disagreeing_page_still_logs_row_and_emits_false_before_failing(self):
         with tempfile.TemporaryDirectory() as tmp:
