@@ -20,6 +20,14 @@ _Avoid_: census population, Población Censada, TIA denominator
 A single INEI publication of district population covering specific reference years, stamped with its own available_at.
 _Avoid_: population table, denominator series
 
+**Split family**:
+A district created from territory of one or more existing districts, together with those parents and their own ancestors when a parent was itself created by a split.
+_Avoid_: lineage group, parent-child pair
+
+**Health directorate**:
+The regional or sub-regional health authority (a DIRESA, GERESA, DISA, sub-regional directorate such as Sullana or Jaén, or Lima DIRIS) with jurisdiction over a district in a given epi-week. A district can move from one directorate to another.
+_Avoid_: diresa (unqualified), notifying directorate, region
+
 ## The panel
 
 **Panel**:
@@ -111,3 +119,19 @@ _Avoid_: latest week, current week, report week
 **Surveillance stage**:
 Whether a snapshot's counts for a given epi-year come from CDC Perú's closed annual database (closed) or from a source that may still revise that year (live).
 _Avoid_: status, final, preliminary
+
+**Snapshot coverage**:
+The district-weeks and count columns a snapshot speaks for, meaning the districts in its declared geography, in the onset weeks the panel admits from it up to its cut week, for the count columns it carries, and only where its integrity checks passed. A national line list's geography is every district, a matrix export's is the cells it publishes, and a regional file's is its own department. Outside its coverage a snapshot gives no value, even where its file prints a zero.
+_Avoid_: padding, completeness
+
+**Recorded zero**:
+A covered count of 0 for a district-week with no reported dengue case of that count's class assigned to that district, where the district either existed and is not split pending or has a case of another class that week. It says the surveillance system recorded none, not that no infection occurred or that every facility reported.
+_Avoid_: true zero, observed zero, structural zero
+
+**Split pending**:
+A child district's week in which an ancestor in its split family has a case while, on some lineage path between them, neither the child nor any district in between has a reported case of its own at or before that week, judged from values known by the cell's available_at. Each district's case is read from the snapshot being coded wherever it covers that district-week, as the version known by the cell's available_at. Where CDC filed a parent's cases under its child, as with La Peca under Bagua, the parent takes the child's place once that filing is known. The child's count is unknown because the ancestor's cases may include the child's.
+_Avoid_: absorbed, zero
+
+**Potential absorption window**:
+A stretch of weeks in which a parent's reported cases may include cases that belong to a child in its split family, as judged from one snapshot's evidence. It can outlast the child's first reported case.
+_Avoid_: split artefact
