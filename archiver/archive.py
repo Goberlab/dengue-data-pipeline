@@ -844,8 +844,11 @@ def observatorio(store: Store, departments: list[str] | None, force: bool, *, ch
     elif departments:
         state = {**state, "last_subset": {**summary, "completed_at_utc": completed}}
     else:
+        # Keep the first national snapshot of each cut for Check B, even after a heartbeat.
+        snapshots = state.get("snapshots", {})
+        snapshots.setdefault(summary["fecha_corte"], store.stamps["stamp"])
         state = {**cut.metadata(), "captured_at_utc": completed, "completed_at_utc": completed,
-                 "all_departments": True, "departments": depas}
+                 "all_departments": True, "departments": depas, "snapshots": snapshots}
     store.commit(state, summary)
     return {"changed": True, **summary}
 

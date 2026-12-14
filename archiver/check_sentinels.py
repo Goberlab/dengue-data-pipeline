@@ -7,9 +7,11 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import time
 from pathlib import Path
 
 from archive import (
+    ArchiveError,
     JS_INPUT,
     JS_SET_SELECT,
     OBSERVATORIO_CASE_CLASSES,
@@ -22,7 +24,6 @@ from archive import (
     epi_week,
     now_stamps,
 )
-from openpyxl import load_workbook
 
 METAXENICAS_URL = "https://app7.dge.gob.pe/maps2/shiny_metaxenicas_web/"
 SENTINELS = {
@@ -47,10 +48,25 @@ def dates(text):
             "actualizacion": dt.datetime.strptime(updated, "%d-%m-%Y").date().isoformat()}
 
 
-def metaxenicas_counts(cut):
+def read_cut(*, retry=False):
+    # The page can return HTTP 502 even after all six charts loaded. Retry the GET
+    # during capture, but never retry away a conflicting date or a changed cut.
+    for delay in ((5, 10, None) if retry else (None,)):
+        try:
+            text = _page_text(METAXENICAS_URL)
+        except (ArchiveError, OSError) as exc:
+            if delay is None:
+                raise
+            print(f"Metaxénicas: {exc} (retry in {delay}s)")
+            time.sleep(delay)
+        else:
+            return dates(text)
+
+
+def download_charts(cut):
     from playwright.sync_api import sync_playwright
 
-    counts = {}
+    charts = {}
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(user_agent=UA_IDENTIFIED)
@@ -74,31 +90,65 @@ def metaxenicas_counts(cut):
             page.wait_for_function(f"name => {CHART}?.getOption().title[0].subtext === name",
                                    arg=title, timeout=120_000)
             option = page.evaluate(f"{CHART}.getOption()")
-            check(any(f"(SE {cut['cut_epi_week']})" in t.get("subtext", "") for t in option["title"]),
-                  f"{ub}: chart cut disagrees with page")
-            for series in option["series"]:
-                case_class = series["name"]
-                check(case_class in OBSERVATORIO_CASE_CLASSES, f"{ub}: unexpected series {case_class}")
-                for point in series["data"]:
-                    onset, raw = point["value"]
-                    year, week = map(int, onset.split("-"))
-                    if year == cut["cut_epi_year"]:
-                        key = (ub, week, case_class)
-                        check(key not in counts, f"duplicate chart cell {key}")
-                        counts[key] = int(str(raw).strip())
+            charts[ub] = {"title": option["title"], "series": option["series"]}
         browser.close()
+    return charts
+
+
+def expected_cells(cut):
+    return {(ub, week, c) for ub in SENTINELS for week in range(1, cut["cut_epi_week"] + 1)
+            for c in OBSERVATORIO_CASE_CLASSES}
+
+
+def chart_counts(charts, cut):
+    check(charts.keys() == SENTINELS.keys(), "expected all six sentinel charts")
+    counts = {}
+    for ub, option in charts.items():
+        title = "DENGUE - " + ", ".join(SENTINELS[ub])
+        check(option["title"][0]["subtext"] == title, f"{ub}: wrong district chart")
+        check(any(f"(SE {cut['cut_epi_week']})" in t.get("subtext", "") for t in option["title"]),
+              f"{ub}: chart cut disagrees with page")
+        for series in option["series"]:
+            case_class = series["name"]
+            check(case_class in OBSERVATORIO_CASE_CLASSES, f"{ub}: unexpected series {case_class}")
+            for point in series["data"]:
+                onset, raw = point["value"]
+                year, week = map(int, onset.split("-"))
+                if year == cut["cut_epi_year"]:
+                    key = (ub, week, case_class)
+                    check(key not in counts, f"duplicate chart cell {key}")
+                    check(str(raw).strip().isdecimal(), f"invalid chart count {raw!r} at {key}")
+                    counts[key] = int(raw)
+    check(counts.keys() == expected_cells(cut), "incomplete or unexpected chart coverage")
     return counts
 
 
-def observatorio_counts(meta_path, meta):
-    counts = {}
+def fetch_charts(cut):
+    charts = download_charts(cut)
+    counts = chart_counts(charts, cut)
+    check(read_cut(retry=True) == cut, "Metaxénicas cut or publication date changed")
+    return charts, counts
+
+
+def pilot_workbooks(meta):
     departments = {names[0] for names in SENTINELS.values()}
-    for f in meta["files"]:
+    return [f for f in meta["files"] if f["case_class"] in OBSERVATORIO_CASE_CLASSES
+            and f["department"] in departments]
+
+
+def verified_asset(meta_path, record):
+    asset = meta_path.parent / record["asset"]
+    check(hashlib.sha256(asset.read_bytes()).hexdigest() == record["sha256"], f"{asset}: snapshot hash mismatch")
+    return asset
+
+
+def observatorio_counts(meta_path, meta):
+    from openpyxl import load_workbook
+
+    counts = {}
+    for f in pilot_workbooks(meta):
         case_class = f["case_class"]
-        if case_class not in OBSERVATORIO_CASE_CLASSES or f["department"] not in departments:
-            continue
-        asset = meta_path.parent / f["asset"]
-        check(hashlib.sha256(asset.read_bytes()).hexdigest() == f["sha256"], f"{asset}: snapshot hash mismatch")
+        asset = verified_asset(meta_path, f)
         wb = load_workbook(asset, read_only=True)
         rows = wb["Distrito"].values
         header = list(next(rows))
@@ -110,9 +160,35 @@ def observatorio_counts(meta_path, meta):
                 check(SENTINELS[ub][0] == f["department"], f"{ub} in unexpected department {f['department']}")
                 key = (ub, week, case_class)
                 check(key not in counts, f"duplicate workbook cell {key}")
+                if isinstance(value, float) and value.is_integer():
+                    value = int(value)
+                check(type(value) is int and value >= 0, f"invalid workbook count {value!r} at {key}")
                 counts[key] = value
         wb.close()
     return counts
+
+
+def require_shared_cut(meta, cut):
+    for key in ("fecha_corte", "cut_epi_year", "cut_epi_week"):
+        check(meta["summary"][key] == cut[key], f"no shared cut: {key} differs")
+
+
+def compare(meta_path, meta, cut, met, started):
+    require_shared_cut(meta, cut)
+    obs = observatorio_counts(meta_path, meta)
+    expected = expected_cells(cut)
+    check(obs.keys() == met.keys() == expected, "incomplete or unexpected district/epi-week/case class coverage")
+    rows = [{"ubigeo": ub, "epi_week": week, "case_class": c, "observatorio": obs[ub, week, c],
+             "metaxenicas": met[ub, week, c]} for ub, week, c in sorted(expected)]
+    mismatches = sum(r["observatorio"] != r["metaxenicas"] for r in rows)
+    obs_actualizacion = meta["summary"].get("actualizacion")
+    return {"observatorio_meta": meta_path.name,
+            "observatorio_fecha_corte": meta["summary"].get("fecha_corte"),
+            "observatorio_actualizacion": obs_actualizacion,
+            "metaxenicas": cut,
+            "actualizacion_differs": obs_actualizacion != cut["actualizacion"],
+            "started_at_utc": started, "completed_at_utc": now_stamps()["fetched_at_utc"],
+            "mismatches": mismatches, "rows": rows}
 
 
 def main():
@@ -124,28 +200,13 @@ def main():
     check(meta.get("completed_at_utc") and meta.get("source") in ("observatorio", "observatorio-total-check"),
           "expected metadata from a completed Observatorio snapshot or TOTAL check")
     started = now_stamps()["fetched_at_utc"]
-    cut = dates(_page_text(METAXENICAS_URL))
-    for key in ("fecha_corte", "cut_epi_year", "cut_epi_week"):
-        check(meta["summary"][key] == cut[key], f"no shared cut: {key} differs")
-    met = metaxenicas_counts(cut)
-    check(dates(_page_text(METAXENICAS_URL)) == cut, "Metaxénicas cut or publication date changed")
-    finished = now_stamps()["fetched_at_utc"]
-    obs = observatorio_counts(args.snapshot_meta, meta)
-    expected = {(ub, week, c) for ub in SENTINELS for week in range(1, cut["cut_epi_week"] + 1)
-                for c in OBSERVATORIO_CASE_CLASSES}
-    check(obs.keys() == met.keys() == expected, "incomplete or unexpected district/epi-week/case class coverage")
-    rows = [{"ubigeo": ub, "epi_week": week, "case_class": c, "observatorio": obs[ub, week, c],
-             "metaxenicas": met[ub, week, c]} for ub, week, c in sorted(expected)]
-    mismatches = sum(r["observatorio"] != r["metaxenicas"] for r in rows)
-    obs_actualizacion = meta["summary"].get("actualizacion")
-    result = {"observatorio_meta": args.snapshot_meta.name,
-              "observatorio_fecha_corte": meta["summary"].get("fecha_corte"),
-              "observatorio_actualizacion": obs_actualizacion,
-              "metaxenicas": cut,
-              "actualizacion_differs": obs_actualizacion != cut["actualizacion"],
-              "started_at_utc": started, "completed_at_utc": finished, "mismatches": mismatches, "rows": rows}
+    cut = read_cut(retry=True)
+    require_shared_cut(meta, cut)
+    _, met = fetch_charts(cut)
+    result = compare(args.snapshot_meta, meta, cut, met, started)
+    mismatches = result["mismatches"]
     args.output.write_text(json.dumps(result, indent=2))
-    print(f"{len(rows)} cells, {mismatches} differences: {args.output}")
+    print(f"{len(result['rows'])} cells, {mismatches} differences: {args.output}")
     return int(mismatches > 0)
 
 

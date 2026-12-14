@@ -297,6 +297,14 @@ class CaptureTests(unittest.TestCase):
         state = self.store.load_state()
         self.assertEqual(state["semana_corte"], 45)
         self.assertEqual(state["last_subset"]["cut_epi_week"], 52)
+        self.assertNotIn("snapshots", state)
+
+    def test_national_index_keeps_first_capture_and_earlier_cuts(self):
+        first = {"2026-12-26": "20261230T120000Z", "2027-01-02": "20270105T120000Z"}
+        self.store.commit({"snapshots": first}, {})
+        with patch.object(a, "_page_text", return_value=page()), patch.object(a, "_download_observatorio", self.download):
+            a.observatorio(self.store, None, True)
+        self.assertEqual(self.store.load_state()["snapshots"], first)
 
     def test_heartbeat_and_legacy_upgrade(self):
         cut = a._parse_cut(page())
