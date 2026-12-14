@@ -1,6 +1,6 @@
 # Dengue data pipeline
 
-The data side of Goberlab's dengue early-warning system for Peru. It turns surveillance, climate and static sources into one table that a separate modeling effort trains and forecasts on.
+The data side of Goberlab's dengue early-warning system for Peru. It turns surveillance, climate and static sources into a versioned panel that a separate modeling effort reads, through one as-of frame helper, to train and forecast.
 
 ## Space and time
 
@@ -31,8 +31,44 @@ _Avoid_: diresa (unqualified), notifying directorate, region
 ## The panel
 
 **Panel**:
-The pipeline's single output table of the values each source observed for each district and epi-week, each stamped with its available_at. It can hold several versions of the same value, and it holds no lags and no targets. It is the contract between the pipeline and the modeler.
-_Avoid_: training set, dataset, feature table
+The pipeline's versioned store of the values each source observed for each district and epi-week, with the lineage, crosswalk, calendar, statics and control tables needed to replay them, every versioned value stamped with its available_at. It can hold several versions of the same value, and it holds no lags and no targets. Together with the **As-of frame helper** it is the contract between the pipeline and the modeler.
+_Avoid_: training set, dataset, feature table, output table
+
+**As-of frame helper**:
+The pipeline's one read primitive, which resolves the **Panel** into a frame of values, statuses, flags and stamps for a family, replay mode, cutoff, measure set, spatial scope and role. It never builds lags, targets or holdouts.
+_Avoid_: loader, feature builder, query layer
+
+**Companion table**:
+A table shipped beside the **Panel** to help the modeler handle reporting delay and stage differences, such as the closure, reconciliation and delay tables. Its values are not panel values.
+_Avoid_: side table, auxiliary data
+
+**Slice**:
+One unit of eligibility cut from one or more **Snapshots**: one family, spatial scope and period with its own available_at, stage, coverage and checks. Fact revisions belong to slices.
+_Avoid_: manifest entry, partition, batch
+
+**Slice track**:
+The ordered sequence of **Slices** from one source for one family, spatial scope and series (and, for population, one release), across stages and periods. Change-only facts are diffed along a track.
+_Avoid_: source track (ambiguous with ADR-0002's source-and-stage pairing), stream
+
+**Eligibility instant**:
+The moment a **Slice** can first inform a forecast: the later of its available_at and the time an override accepted it. A slice counts at a **Forecast cutoff** only when this instant is before it.
+_Avoid_: accepted_at, effective date
+
+**Slice basis**:
+A **Slice** together with the earlier slices on its **Slice track** that were eligible at its own available_at. A slice is written and read against its basis only, so a later acceptance of an older slice never changes it.
+_Avoid_: baseline (reserved for integrity checks), history
+
+**Held**:
+A department-year and count column inside a snapshot's **Snapshot coverage** that an integrity check withholds until its count recovers or a dated review clears it. It reads null in the selected snapshot and never falls back to an older one.
+_Avoid_: blocked, suppressed, missing
+
+**Heartbeat**:
+An Observatorio capture identical to the last accepted one. It is logged for freshness and forms no **Slice**.
+_Avoid_: duplicate snapshot, no-op capture
+
+**Method input**:
+A fixed dataset the pipeline uses to compute values rather than a value itself, such as a boundary file, elevation model or population-weight grid. It is stamped by edition instead of being gated by available_at.
+_Avoid_: static source, auxiliary layer
 
 **Pilot**:
 Piura, Tumbes and Lambayeque, the regions where the panel must pass validation first. The spec itself is national.
