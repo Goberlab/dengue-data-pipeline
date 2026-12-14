@@ -15,10 +15,13 @@ from archive import (
     JS_INPUT,
     JS_SET_SELECT,
     OBSERVATORIO_CASE_CLASSES,
+    ShinyTimeout,
     UA_IDENTIFIED,
     _html_text,
     _one_match,
     _page_text,
+    _remaining_ms,
+    _retry_shiny,
     _wait_idle,
     check,
     epi_week,
@@ -64,34 +67,54 @@ def read_cut(*, retry=False):
 
 
 def download_charts(cut):
+    """Read the six charts, retrying a failed Shiny session within a 20-minute budget.
+
+    The server answers 502 or 503 in bursts, and a session can then hang before it connects.
+    Each retry opens a fresh page and starts the six charts again.
+    """
     from playwright.sync_api import sync_playwright
 
-    charts = {}
+    deadline = time.monotonic() + 20 * 60
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(user_agent=UA_IDENTIFIED)
-        page.goto(METAXENICAS_URL, wait_until="domcontentloaded", timeout=180_000)
-        page.wait_for_function("window.Shiny?.shinyapp?.config?.sessionId", timeout=180_000)
-        check(dates(_html_text(page.content())) == cut,
-              "Metaxénicas session opened on another cut")
-        for ub, names in SENTINELS.items():
-            inputs = {"ten-fyear": str(cut["cut_epi_year"]), "ten-fenfe": "DENGUE",
-                      "ten-tog02a": "1", "ten-tog02b": "1"}
-            for level, name in zip(("depa", "prov", "dist"), names):
-                control = f"ten-f{level}-filter"
-                page.wait_for_function("([id,v]) => document.getElementById(id).selectize.options[v]",
-                                       arg=[control, name], timeout=90_000)
-                page.evaluate(JS_SET_SELECT, [control, name])
-                _wait_idle(page)
-                inputs[control] = name
-            check(all(page.evaluate(JS_INPUT, k) == v for k, v in inputs.items()), f"{ub}: filters changed")
-            title = "DENGUE - " + ", ".join(names)
-            page.click("#ten-run")
-            page.wait_for_function(f"name => {CHART}?.getOption().title[0].subtext === name",
-                                   arg=title, timeout=120_000)
-            option = page.evaluate(f"{CHART}.getOption()")
-            charts[ub] = {"title": option["title"], "series": option["series"]}
-        browser.close()
+
+        def session():
+            page = browser.new_page(user_agent=UA_IDENTIFIED)
+            try:
+                return _read_charts(page, cut, deadline)
+            finally:
+                page.close()
+
+        try:
+            return _retry_shiny("Metaxénicas", deadline, session)
+        finally:
+            browser.close()
+
+
+def _read_charts(page, cut, deadline):
+    response = page.goto(METAXENICAS_URL, wait_until="domcontentloaded", timeout=_remaining_ms(deadline, 180))
+    if response is None or response.status >= 500:
+        raise ShinyTimeout(f"Metaxénicas: HTTP {response.status if response else 'no response'}")
+    page.wait_for_function("window.Shiny?.shinyapp?.config?.sessionId", timeout=_remaining_ms(deadline, 180))
+    check(dates(_html_text(page.content())) == cut, "Metaxénicas session opened on another cut")
+    charts = {}
+    for ub, names in SENTINELS.items():
+        inputs = {"ten-fyear": str(cut["cut_epi_year"]), "ten-fenfe": "DENGUE",
+                  "ten-tog02a": "1", "ten-tog02b": "1"}
+        for level, name in zip(("depa", "prov", "dist"), names):
+            control = f"ten-f{level}-filter"
+            page.wait_for_function("([id,v]) => document.getElementById(id).selectize.options[v]",
+                                   arg=[control, name], timeout=_remaining_ms(deadline, 90))
+            page.evaluate(JS_SET_SELECT, [control, name])
+            _wait_idle(page, deadline=deadline)
+            inputs[control] = name
+        check(all(page.evaluate(JS_INPUT, k) == v for k, v in inputs.items()), f"{ub}: filters changed")
+        title = "DENGUE - " + ", ".join(names)
+        page.click("#ten-run")
+        page.wait_for_function(f"name => {CHART}?.getOption().title[0].subtext === name",
+                               arg=title, timeout=_remaining_ms(deadline, 120))
+        option = page.evaluate(f"{CHART}.getOption()")
+        charts[ub] = {"title": option["title"], "series": option["series"]}
     return charts
 
 
