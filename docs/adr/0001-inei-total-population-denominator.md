@@ -8,7 +8,7 @@ We use INEI's public, versioned `Población Total` (including estimated census o
 
 ## Considered Options
 
-- **CDC Perú's implied `TIA` denominators (likely MINSA OGTI/REUNIS):** diverge sharply from INEI in the pilot (Tumbes +22.6%, Casitas +141%, Bellavista +26.2%), sit behind Cloudflare with no confirmed 2000–2026 public archive, and cannot be verified without an institutional reply (#21).
+- **CDC Perú's implied `TIA` denominators (likely MINSA OGTI/REUNIS):** diverge sharply from INEI in the pilot (Tumbes +22.6%, Casitas +141%, Bellavista +26.2%), sit behind Cloudflare with no confirmed 2000–2026 public archive, and could only be verified through an institutional reply, which the pipeline does not need and does not plan to request (gap register POP-13).
 - **INEI `Población Censada`:** excludes uneven census undercount across departments (1.24% in Piura to 4.25% nationally), systematically inflating rates in higher-omission areas relative to INEI's total-population projections.
 - **Spliced or pipeline-interpolated INEI series:** silently stitching Boletín 18 (Census 2007 base, 2000–2015) onto Census 2017 projections (2018–2026) hides the 2018 rebasing jump, and interpolating across the 2016–2017 gap in the selected national projection bulletins requires splitting parent populations for seven districts created in 2016—modeling work that does not belong in the panel.
 

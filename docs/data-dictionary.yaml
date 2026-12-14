@@ -72,7 +72,7 @@ enums:
   feature_vintage: [as_of_s, as_of_t]
   measure_set: [total_only, total_and_class]
   role: [input, training_label, scoring_truth]
-  null_reason: [no_eligible_snapshot]
+  null_reason: [no_eligible_snapshot, no_boundary_polygon]
   label_status: [available, immature, no_qualifying_cut, excluded_fallback, null_cell]
   label_maturity_policy: [latest_eligible, settled_like_truth]
   truth_tier: [closed, settled_live]
@@ -204,11 +204,11 @@ tables:
   climate_era5land:
     key: [ubigeo, observation_epi_year, observation_epi_week, slice_id]
     columns: {tmean: real, tmax: real, tmin: real, humr: real, ptot_era5: real, row_state: enum row_state, retraction_reason: enum retraction_reason}
-    doc: complete weeks only; era5_stage on the slice; method_input_editions on the slice
+    doc: complete weeks only; era5_stage on the slice; method_input_editions on the slice; 130112, 160405 and 120307 read null with null_reason no_boundary_polygon until a boundary edition holds them, with no proxy polygon (gap register GEO-03)
   climate_chirps:
     key: [ubigeo, observation_epi_year, observation_epi_week, slice_id]
     columns: {ptot_chirps: real, row_state: enum row_state, retraction_reason: enum retraction_reason}
-    doc: complete weeks only; chirps_stage on the slice (mixed week takes the least-final stage and the latest daily availability)
+    doc: complete weeks only; chirps_stage on the slice (mixed week takes the least-final stage and the latest daily availability); 130112, 160405 and 120307 read null with null_reason no_boundary_polygon (gap register GEO-03)
   enso_oisst:
     key: [observation_epi_year, observation_epi_week, anomaly_base, slice_id]
     columns: {nino12_sst: real, nino12_anom: real, nino34_sst: real, nino34_anom: real}
@@ -262,7 +262,7 @@ tables:
   district_statics:
     key: [ubigeo]
     columns: {area_km2: real, centroid_lat: real, centroid_lon: real, elevation_popweighted_m: real, elevation_areamean_m: real, method_input_editions: map}
-    doc: available_at and provenance from the roster entry; 130112, 160405 and 120307 null; no eco-region
+    doc: available_at and provenance from the roster entry; 130112, 160405 and 120307 null with null_reason no_boundary_polygon (gap register GEO-03); no eco-region
 
 frame_stamps:
   row:
