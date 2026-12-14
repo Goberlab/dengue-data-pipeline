@@ -1,0 +1,314 @@
+# Panel data dictionary (ADR-0005). The as-of frame helper checks frames against it.
+# Logical types only; physical encoding, partitioning and benchmarks belong to #20.
+schema_version: 1
+
+conventions:
+  missing: null, never NaN. A failed completeness gate writes no fact row, or a retracted row when it supersedes a published value.
+  instant: UTC timestamp, microsecond precision.
+  date: calendar date; a partial date stores the period's first day plus date_precision. Availability uses 00:00 the day after the period's last day in the publisher's timezone (ADR-0003 date-only rule).
+  district: ubigeo, 6-character string ^[0-9]{6}$, from the build's pinned code_list_edition.
+  week: MINSA epi-week (Sunday to Saturday, week 1 holds 4 January), never ISO.
+  crs: WGS84 (EPSG:4326); areas are geodesic on that ellipsoid.
+  province_in_replays: taken from the as-of district_membership_history row, never from the ubigeo prefix. Current codes still encode the later province in old replays.
+  eligibility_instant: later of a slice's available_at and the effective_at of the override that accepted it. Selectable at cutoff c only when strictly before c.
+  slice_basis: a slice plus the earlier slices on its track whose eligibility instant is at or before its available_at. Writes and reads use the basis only.
+  measure_effective_at: per slice, department-year and column, the later of slice.available_at and the effective_at of the override that ended a hold or quarantine on that measure.
+
+types:
+  year: int16
+  week: int8
+  calendar_idx: int32   # 2000 SE 1 = 0, negative before, append-only
+  count: int32          # nullable
+  population: int64     # nullable
+  real: float64         # nullable
+
+units:
+  tmean: deg C (mean of hourly 2 m temperature over the week)
+  tmax: deg C (mean of the seven daily maxima)
+  tmin: deg C (mean of the seven daily minima)
+  humr: percent (relative humidity derived hourly from 2 m temperature and dewpoint)
+  ptot_era5: mm per epi-week
+  ptot_chirps: mm per epi-week
+  nino_sst: deg C
+  nino_anom: deg C relative to anomaly_base
+  area_km2: km2
+  elevation: m
+
+enums:
+  family: [cases, unlocated_cases, closure_state, climate_era5land, climate_chirps, enso_oisst, enso_oisst_relative, population]
+  spatial_scope: [national, pilot, national_sentinel, global]
+  source: [datosabiertos, observatorio, shiny_metaxenicas_web, era5_land, chirps_v3, cpc_oisst, inei]
+  surveillance_stage: [live, closed]
+  era5_stage: [ERA5T, ERA5]
+  chirps_stage: [prelim/sat, final/sat]
+  anomaly_base: [1991-2020]
+  available_at_provenance: [observed_capture_utc, observed_publication_utc, observed_publication_date, imputed_conservative_bound, imputed_historical_proxy, imputed_schedule_lag]
+  date_precision: [day, epi_week, month, year]
+  snapshot_ingest_status: [accepted, quarantined, heartbeat]
+  slice_ingest_status: [accepted, quarantined]
+  class_verification: [verified, pending, failed, not_applicable]
+  total_basis: [published, class_sum]
+  row_state: [published, retracted]
+  retraction_reason: [dropped, incomplete]
+  count_column: [cases_total, cases_confirmed, cases_probable]
+  status: [not_covered, held, recorded, not_created, split_pending]
+  exception: [split_pending, may_include_split_child]
+  exception_state: [set, cleared]
+  exception_row_role: [transition, restore, restore_absent]
+  evidence_kind: [slice, law, lineage_evidence, override]
+  remap_evidence: [geresa_group_match, rule_only]
+  hold_rule: [vanishing, closed_drop, no_baseline, live_first_capture, class_check_failed]
+  override_target_kind: [snapshot, slice, hold, mapping, creation]
+  override_decision: [accept, quarantine, clear_hold]
+  observation_type: [projection, census]
+  release_coverage_scope: [national, compendium]
+  area_level: [national, department]
+  regime_kind: [rule, event]
+  mapping_state: [mapped, ambiguous, unknown]
+  mapping_source: [norm, case_file]
+  lineage_relation: [cases_reported_under, recoded_to]
+  baseline_source_list: [inei_1999, sunat_2000]
+  replay_mode: [strict_as_of, closed_retrospective]
+  feature_vintage: [as_of_s, as_of_t]
+  measure_set: [total_only, total_and_class]
+  role: [input, training_label, scoring_truth]
+  null_reason: [no_eligible_snapshot]
+  label_status: [available, immature, no_qualifying_cut, excluded_fallback, null_cell]
+  label_maturity_policy: [latest_eligible, settled_like_truth]
+  truth_tier: [closed, settled_live]
+  population_rule: [national_latest, compendium_fill]
+  relaxed_gates: [inputs:closed_cases, training_labels:closed_cases, inputs:case_class, inputs:era5_final_as_t_proxy, inputs:chirps_final_as_prelim_proxy, inputs:enso_schedule_proxy]
+
+# Every versioned row carries available_at (instant), available_at_provenance and
+# available_at_imputed (true iff provenance starts with imputed_), unless noted.
+
+tables:
+
+  # ---- control ----
+  snapshot:
+    key: [snapshot_id]
+    columns:
+      snapshot_id: "string, {source}:{completed_at as YYYYMMDDTHHMMSS.ffffffZ}:{first 12 hex of raw_sha256}"
+      source: enum source
+      artifacts: list of URL or archive path
+      capture_started_at: instant
+      completed_at: instant
+      release_observed_at: instant, nullable
+      published_on: date, nullable, with date_precision and publisher_timezone
+      raw_sha256: "string; multi-file captures hash the sorted list of (path, sha256)"
+      ingest_status: enum snapshot_ingest_status
+
+  slice:
+    key: [slice_id]
+    columns:
+      slice_id: "string, {snapshot_id}/{family}/{spatial_scope}/{period}[/{series_id}]; period is YYYY, YYYY-Wnn or R{release_id}; multi-file slices append 16 hex of the day-to-contributor mapping digest; the build fails on collision"
+      snapshot_id: latest-available contributing snapshot
+      contributing_snapshot_ids: list
+      track_id: (source, family, spatial_scope, series_id, release_id)
+      family: enum family
+      source: enum source
+      spatial_scope: enum spatial_scope
+      period_epi_year: year, nullable (null for population)
+      period_epi_week: week, nullable (weekly families)
+      release_id: string, nullable (population)
+      series_id: string, nullable (ENSO anomaly_base)
+      stage: "surveillance_stage, era5_stage or chirps_stage"
+      cut_epi_year: year, nullable
+      cut_epi_week: week, nullable
+      fecha_corte: date, nullable
+      departments_present: list of department_code
+      epi_years_in_source: list of year
+      epi_years_ingested: list of year
+      class_schema_present: bool
+      class_verification: enum class_verification
+      total_basis: enum total_basis
+      ingest_status: enum slice_ingest_status
+      available_at: instant
+
+  slice_coverage_district:
+    doc: districts and columns a matrix export publishes
+    key: [slice_id, column, ubigeo]
+  slice_coverage_blank:
+    doc: listed districts with a blank cell
+    key: [slice_id, ubigeo, onset_epi_year, onset_epi_week, column]
+  slice_coverage_incomplete:
+    doc: climate district-weeks that failed the completeness gate with no earlier published value
+    key: [slice_id, ubigeo, observation_epi_year, observation_epi_week]
+  slice_hold:
+    key: [slice_id, department_code, epi_year, column, rule]
+    columns: {held_at: instant}
+    doc: "per measure; a cases_total hold holds every count column; confirmed and probable hold together; under total_basis = class_sum a class hold also holds the total"
+
+  overrides:
+    doc: append-only, in git
+    key: [override_id]
+    columns:
+      target_kind: enum override_target_kind
+      snapshot_id: nullable
+      slice_id: nullable
+      department_code: nullable
+      epi_year: nullable
+      column: nullable
+      mapping_id: nullable
+      creation_id: nullable
+      decision: enum override_decision
+      decided_at: instant
+      effective_at: "instant; the slice's own available_at for a pre-go-live archive, else decided_at (provenance observed_capture_utc)"
+      reason: string
+
+  fallback_intervals:
+    key: [interval_id]
+    columns: {source: enum source, spatial_scope: pilot, trigger: string, activated_at: instant, deactivated_at: instant nullable, evidence: string}
+
+  # ---- cases ----
+  case_facts:
+    key: [ubigeo, onset_epi_year, onset_epi_week, slice_id]
+    columns:
+      cases_total: count
+      cases_confirmed: count, null when the slice is classless
+      cases_probable: count, null when the slice is classless
+      remapped_cases: count, nullable
+      remap_evidence: enum remap_evidence, null when remapped_cases is 0 or null; a mixed cell takes rule_only
+      row_state: enum row_state
+      retraction_reason: enum retraction_reason, null when published
+    doc: "printed zeros kept; tracked measures are the counts (class columns on class-bearing slices only), remapped_cases and remap_evidence; source, stage, total_basis and availability come from the slice"
+
+  unlocated_cases:
+    key: [sentinel_code, onset_epi_year, onset_epi_week, slice_id]
+    columns: same measures as case_facts
+    spatial_scope: national_sentinel
+
+  case_exception:
+    key: [coding_slice_id, ubigeo, onset_epi_year, onset_epi_week, exception, status_available_at, evidence_ref]
+    columns:
+      state: enum exception_state
+      row_role: enum exception_row_role
+      evidence_kind: enum evidence_kind
+      status_available_at: "instant; slice-kind transitions take the later of the coding slice's eligibility instant and the causing evidence's; restore rows carry the restored transition's; restore_absent takes the coding slice's eligibility instant"
+    resolution: "for selected slice S at cutoff c: rows coded to slices in S's basis with status_available_at < c; latest coding slice, then latest status_available_at, ties by evidence_ref"
+
+  closure_state:
+    key: [epi_year, area_level, department_code]
+    columns:
+      department_code: "2-character string; '00' on the national row"
+      cases_total: count
+      cases_confirmed: count
+      cases_probable: count
+      probable_share: real 0 to 1, null when cases_total is 0
+      unlocated_total: count, national row only
+      unlocated_confirmed: count, national row only
+      unlocated_probable: count, national row only
+    doc: "per-measure availability and holds; the national row covers the whole release including 999999, and ingest asserts national = departments + unlocated per measure"
+
+  # ---- climate and ENSO ----
+  climate_era5land:
+    key: [ubigeo, observation_epi_year, observation_epi_week, slice_id]
+    columns: {tmean: real, tmax: real, tmin: real, humr: real, ptot_era5: real, row_state: enum row_state, retraction_reason: enum retraction_reason}
+    doc: complete weeks only; era5_stage on the slice; method_input_editions on the slice
+  climate_chirps:
+    key: [ubigeo, observation_epi_year, observation_epi_week, slice_id]
+    columns: {ptot_chirps: real, row_state: enum row_state, retraction_reason: enum retraction_reason}
+    doc: complete weeks only; chirps_stage on the slice (mixed week takes the least-final stage and the latest daily availability)
+  enso_oisst:
+    key: [observation_epi_year, observation_epi_week, anomaly_base, slice_id]
+    columns: {nino12_sst: real, nino12_anom: real, nino34_sst: real, nino34_anom: real}
+    doc: from wksst9120.for; CPC's Wednesday-centered week maps to the MINSA week containing it, asserted at ingest
+  enso_oisst_relative:
+    key: [observation_epi_year, observation_epi_week, anomaly_base, slice_id]
+    columns: {nino12_rel_anom: real, nino34_rel_anom: real}
+    doc: from rel_wksst9120.txt; own slices, separate from enso_oisst
+
+  # ---- population ----
+  population_release:
+    key: [release_id]
+    columns: {title: string, census_base: string, coverage_scope: enum release_coverage_scope, reference_years: list, observation_type: enum observation_type, omission_basis_verified: bool, evidence: string}
+  population_release_coverage:
+    key: [release_id, slice_id, ubigeo, reference_year, observation_type]
+  district_population:
+    key: [ubigeo, reference_year, observation_type, slice_id]
+    columns: {population: population, row_state: enum row_state}
+    doc: change-only along each release's own track; precedence per cell (national covering release wins even when missing; compendium fills uncovered cells)
+
+  # ---- lineage, crosswalks, reference ----
+  district_baseline:
+    key: [ubigeo, source_list]
+  district_creation:
+    key: [creation_id]
+    columns: {child_ubigeo: string, law_id: string, law_published_on: date, law_published_epi_year: year, law_published_epi_week: week, in_force_on: date, in_force_epi_year: year, in_force_epi_week: week, reversed_family: bool}
+  district_creation_parent:
+    key: [creation_id, parent_ubigeo]
+  lineage_evidence:
+    key: [evidence_id]
+    columns: {creation_id: nullable, from_ubigeo: string, to_ubigeo: string, relation: enum lineage_relation, effective_from_epi_year: year, effective_from_epi_week: week, effective_to_epi_year: year nullable, effective_to_epi_week: week nullable, source: string, supersedes_evidence_id: nullable}
+    doc: open-then-closed; half-open week intervals
+  district_directorate:
+    key: [mapping_id]
+    columns: {ubigeo: string, directorate_code: "string nullable, NotiWeb diresa code", valid_from_epi_year: year, valid_from_epi_week: week, valid_to_epi_year: year nullable, valid_to_epi_week: week nullable, mapping_state: enum mapping_state, mapping_source: enum mapping_source nullable, ambiguous_candidates: list nullable, supersedes_mapping_id: nullable}
+  directorate:
+    key: [directorate_code]
+    columns: {directorate_name: string, source: string}
+  district_membership_history:
+    key: [membership_id]
+    columns: {ubigeo: string, province_code: "^[0-9]{4}$", department_code: "^[0-9]{2}$", historical_ubigeo: nullable, valid_from_epi_year: year, valid_from_epi_week: week, valid_to_epi_year: year nullable, valid_to_epi_week: week nullable, law_id: nullable, supersedes_membership_id: nullable}
+    doc: every district has an open row from its baseline or creation available_at
+  regime_event:
+    key: [event_id]
+    columns: {kind: enum regime_kind, area_level: enum area_level, department_code: nullable only when national, effective_from: date, effective_to: date nullable, date_precision: enum date_precision, extends_event_id: nullable, description: string, source: string}
+    doc: immutable; a decree extension is a new event; outbreak labels are modeler outputs, not events
+  minsa_calendar:
+    key: [epi_year, epi_week]
+    columns: {calendar_idx: calendar_idx, week_start_date: date, week_end_date: date, is_53_week_year: bool, is_week_53: bool}
+    doc: unversioned; from 1981 SE 1; the only stored table with calendar_idx
+  district_statics:
+    key: [ubigeo]
+    columns: {area_km2: real, centroid_lat: real, centroid_lon: real, elevation_popweighted_m: real, elevation_areamean_m: real, method_input_editions: map}
+    doc: available_at and provenance from the roster entry; 130112, 160405 and 120307 null; no eco-region
+
+frame_stamps:
+  row:
+    - source
+    - surveillance_stage
+    - resolved_slice_id
+    - resolved_snapshot_id
+    - resolved_cut_epi_year
+    - resolved_cut_epi_week
+    - resolved_available_at
+    - class_snapshot_stale
+    - null_reason
+    - label_status            # per count column, training_label role
+    - label_maturity_weeks    # null for closed values
+    - "{measure}_first_available_at"
+    - "{measure}_provenance"
+    - "{measure}_imputed"
+    - "{measure}_proxy_first_available_at"   # proxy reads only
+    - "{measure}_proxy_provenance"           # imputed_schedule_lag
+    - truth_snapshot_id       # scoring_truth role
+    - truth_slice_id
+    - truth_cut_epi_year
+    - truth_cut_epi_week
+    - truth_maturity_weeks
+    - capture_completed_at
+  frame:
+    - schema_version
+    - replay_mode
+    - feature_vintage
+    - relaxed_gates
+    - measure_set
+    - spatial_scope
+    - role
+    - anomaly_base
+    - label_maturity_policy
+    - label_maturity_min
+    - imputed_count
+    - imputed_share
+    - truth_tier
+    - truth_definition_id
+    - manifest_sha256
+    - overrides_sha256
+    - pipeline_commit
+    - helper_version
+    - code_list_edition
+  wide:
+    key_single_cutoff: [ubigeo, epi_year, epi_week]
+    key_stacked: [issue_epi_year, issue_epi_week, ubigeo, epi_year, epi_week]
+    stamps: family-prefixed (cases_resolved_snapshot_id, chirps_stage, ...); closure_ prefix for the department closure row; population_release_id and population_rule
