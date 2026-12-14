@@ -36,7 +36,6 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import closing
 from dataclasses import dataclass
-from email.utils import parsedate_to_datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -428,13 +427,17 @@ def pdf_facts(pdf: bytes) -> dict:
     logging.getLogger("pypdf").setLevel(logging.ERROR)
     r = PdfReader(io.BytesIO(pdf))
     info = r.metadata or {}
-    printed_se, weeks, cuts, unreadable = None, {}, set(), 0
+    printed_se, cover_year = None, None
+    weeks, cuts, unreadable = {}, set(), 0
     for i, page in enumerate(r.pages):
         try:
             text = page.extract_text() or ""
         except Exception:  # one broken page must not lose the rest
             unreadable += 1
             continue
+        # A later table can carry a stale cut. Prefer the first page's explicit week and year.
+        if i == 0 and (m := re.search(r"Hasta la SE\s*(\d{1,2})\s*(?:-|del)\s*(20\d\d)\b", text)):
+            printed_se, cover_year = map(int, m.groups())
         if printed_se is None and (m := re.search(r"Corte\s+Hasta\s+la\s+SE\s*(\d{1,2})\b", text)):
             printed_se = int(m.group(1))
         for m in re.finditer(r"\bSE\s*(\d{1,2})\s*-\s*(20\d\d)\b", text):
@@ -446,7 +449,7 @@ def pdf_facts(pdf: bytes) -> dict:
     ranked = sorted(weeks.items(), key=lambda kv: -kv[1])
     if printed_se is None and ranked:
         printed_se = int(ranked[0][0][0])
-    year = next((int(y) for (w, y), _ in ranked if int(w) == printed_se), None)
+    year = cover_year or next((int(y) for (w, y), _ in ranked if int(w) == printed_se), None)
     return {"pages": len(r.pages), "pages_unreadable": unreadable,
             "pdf_created": _pdf_date(info.get("/CreationDate")), "pdf_modified": _pdf_date(info.get("/ModDate")),
             "printed_epi_week": f"{year}-SE{printed_se:02d}" if year and printed_se else None,
@@ -460,13 +463,13 @@ def _sala_pdf_head(year: int, w: int, *, timeout: int = 300) -> tuple[str, int, 
         status, h, _ = http(url, UA_IDENTIFIED, method="HEAD", follow_redirects=False, timeout=timeout)
         if status == 200:
             return url, status, h
-    if status in (301, 302, 303, 307, 308):
-        # anything but the portal home could be the PDF moving house: stop and look
-        loc = header(h, "Location") or ""
-        check(re.fullmatch(r"https?://www\.dge\.gob\.pe/portalnuevo/?", loc) is not None,
-              f"sala_pdf HEAD {url}: HTTP {status} to {loc!r}, not the portal home")
-    else:
-        check(status == 404, f"sala_pdf HEAD {url}: HTTP {status}")
+        if status in (301, 302, 303, 307, 308):
+            # anything but the portal home could be the PDF moving house: stop and look
+            loc = header(h, "Location") or ""
+            check(re.fullmatch(r"https?://www\.dge\.gob\.pe/portalnuevo/?", loc) is not None,
+                  f"sala_pdf HEAD {url}: HTTP {status} to {loc!r}, not the portal home")
+        else:
+            check(status == 404, f"sala_pdf HEAD {url}: HTTP {status}")
     return url, status, h
 
 
@@ -501,7 +504,10 @@ def sala_pdf(store: Store, years: tuple[int, int] | None = None) -> dict:
     today = dt.datetime.now(LIMA).date()
     if years:
         current = epi_week(today)
-        weeks = [(y, w) for y in range(years[0], years[1] + 1) for w in range(1, 54) if (y, w) < current]
+        weeks = [(y, w) for y in range(years[0], years[1] + 1)
+                 for w in range(1, (epi_week_start(y + 1) - epi_week_start(y)).days // 7 + 1)
+                 if (y, w) < current]
+        check(bool(weeks), "sala_pdf: no completed epi-weeks in requested years")
     else:
         weeks = sorted({epi_week(today - dt.timedelta(weeks=k)) for k in range(6)})  # crosses year ends
 
@@ -512,8 +518,9 @@ def sala_pdf(store: Store, years: tuple[int, int] | None = None) -> dict:
         row = {"epi_week": key, "url": url, "http_status": status, "last_modified": lm, "held": status == 200}
         if status != 200:
             return row, None
-        if held.get(key, {}).get("last_modified") == lm:
-            return {**row, "sha256": held[key].get("sha256"), "asset": "held before this run"}, None
+        prior = held.get(key, {})
+        if lm and prior.get("last_modified") == lm and (not years or prior.get("asset")):
+            return {**prior, **row}, None
         pdf, facts = _sala_pdf_get(url)
         time.sleep(2)
         return {**row, **facts}, pdf
@@ -526,7 +533,8 @@ def sala_pdf(store: Store, years: tuple[int, int] | None = None) -> dict:
                 store.add(f"{row['epi_week']}_dengue.pdf", pdf,
                           {k: row[k] for k in ("url", "last_modified", "epi_week", *PDF_FACTS)})
                 row |= {"asset": store.records[-1]["asset"], "bytes": len(pdf), "sha256": sha256(pdf)}
-                held[row["epi_week"]] = {"last_modified": row["last_modified"], "sha256": row["sha256"]}
+                # A later backfill needs the original asset and PDF dates even on a cache hit.
+                held[row["epi_week"]] = store.records[-1]
                 fetched.append(row["epi_week"])
                 print(f"sala_pdf {row['epi_week']}: {row['pages']} pages, printed {row['printed_epi_week']}, "
                       f"created {row['pdf_created']}" + (f", unreadable: {row['pdf_error']}" if row["pdf_error"] else ""),
@@ -540,6 +548,8 @@ def sala_pdf(store: Store, years: tuple[int, int] | None = None) -> dict:
         store.add_text("backfill_manifest.csv", manifest)
         summary |= {"backfill_years": list(years), "weeks_checked": len(rows),
                     "weeks_missing": [r["epi_week"] for r in rows if not r["held"]],
+                    "weeks_mismatched": [r["epi_week"] for r in rows if r.get("printed_epi_week")
+                                         and r["printed_epi_week"] != r["epi_week"]],
                     "available_at_calibration": calibration}
     store.commit({"weeks": held}, summary)
     return {"changed": bool(fetched), "fetched": fetched}
@@ -549,7 +559,8 @@ PDF_FACTS = ("pages", "pages_unreadable", "pdf_created", "pdf_modified", "printe
              "pdf_error")
 MANIFEST_FIELDS = ["epi_week", "held", "http_status", "url", "asset", "bytes", "sha256", "last_modified",
                    "pdf_created", "pdf_modified", "printed_epi_week", "printed_matches_path", "printed_cuts",
-                   "pages", "pages_unreadable", "pdf_error", "available_at", "available_at_basis", "available_at_imputed"]
+                   "pages", "pages_unreadable", "pdf_error", "available_at", "available_at_basis",
+                   "available_at_provenance", "available_at_imputed", "week_status"]
 
 
 def _week_closes(key: str) -> dt.datetime:
@@ -558,75 +569,53 @@ def _week_closes(key: str) -> dt.datetime:
     return dt.datetime.combine(epi_week_start(year) + dt.timedelta(weeks=w), dt.time(), LIMA)
 
 
-def sala_pdf_available_at(rows: list[dict]) -> tuple[dict, dict]:
-    """available_at for each PDF fetched in a backfill, and the calibration behind it.
+# Freeze the original backfill's maximum offsets. A different request range or cache
+# state must not change a PDF's imputation. Neither offset proves first publication.
+PDF_CALIBRATION = {"snapshot": "sala-pdf_20261207T022612Z", "sample_size": 60,
+                   "max_pdf_lag_seconds": 4, "max_week_lag_seconds": 1502110}
 
-    The server's Last-Modified is the publication time only when it is trusted: no other PDF
-    shares its day (bulk re-uploads do: 258 files on 2025-04-29) and it is not before the PDF's
-    own CreationDate. Otherwise available_at is imputed as CreationDate (or ModDate) plus the
-    largest upload lag seen among trusted PDFs, never before the reported week closes or any
-    printed cut. The largest lag, not a typical one: a late available_at costs a week of
-    freshness, an early one leaks a value the forecaster could not have had.
-    """
-    new = [r for r in rows if r.get("bytes") is not None]  # fetched in this run
-    lm = {r["epi_week"]: parsedate_to_datetime(r["last_modified"]) for r in new if r.get("last_modified")}
-    per_day: dict[dt.date, int] = {}
-    for t in lm.values():
-        per_day[t.date()] = per_day.get(t.date(), 0) + 1
 
-    def made(r: dict) -> tuple[dt.datetime | None, str | None]:
-        for k in ("pdf_created", "pdf_modified"):
-            if r.get(k):
-                return dt.datetime.fromisoformat(r[k]), k
-        return None, None
-
-    trusted, lags_made, lags_week = set(), [], []
-    for r in new:
-        t, (m, _) = lm.get(r["epi_week"]), made(r)
-        if t and m and per_day[t.date()] == 1 and t >= m - dt.timedelta(hours=1):
-            trusted.add(r["epi_week"])
-            lags_made.append(t - m)
-            lags_week.append(t - _week_closes(r.get("printed_epi_week") or r["epi_week"]))
-    check(len(trusted) >= 10, f"sala_pdf backfill: only {len(trusted)} PDFs with a trusted Last-Modified")
-    margin_made, margin_week = max(lags_made), max(lags_week)
-
-    out = {}
-    for r in new:
-        key = r["epi_week"]
-        if key in trusted:
-            out[key] = (lm[key].isoformat(), "server_last_modified", False)
-            continue
-        floor = [_week_closes(r.get("printed_epi_week") or key)]
-        floor += [dt.datetime.fromisoformat(c if "T" in c else c + "T00:00:00-05:00") for c in r.get("printed_cuts") or []]
-        m, basis = made(r)
-        if m:
-            out[key] = (max([m + margin_made, *floor]).isoformat(), f"{basis}+max_lag", True)
+def sala_pdf_available_at(row: dict) -> tuple[str, str]:
+    """Impute a calibration companion's date from the PDF, never the HTTP header."""
+    floor = _week_closes(row["printed_epi_week"])
+    for value in row.get("printed_cuts") or []:
+        if "T" in value:
+            cut = dt.datetime.fromisoformat(value)
         else:
-            out[key] = ((max(floor) + margin_week).isoformat(), "week_close+max_lag", True)
+            cut = dt.datetime.combine(dt.date.fromisoformat(value) + dt.timedelta(days=1), dt.time(), LIMA)
+        floor = max(floor, cut)
 
-    def hours(ds: list[dt.timedelta]) -> dict:
-        h = sorted(round(d.total_seconds() / 3600, 1) for d in ds)
-        return {"n": len(h), "min": h[0], "median": h[len(h) // 2], "max": h[-1]}
-
-    calibration = {"trusted_weeks": sorted(trusted), "lag_from_pdf_date_hours": hours(lags_made),
-                   "lag_from_week_close_hours": hours(lags_week)}
-    return out, calibration
+    dates = [(dt.datetime.fromisoformat(row[k]), k) for k in ("pdf_created", "pdf_modified") if row.get(k)]
+    if dates:
+        made, basis = max(dates, key=lambda entry: entry[0])
+        estimate = made + dt.timedelta(seconds=PDF_CALIBRATION["max_pdf_lag_seconds"])
+        if floor > estimate:
+            estimate, basis = floor, "week_or_printed_cut_floor"
+        else:
+            basis += "+max_lag"
+    else:
+        estimate = floor + dt.timedelta(seconds=PDF_CALIBRATION["max_week_lag_seconds"])
+        basis = "week_or_printed_cut_floor+max_lag"
+    return estimate.astimezone(dt.UTC).isoformat(), basis
 
 
 def sala_pdf_manifest(rows: list[dict]) -> tuple[str, dict]:
-    dates, calibration = sala_pdf_available_at(rows)
     out = io.StringIO()
     w = csv.DictWriter(out, MANIFEST_FIELDS, extrasaction="ignore", lineterminator="\n")
     w.writeheader()
-    for r in rows:
-        r = dict(r)
-        if r.get("printed_epi_week"):
+    for row in rows:
+        r = dict(row)
+        r["week_status"] = "missing" if not r["held"] else "unverified"
+        if r["held"] and r.get("printed_epi_week"):
             r["printed_matches_path"] = r["printed_epi_week"] == r["epi_week"]
+            r["week_status"] = "reported" if r["printed_matches_path"] else "mismatch"
+            if r["printed_matches_path"]:
+                r["available_at"], r["available_at_basis"] = sala_pdf_available_at(r)
+                r["available_at_provenance"] = "imputed_conservative_bound"
+                r["available_at_imputed"] = True
         r["printed_cuts"] = ";".join(r.get("printed_cuts") or [])
-        if r["epi_week"] in dates:
-            r["available_at"], r["available_at_basis"], r["available_at_imputed"] = dates[r["epi_week"]]
         w.writerow(r)
-    return out.getvalue(), calibration
+    return out.getvalue(), PDF_CALIBRATION
 
 
 # Observatorio: an R Shiny app. The export only exists inside a live session, so a

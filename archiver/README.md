@@ -37,10 +37,15 @@ Use the recorded read times to bound a cut. From 7 to 13 December 2026 the two-h
 ```sh
 python3 archiver/archive.py cut-log                          # append to data/archive-staging/cut-log.csv
 python3 archiver/archive.py cut-log --publish OWNER/REPO     # append to the cut-log release
-gh release download cut-log -R Goberlab/dengue-data-archive -p cut-log.csv
+gh release download cut-log -R Goberlab/dengue-data-archive -p cut-log.csv -D data --clobber
+uv run --python 3.12 python archiver/cut_windows.py data/cut-log.csv
 ```
 
-It needs only the standard library, so the workflow runs it with the runner's `python3`, about 20 seconds a run.
+The watcher needs only the standard library. The workflow runs it with the runner's `python3`, about 20 seconds a run.
+
+For [#29](https://github.com/Goberlab/dengue-data-pipeline/issues/29), `cut_windows.py` shows the last valid read of the old cut week and the first of the new one in America/Lima. The first read establishes the baseline. A jump over a cut counts once. A change to `Actualización` alone never counts. The report shows that printed date separately.
+
+Each weekday's lower count uses windows entirely on that day. Its upper count includes windows that overlap the day. After four changes the report names a usual weekday only if its lower count beats every other upper count. CDC's cut hour remains open for the weekly production run. A read window also cannot establish whether a PDF's `Last-Modified` marks first publication.
 
 ### Capture requests and alerts
 
@@ -83,14 +88,41 @@ uv run archiver/check_sentinels.py path/to/observatorio_meta.json /tmp/sentinel-
 
 ## Sala PDF backfill
 
-`sala-pdf --years 2020-2026` walks every epi-week of those years, fetches each PDF not already held (four at a time; the server gives about 175 KB/s per download), and adds `sala-pdf_<timestamp>_backfill_manifest.csv` to the snapshot: one row per week, held or missing, with the PDF's own dates, the week it reports, and its `available_at`.
+Use the [2020 to 2025 manifest v2](https://github.com/Goberlab/dengue-data-archive/releases/download/sala-pdf-2026-12/sala-pdf_20261207T022612Z_2020-2025_manifest_v2.csv) for [#29](https://github.com/Goberlab/dengue-data-pipeline/issues/29). The original snapshot remains intact. Its first manifest counted four invalid SE 53 paths and treated 28 server dates as publication times.
 
-The server's Last-Modified can't date most of these files (see the quirks above), so `available_at` comes from the PDF:
+Of 314 MINSA epi-weeks, 288 have a matching report. All 289 archived files matched the release sizes and SHA-256 digests. On 14 December 2026 the 25 missing paths still redirected to the portal home. The 2025 SE 52 path returned the same bytes as SE 49. Only 2020 and 2025 have SE 53.
 
-- **Trusted Last-Modified** (`available_at_imputed = False`): no other PDF in the run shares its day and it is not before the PDF's CreationDate. Then it is the publication time.
-- **Imputed** (`available_at_imputed = True`): CreationDate (or ModDate when there is none) plus the largest upload lag seen among the trusted PDFs, never before the reported week closes or any printed cut. The largest lag, not a typical one, because an early `available_at` leaks a value nobody had yet.
+| Epi-year | Matching reports | Missing reports by SE |
+|---|---:|---|
+| 2020 | 39 | 4, 8, 10, 11, 14, 15, 19, 20, 23, 34 to 38 |
+| 2021 | 51 | 13 |
+| 2022 | 48 | 8, 13, 17, 30 |
+| 2023 | 52 | None |
+| 2024 | 52 | None |
+| 2025 | 46 | 18, 43, 45, 48, 50, 51, 52 |
 
-The calibration (which weeks were trusted, and their lags) is in the snapshot's meta.json under `summary.available_at_calibration`.
+Page 6 of the [2023 SE 19 PDF](https://www.dge.gob.pe/portal/docs/vigilancia/sala/2023/SE19/dengue.pdf) lists 2,238 cases in Piura that epi-week and 23,189 cumulative. Pages 7 and 27 agree. The hospital table prints a 16 May cut at 16:00 Lima. The file's later modification date puts its imputed `available_at` at `2023-05-23T13:25:23Z`.
+
+`sala-pdf --years 2020-2025` checks completed epi-weeks, four downloads at a time. An older cache entry without PDF facts requires a fresh download. In the manifest, `held` records whether a file exists at the path. Use only `week_status=reported` for calibration. A missing file, a mismatched week or an unverified week leaves `available_at` blank.
+
+All reported weeks use `imputed_conservative_bound` in UTC. As in [ADR-0003](../docs/adr/0003-revisions-availability-and-replay.md), add the maximum observed offset to the PDF date. Use the later of CreationDate and ModDate. Never go earlier than the close of the printed epi-week or a printed cut. Date-only cuts use the next Lima midnight. Without either file date, add the maximum offset from week close to the later floor.
+
+In the December snapshot, 60 PDFs had a Last-Modified date that no other file shared. The largest offset was four seconds from the PDF date and 1,502,110 seconds from week close. In 52 cases the server and file times match exactly. These offsets cannot establish upload time. [ADR-0002](../docs/adr/0002-case-series-sources.md) keeps these PDFs outside the panel.
+
+Rebuild v2 from the private release without fetching all 289 PDFs. The script checks the archived inventory and calibration, then rereads the one PDF whose printed week was missing from the original metadata.
+
+```sh
+R=Goberlab/dengue-data-archive
+D=data/sala-audit
+P=sala-pdf_20261207T022612Z
+mkdir -p "$D"
+gh api "repos/$R/releases/tags/sala-pdf-2026-12" --jq '[.assets[] | {name,size,digest}]' > "$D/assets.json"
+gh release download sala-pdf-2026-12 -R "$R" -D "$D" --clobber \
+  -p "${P}_meta.json" -p "${P}_backfill_manifest.csv" -p "${P}_2023-SE29_dengue.pdf" \
+  -p "${P}_2020-2025_manifest_v2.csv"
+uv run archiver/rebuild_sala_manifest.py "$D" > "$D/rebuilt.csv"
+cmp "$D/rebuilt.csv" "$D/${P}_2020-2025_manifest_v2.csv"
+```
 
 ## Where snapshots live
 
