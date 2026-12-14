@@ -1,5 +1,7 @@
 # Panel storage benchmark for #20
 
+See the [approved stack decision](stack-proposal.md) for the storage layout and replay requirements.
+
 Run `uv run prototypes/panel-storage/benchmark.py` at the repository root with
 the #9 release at `data/prototypes/case-file-regimes/release_2026-10-22.parquet`.
 The script checks the SHA-256 from [#17](https://github.com/Goberlab/dengue-data-pipeline/blob/prototype/as-of-replay/prototypes/as-of-replay/source_sha256.json).
