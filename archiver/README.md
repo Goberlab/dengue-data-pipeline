@@ -4,7 +4,7 @@ CDC Perú replaces its dengue dashboards in place, and the national case file on
 
 It runs once a day on GitHub Actions in the private [Goberlab/dengue-data-archive](https://github.com/Goberlab/dengue-data-archive) repo (its `.github/workflows/archive.yml`, 23:17 UTC = 18:17 Lima), one job per source. That workflow checks out this repo's `main` and runs `archiver/archive.py`. It can also be started by hand from that repo's Actions tab, for one source, a subset of departments, or another ref of this repo. Scheduled runs often start hours late (four hours or more on some days in November and December 2026), so a run's timestamp is when it ran, not when it was scheduled.
 
-A second workflow in that repo, `.github/workflows/cut-log.yml`, requests a read of the Observatorio's cut week every two hours. Actual gaps can be much longer. See [Cut log](#cut-log).
+A second workflow in that repo, `.github/workflows/cut-log.yml`, checks the Observatorio and Metaxénicas cut weeks every two hours. Actual gaps can be much longer. See [Cut log](#cut-log).
 
 ## Sources
 
@@ -12,6 +12,7 @@ A second workflow in that repo, `.github/workflows/cut-log.yml`, requests a read
 |---|---|---|---|
 | `sala-diaria`: [Sala situacional diaria](https://app7.dge.gob.pe/maps2/shiny_sala_diaria_web/?enf=dengue) | Six national workbooks. Indicators by health directorate and district, weekly cases and deaths by department, and age and sex tables for both outcomes | When the printed Lima cut date or time changes | Conflicting cut labels, wrong disease or geography, missing or malformed tables, invalid counts or inconsistent totals |
 | `observatorio`: [Observatorio de Clima y Salud](https://app7.dge.gob.pe/maps2/shiny_observatorio_web/) | The "Descargar base" workbook per department and case class (confirmed, probable), 2018 to the current year: district × epi-week cases plus the app's weekly climate columns | When the cut epi-year, cut epi-week or cut date changes, or 7 days after the last national capture | Inputs that will not hold, non-xlsx response, missing `Distrito` sheet, bad UBIGEO, wrong department or case class in rows, districts with unequal week counts, years not matching the request |
+| `metaxenicas`: [Metaxénicas](https://app7.dge.gob.pe/maps2/shiny_metaxenicas_web/) | The titles and series from the six Gate 3 district charts, one JSON file per district | Once per `Fecha de corte` seen by the cut log | Changed cut or update date during capture, wrong filters or district, duplicate, invalid or missing counts |
 | `datosabiertos`: [Vigilancia epidemiológica de dengue](https://www.datosabiertos.gob.pe/dataset/vigilancia-epidemiol%C3%B3gica-de-dengue) | The `package_show` metadata JSON, and each listed CSV (gzipped) | Metadata when its hash changes. A CSV when its Content-Length or Last-Modified changes and its hash differs. | API not `success`, truncated CSV, header without `ubigeo`, `ano` and `semana`, fewer than 100,000 lines |
 | `sala-pdf`: Sala situacional dengue PDF (`dge.gob.pe/portal/docs/vigilancia/sala/<year>/SE<nn>/dengue.pdf`) | Each weekly PDF. Its meta.json also records what the PDF says about itself: CreationDate, ModDate, the epi-week it reports ("Corte Hasta la SE nn") and any printed cut ("Corte al dd/mm/yyyy H:hh:mm") | Weeks in the last six not yet held, or whose Last-Modified moved. `--years` walks whole years instead (see [Sala PDF backfill](#sala-pdf-backfill)) | Not a PDF, truncated, a week that redirects anywhere but the portal home |
 
@@ -75,7 +76,23 @@ The [monthly workflow](https://github.com/Goberlab/dengue-data-archive/blob/main
 
 ### Compare the six sentinel districts
 
-Pass the completed national or pilot snapshot metadata to the checker while Metaxénicas still shows that cut. It verifies each chart's full department, province and district label, reads both case classes, and writes the counts for every onset week. The command exits zero on an exact match and one on a count difference. Use both publication dates when reviewing a difference. The December 2026 results are in the [Gate 3 report](../docs/prototypes/observatorio-gate3.md).
+Gate 3 Check B compares confirmed and probable counts for Piura, Castilla, Tambo Grande, Chiclayo, Olmos and Tumbes. It checks every onset week in the cut epi-year through the cut week. A pass requires exact agreement on every cell. Missing counts, duplicate keys and incomplete coverage fail validation. The checker never fills gaps with zeros.
+
+The two apps can update on different days. The [cut-log workflow](https://github.com/Goberlab/dengue-data-archive/blob/main/.github/workflows/cut-log.yml) runs a separate standard-library probe against the plain Metaxénicas HTML, even when the Observatorio freshness alert fires. A new cut requests a Chromium capture. The job checks the cut and update date against the Shiny session and a final GET before writing `completed_at_utc`. A failed capture leaves the cut due on the next read.
+
+Starting with this version, `state-observatorio.json` and `state-metaxenicas.json` index the first successful snapshot of each `fecha_corte` under `snapshots`. Only national Observatorio captures enter the index. A heartbeat or a change to `Actualización` alone does not start another comparison. Each run checks the oldest shared date without a result, even if either app has moved on. If the national capture finishes after the probe, the next read finds the pair. The checker reads both archived metadata files, verifies the cut date, epi-year and epi-week, and checks the hashes of the six pilot workbooks and six charts.
+
+The job writes a summary, uploads every compared cell to the private `sentinel-check-YYYY-MM` release and opens one private issue per shared cut. It records the two snapshot stamps and result in `archive-state/state-sentinel-check.json`. A failed notification stays pending for the next run without repeating the comparison. Any count difference fails the run after reporting. Review both update dates before changing production ingest or activating the fallback under [ADR-0002](../docs/adr/0002-case-series-sources.md). See the [December 2026 results](../docs/prototypes/observatorio-gate3.md).
+
+To stage locally, use the same staging directory for both sources. The check reads only staged files and skips dates without a match. The capture needs the same Chromium installation as the Observatorio.
+
+```sh
+python3 archiver/sentinel_archive.py probe
+uv run archiver/sentinel_archive.py capture
+uv run archiver/sentinel_archive.py check
+```
+
+For a one-off comparison against the live Metaxénicas app, pass a completed national or pilot snapshot at the same cut.
 
 ```sh
 uv run archiver/check_sentinels.py path/to/observatorio_meta.json /tmp/sentinel-comparison.json
