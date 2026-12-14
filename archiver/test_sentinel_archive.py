@@ -186,3 +186,37 @@ class SentinelTests(unittest.TestCase):
         self.assertIsNone(sa.next_pair(self.check, {"2027-01-08": "other"}, {}))
         with self.assertRaisesRegex(a.ArchiveError, "no shared cut"):
             cs.require_shared_cut({"summary": {**cs.dates(PAGE), "fecha_corte": "2027-01-08"}}, cs.dates(PAGE))
+
+
+class ChartSessionRetryTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.object(a.time, "sleep"))
+        playwright = self.enterContext(patch("playwright.sync_api.sync_playwright"))
+        self.browser = playwright.return_value.__enter__.return_value.chromium.launch.return_value
+
+    def test_failed_session_retries_on_a_fresh_page(self):
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
+
+        read = self.enterContext(patch.object(cs, "_read_charts",
+                                              side_effect=[PlaywrightTimeout("Timeout 180000ms exceeded."), charts()]))
+        self.assertEqual(cs.download_charts(cs.dates(PAGE)), charts())
+        self.assertEqual(read.call_count, 2)
+        self.assertEqual(self.browser.new_page.call_count, 2)
+        self.assertEqual(self.browser.new_page.return_value.close.call_count, 2)
+        self.browser.close.assert_called_once()
+
+    def test_server_error_on_open_is_retried_then_fails(self):
+        page = self.browser.new_page.return_value
+        page.goto.return_value = Mock(status=503)
+        with self.assertRaisesRegex(a.ShinyTimeout, "HTTP 503"):
+            cs.download_charts(cs.dates(PAGE))
+        self.assertEqual(page.goto.call_count, 3)
+        page.wait_for_function.assert_not_called()
+
+    def test_wrong_cut_is_not_retried(self):
+        page = self.browser.new_page.return_value
+        page.goto.return_value = Mock(status=200)
+        page.content.return_value = PAGE.replace("09-01-2027", "16-01-2027").replace("(SE 1)", "(SE 2)")
+        with self.assertRaisesRegex(a.ArchiveError, "another cut"):
+            cs.download_charts(cs.dates(PAGE))
+        self.assertEqual(page.goto.call_count, 1)
