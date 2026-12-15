@@ -1,0 +1,14 @@
+*
+!Dockerfile
+!README.md
+!pyproject.toml
+!uv.lock
+!src/
+!src/**
+!worker/
+!worker/**
+!prototypes/
+!prototypes/case-file-totals/
+!prototypes/case-file-totals/official_totals.csv
+**/__pycache__/
+**/*.pyc
