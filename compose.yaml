@@ -31,6 +31,20 @@ services:
     mem_limit: 3g
     read_only: true
     tmpfs: [/tmp:size=256m]
+  chirps:
+    build:
+      context: .
+    command: ["worker.chirps"]
+    restart: unless-stopped
+    volumes:
+      - chirps:/data/chirps
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cpus: 0.5
+    mem_limit: 256m
+    read_only: true
+    tmpfs: [/tmp:size=32m]
 volumes:
   weather:
   panel:
+  chirps:

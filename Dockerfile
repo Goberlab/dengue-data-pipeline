@@ -4,7 +4,7 @@ ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_NO_CACHE=1 \
 WORKDIR /app
 RUN python -m pip install --no-cache-dir uv==0.12.10 && \
     useradd -u 10001 --create-home worker && \
-    mkdir -p /data/weather /data/panel && chown -R worker:worker /data
+    mkdir -p /data/weather /data/panel /data/chirps && chown -R worker:worker /data
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --locked --no-dev --no-install-project --extra worker
 COPY src/ src/
