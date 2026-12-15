@@ -1,0 +1,55 @@
+# Running the pilot feed
+
+The modeler needs only [the client instructions](../README.md#read-the-panel). This page is for operators of the private worker.
+
+## What runs
+
+| Service | Work | Storage and credentials |
+|---|---|---|
+| [GitHub Actions archiver](../archiver/README.md) | Preserve surveillance snapshots and detect changed cuts. Check for a missing capture or an update more than ten days old. | The private source archive. Keep access separate from model access. |
+| `worker` | Submit one ERA5-Land request at a time. Check returned hours, variables, grid and file checksum. Resume from the saved request ID. Check hourly for work once caught up. | Named volume `weather`. Only `DENGUE_CDS_KEY`. |
+| `chirps` | Twice daily, capture preliminary and final CHIRPS v3 satellite rainfall separately, starting with November 2026. Preserve each revision and its retrieval time. | Named volume `chirps`. Public reads only. |
+| `panel` | Check hourly for the latest verified release and eligible source observations. Publish corrected exports, then read the published pin back. Retry held runs after 15 minutes. | Named volume `panel`, read-only access to `weather`, and two distinct GitHub credentials. |
+
+The services run as an unprivileged user with no published ports. They run continuously under Docker. Do not add a second schedule or launch downloads on the workstation while the server owns the shared Copernicus queue. CHIRPS capture preserves observations for later analysis. The first training window uses ERA5-Land temperature, humidity and precipitation.
+
+## Deploy
+
+Use the existing private Dokploy project. [Compose](../compose.yaml) defines the services. Build from a reviewed, immutable Git commit. For a Dokploy raw Compose deployment, replace each local build context with the public repository URL followed by `#` and the full commit SHA. An operator may pin the weather service separately while updating the panel. Enable Compose environment interpolation. Keep values in the private project environment. Never put a secret into the Compose definition, image, client or release.
+
+- `DENGUE_CDS_KEY` is the Copernicus credential for the single submitter.
+- `DENGUE_PANEL_TOKEN` needs **Contents read and write** only on `Goberlab/dengue-panel`. It reads verified checkpoints and publishes private release assets. Consumer tokens need read only.
+- `DENGUE_ARCHIVE_TOKEN` needs **Contents read** only on `Goberlab/dengue-data-archive`. Without this key the worker stays at the last published issue week. It can still prepare historical training data and deliver a reviewed correction without changing open-year values.
+
+Check the repository owner and the exact repository selection when creating each fine-grained GitHub token. An organization owner can [approve pending token requests](https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/managing-requests-for-personal-access-tokens-in-your-organization). If a key returns 404, first check permissions with a read of the private release list. Recreate only the affected service after rotating its secrets.
+
+Retain the same Compose project name and volume names. Do not use fresh volumes on redeploy. Back up the named volumes to a separately managed private destination, then restore to an isolated directory and verify control hashes before relying on the backup. The source archive and release history serve different purposes. The live weather volume contains captures that may have no other copy.
+
+## Identify a working update
+
+Look for `DENGUE_EVENT` lines in the service logs.
+
+- `weather-submitted` should precede `weather-completed` for one request. The next request starts after completion. A file counts only after its companion JSON contains the SHA-256 and actual availability time.
+- `chirps-captured` names the stage and observation date. Each stage has separate content-addressed files. A later final version cannot overwrite the preliminary file.
+- `remote-read` means the worker received and reopened a release offline. `training-backfill` gives the pilot weather coverage. `archive-access-pending` means the worker cannot advance surveillance. `publication-held` means inspect the source, credentials and validation before retrying.
+- `published` names a pin the server has read back. From a different machine run `uv run --locked dengue sync` with an empty cache. Match that pin, run again, confirm `files_copied` is zero and reopen the first pin with `--offline`. Check the `ready_for` list separately.
+
+The clock is the MINSA calendar. The forecast cutoff is Sunday at 00:00 Lima after the issue week. Late inputs are excluded at that cutoff, including values arriving exactly at the boundary. Updates to a prior onset week get a new pin. A repeated matrix with an unchanged cut retains its original availability time.
+
+## Training and live acceptance
+
+The [coverage decision](../worker/closed-coverage.json) permits recorded zeros only inside the checked 2022–2025 pilot coverage for closed total counts. The job verifies the exact source, scope, date and checksum. The national 2025 one-case discrepancy is documented. Class splits and live counts are outside this clearance. Open-year inputs without reviewed zero evidence stay null.
+
+The worker uses a pinned aggregate checkpoint for reproducible history. The checkpoint contains validated district aggregates, projection editions, method weights, two previously captured months of district-level hourly weather and the Piura delay companion. [Reference preparation](../worker/reference.py) and [checkpoint preparation](../worker/checkpoint.py) document the build. The checkpoint digest is pinned in code. Replacing any file requires a new review and pin.
+
+Training covers all 157 issue weeks in 2023–2025. Each issue includes 21 observation weeks, allowing a 20-week weather history with a lag of one or two weeks. The first complete window starts in August 2022. The observations that finish 2025 SE 53 require January 2026 hours. Only complete seven-day Lima weeks are eligible. The publisher holds training while a required district-week is missing.
+
+The mode is `closed_retrospective`. The closed case snapshot is dated 22 October 2026. Inputs are limited by the example week minus one epi-week. The fit week is 2026 SE 2, which admits the final 2025 labels. The historical weather proxy assumes six days after the observation week's exclusive cutoff. It never changes the stored capture date. The helper's [replay decision](adr/0003-revisions-availability-and-replay.md) and the receipt distinguish this mode from strict reads. These examples cannot establish live forecast skill.
+
+The first release can authorize training while withholding forecasts. The deployed worker always withholds new forecasts until [the live source check](https://github.com/Goberlab/dengue-data-pipeline/issues/33), operating coverage review and exact observation windows are cleared. No private raw archive access alone can authorize a forecast.
+
+## Recover safely
+
+- **Copernicus.** If the process stops after submission, keep `pending.json`. A restart resumes its request ID. A marker without an ID means the submit result is ambiguous. Inspect the account's job list and reconcile the exact request before clearing anything. A `HOLD` marker stops work after an authentication, throttling or integrity failure. Address the cause and preserve the evidence before restarting.
+- **GitHub.** A failed draft leaves the previous release current. Re-run the same build after correcting the problem. Never delete a published release or change its files. New releases may reuse older assets. If a second writer moved the head, rebase the export on the new verified parent.
+- **Consumer.** Use a saved pin and verified cache to reproduce an older result. Pinning an expired forecast supplies evidence for an audit. It cannot make the forecast fresh again.

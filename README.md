@@ -12,14 +12,18 @@ Goberlab prepares district-level dengue counts, population and weather for Piura
 
 Ask the Goberlab maintainer for **read** access to [Goberlab/dengue-panel](https://github.com/Goberlab/dengue-panel), the private distribution repository. You do not need Dokploy, the raw archive, a VPN or Copernicus credentials.
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [GitHub CLI](https://cli.github.com/). Sign in to GitHub with the account that has access. From a checkout of this repository, run
+**Fastest option for a model project.** [Download the tested Python 3.12 client kit](https://github.com/Goberlab/dengue-panel/releases/download/client-v0.1.0/dengue-panel-client.zip). Unzip it, follow `QUICKSTART.md` and run `dengue sync`. The kit includes the wheel, a population example and checksums. It contains no data or credentials.
+
+**From source.** Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [GitHub CLI](https://cli.github.com/). Sign in with the account that has access. From a new directory, run
 
 ```sh
 gh auth login --hostname github.com
+git clone https://github.com/Goberlab/dengue-data-pipeline.git
+cd dengue-data-pipeline
 uv run --locked dengue sync
 ```
 
-The project pins Python 3.12. For an unattended agent, supply `DENGUE_PANEL_TOKEN` through its secret manager instead of signing in interactively. Use a fine-grained token owned by Goberlab with **Contents read** on `dengue-panel` only. Organization approval may be required. Never put a token in a script, notebook, prompt or Git URL.
+The project pins Python 3.12. If you already have the checkout, run only the last command there. For an unattended agent, supply `DENGUE_PANEL_TOKEN` through its secret manager instead of signing in interactively. Use a fine-grained token owned by Goberlab with **Contents read** on `dengue-panel` only. Organization approval may be required. Never put a token in a script, notebook, prompt or Git URL.
 
 ### 2. Choose a job
 
@@ -31,6 +35,8 @@ The project pins Python 3.12. For an unattended agent, supply `DENGUE_PANEL_TOKE
 | Receive updates as JSON lines in the foreground | `uv run --locked dengue sync --watch` |
 | Catch up after an interruption | `uv run --locked dengue sync --watch --after "$PIN"` |
 | Reopen the exact files from a saved run | `uv run --locked dengue sync --offline --pin "$PIN"` |
+
+With the installed kit, omit `uv run --locked`. A watcher delivers the current release first, then later changes. Use `--after` to resume strictly after your last processed pin.
 
 The client checks SHA-256 digests and downloads only missing or damaged files. The cache defaults to `data/panel-cache` under the working directory. Set `DENGUE_CACHE` to an absolute, writable directory to share a cache across runs. Keep that directory out of Git.
 
@@ -78,6 +84,6 @@ The model project chooses lags, targets and evaluation. Keep `closed_retrospecti
 
 ## Operations
 
-The [source archiver](archiver/README.md) preserves original captures privately. The processing worker runs separately from the model. The publisher verifies complete releases before exposing them to consumers. No patient-level records or credentials belong in the client or this repository.
+The [source archiver](archiver/README.md) preserves original captures privately. The [server workers](docs/worker.md) collect weather, verify prepared data and publish releases. The panel checks for updates hourly. Forecast readiness is withheld while the source checks are open. If archive access is interrupted, the worker cannot advance the surveillance issue week. No patient-level records or credentials belong in the client or this repository.
 
 [Agent and publisher guide](docs/local-feed.md) · [Data dictionary](docs/data-dictionary.yaml) · [Glossary](GLOSSARY.md) · [Decisions](docs/adr/)
