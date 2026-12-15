@@ -12,7 +12,7 @@ import pyarrow.parquet as pq
 
 from dengue_panel.manifest import check, cutoff
 
-from .archive import SEED_MONTHS, SEED_TAG, WEIGHTS, weeks
+from .archive import SEED_MONTHS, weeks
 from .weather import sha, validate_month
 
 SEED_BOUND = datetime.fromisoformat("2026-11-26T05:00:00Z")
@@ -66,11 +66,7 @@ def weekly_values(hours):
     }
 
 
-def captures(archive, directory: Path, before: datetime):
-    if SEED_BOUND < before:
-        for month, expected in SEED_MONTHS.items():
-            name = "era5land_hourly_" + month.replace("-", "_") + ".nc"
-            yield month, 31, SEED_BOUND, archive.get(SEED_TAG, name, expected), expected
+def captures(directory: Path, before: datetime):
     for file in sorted(directory.glob("????-??-??.json")):
         m = json.loads(file.read_bytes())
         when = datetime.fromisoformat(m["available_at"])
@@ -82,13 +78,19 @@ def captures(archive, directory: Path, before: datetime):
         yield m["month"], m["days"], when, path, m["sha256"]
 
 
-def observations(archive, directory: Path, before: datetime, roster):
+def observations(checkpoint, directory: Path, before: datetime, roster):
     """Never borrow hours across a gap, even at December and January boundaries."""
-    weights = grid(archive.get(SEED_TAG, "weights_era5_land_full.parquet", WEIGHTS), roster)
+    weights = grid(checkpoint.weights, roster)
     timeline = {}
     versions = {}
+    if SEED_BOUND < before:
+        for month, checksum in SEED_MONTHS.items():
+            start = int(datetime.fromisoformat(month + "-01T00:00:00Z").timestamp())
+            for i, values in enumerate(checkpoint.hourly(month, weights)):
+                timeline[start + 3600 * i] = (values, SEED_BOUND, checksum)
+            versions[checksum] = SEED_BOUND.isoformat()
     for month, days, when, path, checksum in sorted(
-        captures(archive, directory, before), key=lambda x: x[2]
+        captures(directory, before), key=lambda x: x[2]
     ):
         validate_month(path, month, days)
         with netCDF4.Dataset(path) as ds:

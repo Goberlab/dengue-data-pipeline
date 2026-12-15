@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import tempfile
 import time
 from datetime import UTC, datetime
@@ -14,12 +15,15 @@ import pyarrow.parquet as pq
 
 from dengue_panel import Build, storage, sync
 from dengue_panel.github import ARCHIVE_REPO, FEED_URL, GitHub, distribute
-from dengue_panel.manifest import check, cutoff, issue_cutoff, json_bytes
+from dengue_panel.manifest import FeedError, check, cutoff, issue_cutoff, json_bytes
 from dengue_panel.publisher import publish
 from dengue_panel.validation import INPUT, POPULATION, WEATHER
 
+from . import retrospective as history
 from .archive import CLOSED_YEAR, WEIGHTS, Archive, latest_capture, weeks
+from .checkpoint import CHECKPOINT_SHA, Checkpoint
 from .climate import observations
+from .history import CLOSED_AT, CLOSED_ID
 from .weather import event, sha
 
 HISTORY_START = 2023
@@ -37,10 +41,19 @@ def issue_at(instant: datetime) -> str:
     raise ValueError("No eligible MINSA issue week")
 
 
-def export(folder: Path, base: Build, archive: Archive, climate: Path, issue_week: str):
+def export(
+    folder: Path,
+    base: Build,
+    archive: Archive | None,
+    checkpoint: Checkpoint,
+    climate: Path,
+    issue_week: str,
+    *,
+    training_weather=None,
+):
     """Stitch a new issue from reviewed input formats. Never mark a shadow export ready."""
     check(
-        not base.release.forecast_ready and base.release.training_mode is None,
+        not base.release.forecast_ready,
         "Do not replace an approved build with a shadow export",
     )
     check(base.issue_week <= issue_week, "Refusing a previous issue")
@@ -57,15 +70,18 @@ def export(folder: Path, base: Build, archive: Archive, climate: Path, issue_wee
     ]
     roster = {p["ubigeo"] for p in candidates}
     check(len(roster) == 116, "Incomplete projection roster")
-    live = latest_capture(archive, gate, roster)
-    climate_rows, climate_stamps = observations(archive, climate, gate, roster)
-    baseline = {}
-    for b in base.batches("forecast_inputs"):
-        for r in b.to_pylist():
-            if r["epi_year"] <= CLOSED_YEAR:
-                key = (r["ubigeo"], r["epi_year"], r["epi_week"])
-                check(key not in baseline, "Duplicate historical observation")
-                baseline[key] = {k: v for k, v in r.items() if k.startswith("cases_")}
+    live = latest_capture(archive, gate, roster) if archive else None
+    retained = {}
+    if live is None:
+        check(issue_week == base.issue_week, "Archive required to advance the issue")
+        for batch in base.batches("forecast_inputs"):
+            for row in batch.to_pylist():
+                if row["epi_year"] >= FIRST_LIVE:
+                    retained[row["ubigeo"], row["epi_year"], row["epi_week"]] = row
+    climate_rows, climate_stamps = observations(checkpoint, climate, gate, roster)
+    check(history.approved() and CLOSED_AT < gate, "Reviewed closed baseline unavailable")
+    reviewed = checkpoint.reviewed(roster)
+    review_hash = sha(history.REVIEW)
     files = {}
 
     def save(name, rows, schema):
@@ -83,8 +99,17 @@ def export(folder: Path, base: Build, archive: Archive, climate: Path, issue_wee
             for u in sorted(roster):
                 k = u, y, w
                 if y < FIRST_LIVE:
-                    check(k in baseline, "Historical input gap")
-                    case = baseline[k]
+                    case = {
+                        "cases_total": history.cell(reviewed[0], roster, k),
+                        "cases_status": "recorded",
+                        "cases_resolved_snapshot_id": CLOSED_ID,
+                        "cases_resolved_available_at": CLOSED_AT,
+                        "cases_coverage_review": review_hash,
+                    }
+                elif live is None:
+                    check(k in retained, "Missing previously published open-year cell")
+                    batch.append(retained[k])
+                    continue
                 else:
                     pair = live["values"].get(k)
                     # No inferred zeros until the initial coverage reviews clear.
@@ -111,15 +136,29 @@ def export(folder: Path, base: Build, archive: Archive, climate: Path, issue_wee
                         **(wx or dict.fromkeys(WEATHER)),
                     }
                 )
-        save(f"forecast_inputs--{y}", batch, dict(INPUT, era5_source_hashes=pa.list_(pa.string())))
+        save(
+            f"forecast_inputs--{y}",
+            batch,
+            dict(
+                INPUT, era5_source_hashes=pa.list_(pa.string()), cases_coverage_review=pa.string()
+            ),
+        )
     evidence = {
         "version": VERSION,
         "issue_week": issue_week,
-        "observatorio": live["digest"],
+        "observatorio": live["digest"] if live else {"unchanged_from": base.pin},
+        "historical_checkpoint": CHECKPOINT_SHA,
         "weights": WEIGHTS,
         "weather": climate_stamps,
+        "closed_review": review_hash,
+        "closed_sources": [r[-1] for r in history.FILES],
         "exports": files,
     }
+    if base.release.training_mode:
+        files.update(history.retain_training(base, folder))
+        evidence["history_from"] = base.release.panel_pin
+    elif training_weather is not None:
+        files.update(history.write_frames(folder, checkpoint, roster, training_weather, reviewed))
     panel_pin = hashlib.sha256(json_bytes(evidence)).hexdigest()
     metadata = {
         "schema_version": 1,
@@ -129,14 +168,20 @@ def export(folder: Path, base: Build, archive: Archive, climate: Path, issue_wee
         "forecast_ready": False,
         "training_mode": None,
     }
+    if "training_labels.parquet" in files:
+        metadata.update(
+            training_mode="closed_retrospective",
+            k_lag=history.LAG,
+            closed_snapshot_id=history.CLOSED_ID,
+        )
     (folder / "release.json").write_bytes(json_bytes(metadata))
     event(
         "shadow-checked",
         issue=issue_week,
-        cut=live["cut"],
+        cut=live["cut"] if live else None,
         weather_rows=count,
         districts=len(roster),
-        available_at=live["available_at"].isoformat(),
+        available_at=live["available_at"].isoformat() if live else None,
     )
     return panel_pin
 
@@ -170,18 +215,33 @@ def refresh(root: Path, climate: Path, now: datetime):
             ready_for=base.receipt()["ready_for"],
         )
     credential = os.environ.get("DENGUE_ARCHIVE_TOKEN")
-    if not credential:
+    checkpoint = Checkpoint(root / "checkpoint", GitHub())
+    archive = None
+    if credential:
+        archive = Archive(root / "archive", GitHub(ARCHIVE_REPO, credential))
+    else:
         event("archive-access-pending", pin=base.pin)
-        return
-    issue = issue_at(now)
+    issue = issue_at(now) if archive else base.issue_week
     check(base.issue_week <= issue, "Feed ahead of the current issue")
-    if base.issue_week == issue:
+    training_weather = None
+    if base.release.training_mode is None and history.approved():
+        roster = set(base.table("population")["ubigeo"].to_pylist())
+        # Backfills after the current cutoff can only enter retrospective history.
+        # The strict input branch independently selects captures before its cutoff.
+        captured, _ = observations(checkpoint, climate, now, roster)
+        if history.complete(captured, roster):
+            training_weather = captured
+        else:
+            event("training-backfill", weather_rows=len(captured), districts=len(roster))
+    reviewed = "cases_coverage_review" in next(base.batches("forecast_inputs")).schema.names
+    if base.issue_week == issue and training_weather is None and reviewed:
         event("up-to-date", issue=issue, pin=base.pin)
         return
-    archive = Archive(root / "archive", GitHub(ARCHIVE_REPO, credential))
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         staging = Path(tmp)
-        export(staging, base, archive, climate, issue)
+        export(
+            staging, base, archive, checkpoint, climate, issue, training_weather=training_weather
+        )
         pin = promote(staging, base)
     installed = sync(FEED_URL, cache=cache)
     check(installed.pin == pin, "New release not visible to independent fetch")
@@ -198,7 +258,12 @@ def main():
                 refresh(root, climate, datetime.now(UTC))
             interval = 3600
         except Exception as exc:  # noqa: BLE001 - provider exceptions can include signed URLs
-            event("publication-held", error=type(exc).__name__)
+            match = re.search(r"HTTP (\d{3})", str(exc)) if isinstance(exc, FeedError) else None
+            event(
+                "publication-held",
+                error=type(exc).__name__,
+                http_status=int(match[1]) if match else None,
+            )
             interval = 900
         time.sleep(interval)
 

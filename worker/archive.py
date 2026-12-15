@@ -27,11 +27,10 @@ SEED_MONTHS = {
 }
 
 
-class Archive:
-    """A run sees one index per monthly tag. Private files never enter the panel directory."""
+class VerifiedAssets:
+    """A run sees one index per tag. Every object is checked against GitHub and any local pin."""
 
     def __init__(self, root: Path, api: GitHub):
-        check(api.repo == ARCHIVE_REPO, "Expected the private source archive")
         api.verify_private()
         self.api = api
         self.root = root
@@ -60,6 +59,12 @@ class Archive:
             os.replace(part, dest)
         verify(dest, checksum, obj["size"])
         return dest
+
+
+class Archive(VerifiedAssets):
+    def __init__(self, root: Path, api: GitHub):
+        check(api.repo == ARCHIVE_REPO, "Expected the private source archive")
+        super().__init__(root, api)
 
     def captures(self, before):
         """Prefer the newest complete eligible capture. Never date a legacy file by fetch start."""

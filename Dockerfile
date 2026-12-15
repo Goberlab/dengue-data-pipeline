@@ -9,6 +9,7 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --locked --no-dev --no-install-project --extra worker
 COPY src/ src/
 COPY worker/ worker/
+COPY prototypes/case-file-totals/official_totals.csv prototypes/case-file-totals/official_totals.csv
 RUN uv sync --locked --no-dev --no-editable --extra worker && \
     .venv/bin/python -c 'import netCDF4, numpy, duckdb, pyarrow, ecmwf.datastores, dengue_panel'
 USER 10001:10001

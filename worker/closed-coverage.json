@@ -1,0 +1,24 @@
+{
+  "override_id": "pilot-closed-cases-total-2022-2025-20261215",
+  "target_kind": "hold",
+  "source": "datosabiertos",
+  "stage": "closed",
+  "snapshot_id": "2026-10-22",
+  "source_sha256": "7865e8b2f5a7aef1e8dce159444891f2c2e59b311d574f28c55aaca5a9abb8ba",
+  "departments": [
+    "14",
+    "20",
+    "24"
+  ],
+  "years": [
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "column": "cases_total",
+  "decision": "clear_hold",
+  "decided_at": "2026-12-15T01:47:56Z",
+  "effective_at": "2026-10-23T05:00:00Z",
+  "reason": "The project owner approved the pre-launch closed pilot count baselines after review of the five archived releases. Department totals match the closed CDC tables. The one-case national difference for 2025 is below the hold threshold. This decision excludes live counts and class splits."
+}
