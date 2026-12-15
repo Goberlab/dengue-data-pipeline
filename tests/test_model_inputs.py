@@ -79,3 +79,26 @@ def test_forecast_client_accepts_current_build_then_expires_it(stage, monkeypatc
     Clock.current += timedelta(weeks=1)
     with pytest.raises(NotReady, match="Stale"):
         read_for_model("forecast", offline=True, pin=pin)
+
+
+def test_fold_labels_use_minsa_calendar_and_original_lag():
+    from examples.model_inputs import labels_for_fit
+
+    labels = pa.table(
+        {
+            "epi_year": [2024, 2024, 2025, 2026],
+            "epi_week": [26, 27, 53, 1],
+            "label_status": ["available"] * 4,
+            "cases_total": [10, 20, 30, 40],
+        }
+    )
+    with pytest.raises(ValueError, match="closed retrospective"):
+        labels_for_fit(labels, 2024, 27)
+    labels = labels.replace_schema_metadata(
+        {b"replay_mode": b"closed_retrospective", b"k_lag": b"1"}
+    )
+    assert labels_for_fit(labels, 2024, 27)["cases_total"].to_pylist() == [10]
+    assert labels_for_fit(labels, 2026, 1)["cases_total"].to_pylist() == [10, 20, 30]
+    assert labels_for_fit(labels, 2026, 2)["cases_total"].to_pylist() == [10, 20, 30, 40]
+    with pytest.raises(ValueError, match="later fit"):
+        labels_for_fit(labels, 2026, 3)

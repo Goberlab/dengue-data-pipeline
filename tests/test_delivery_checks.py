@@ -3,7 +3,7 @@ from datetime import timedelta
 
 import pytest
 
-from dengue_panel import FeedError, sync
+from dengue_panel import FeedError, NotReady, sync
 from dengue_panel.manifest import issue_cutoff
 from dengue_panel.publisher import publish
 
@@ -127,7 +127,10 @@ def retrospective(stage, *, lag=1, fit=2, issue=52, target=1):
     folder = stage(training=True)
     meta = json.loads((folder / "release.json").read_bytes())
     meta.update(
-        training_mode="closed_retrospective", closed_snapshot_id="example-snapshot", k_lag=lag
+        schema_version=2,
+        training_mode="closed_retrospective",
+        closed_snapshot_id="example-snapshot",
+        k_lag=lag,
     )
     for name, fields in [
         ("training_inputs", dict(INPUT, era5_proxy_first_available_at=UTC)),
@@ -154,7 +157,17 @@ def retrospective(stage, *, lag=1, fit=2, issue=52, target=1):
 def test_retrospective_future_label_uses_fit_week_not_example_week(stage):
     folder = retrospective(stage)
     publish(folder)
-    b = sync(require="training")
+    with pytest.raises(NotReady, match="explicit"):
+        sync(require="training")
+    assert "training_labels" not in sync().receipt()["tables"]
+    with pytest.raises(NotReady):
+        sync().table("training_inputs")
+    b = sync(require="training", replay_mode="closed_retrospective")
+    assert "training" in b.receipt()["ready_for"]
+    assert "inputs:era5_final_as_t_proxy" in b.receipt()["relaxed_gates"]
+    assert b.table("training_inputs").schema.metadata[b"replay_mode"] == b"closed_retrospective"
+    assert b.table("population").schema.metadata[b"replay_mode"] == b"strict_as_of"
+    assert next(b.batches("training_labels")).schema.metadata[b"k_lag"] == b"1"
     assert b.table("training_labels")["cases_total"].to_pylist() == [4]
     assert b.receipt()["k_lag"] == 1
     assert b.receipt()["training_mode"] == "closed_retrospective"
@@ -172,3 +185,36 @@ def test_retrospective_rejects_mixed_snapshots(stage):
     edit(path, closed_snapshot_id="different")
     with pytest.raises(FeedError, match="declared pin"):
         publish(path)
+
+
+def test_retrospective_opt_in_works_on_cli_and_model_project(stage):
+    import subprocess
+
+    from examples.model_inputs import read_for_model
+
+    publish(retrospective(stage))
+    command = ["dengue", "sync", "--require", "training"]
+    denied = subprocess.run(command, capture_output=True, check=False)
+    assert not denied.stdout and denied.returncode == 3
+    result = subprocess.run(
+        [*command, "--replay-mode", "closed_retrospective"], capture_output=True, check=True
+    )
+    receipt = json.loads(result.stdout)
+    assert (
+        receipt["ready_for"] == ["training"] and receipt["training_mode"] == "closed_retrospective"
+    )
+    with pytest.raises(NotReady):
+        read_for_model("training")
+    pin, inputs, labels = read_for_model("training", replay_mode="closed_retrospective")
+    for table in (inputs, labels):
+        assert table.schema.metadata[b"pin"].decode() == pin
+        assert table.schema.metadata[b"replay_mode"] == b"closed_retrospective"
+        assert json.loads(table.schema.metadata[b"relaxed_gates"]) == receipt["relaxed_gates"]
+
+
+def test_partial_retrospective_export_never_reaches_github(stage):
+    from dengue_panel.github import distribute
+
+    partial = publish(retrospective(stage))
+    with pytest.raises(FeedError, match="21 prior"):
+        distribute(partial.root, partial.pin)

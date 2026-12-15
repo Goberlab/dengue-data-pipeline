@@ -19,6 +19,12 @@ def main(argv=None) -> int:
     pull.add_argument("--pin", help="An exact release SHA-256 instead of the current release")
     pull.add_argument("--offline", action="store_true", help="Use only verified cached files")
     pull.add_argument(
+        "--replay-mode",
+        choices=["strict_as_of", "closed_retrospective"],
+        default="strict_as_of",
+        help="Opt in to a specific training replay mode",
+    )
+    pull.add_argument(
         "--require", choices=["training", "forecast"], help="Fail if the requested job is not ready"
     )
     pull.add_argument("--watch", action="store_true", help="Follow the feed in the foreground")
@@ -32,6 +38,8 @@ def main(argv=None) -> int:
     )
     push.add_argument("--feed", help="Local release directory (DENGUE_FEED)")
     args = parser.parse_args(argv)
+    if args.command == "sync" and args.replay_mode != "strict_as_of" and args.require != "training":
+        parser.error("--replay-mode closed_retrospective requires --require training")
 
     try:
         if args.command == "publish":
@@ -57,6 +65,7 @@ def main(argv=None) -> int:
                 pin=args.pin,
                 offline=args.offline,
                 require=args.require,
+                replay_mode=args.replay_mode,
             )
         print(json.dumps(build.receipt()), flush=True)
         return 0

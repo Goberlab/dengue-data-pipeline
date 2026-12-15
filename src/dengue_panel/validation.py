@@ -222,9 +222,39 @@ def _validate(con, release: Release, root: Path) -> None:
         )
 
 
-def validate_frames(release: Release, root: Path) -> None:
+def _check_pilot_training(con):
+    """The initial pilot exports all issues, including weeks without a later target."""
+    bad = con.sql("""
+        SELECT 1 FROM training_inputs GROUP BY issue_epi_year,issue_epi_week,ubigeo
+        HAVING count(*)<>21 OR count(cases_total)<>21 OR count(tmean)<>21
+           OR min(week_end(issue_epi_year,issue_epi_week)-week_end(epi_year,epi_week))<>7
+           OR max(week_end(issue_epi_year,issue_epi_week)-week_end(epi_year,epi_week))<>147
+        LIMIT 1""")
+    check(not bad.fetchall(), "Expected each of the 21 prior observation weeks")
+    # Row and uniqueness checks above ensure 116 × 157 distinct keys cover the
+    # entire three-year calendar. The input and label grids must be identical.
+    labels = con.sql("""
+        SELECT count(*),count(DISTINCT ubigeo),count(cases_total),
+               count_if(epi_year NOT BETWEEN 2023 AND 2025 OR fit_epi_year<>2026 OR fit_epi_week<>2)
+        FROM training_labels""").fetchall()
+    check(
+        labels == [(18212, 116, 18212, 0)],
+        "Expected 116 districts and 157 closed label weeks at 2026 SE 2",
+    )
+    mismatch = con.sql("""
+        WITH issues AS (SELECT DISTINCT issue_epi_year AS y,issue_epi_week AS w,ubigeo
+                        FROM training_inputs)
+        SELECT 1 FROM issues i FULL JOIN training_labels l
+          ON i.y=l.epi_year AND i.w=l.epi_week AND i.ubigeo=l.ubigeo
+        WHERE i.ubigeo IS NULL OR l.ubigeo IS NULL LIMIT 1""")
+    check(not mismatch.fetchall(), "Pilot input and label coverage differ")
+
+
+def validate_frames(release: Release, root: Path, *, distribution: bool = False) -> None:
     try:
         with duckdb.connect() as con:
             _validate(con, release, root)
+            if distribution and release.training_mode == "closed_retrospective":
+                _check_pilot_training(con)
     except (duckdb.Error, pa.ArrowException) as exc:
         raise FeedError(f"Unable to check exported frames: {exc}") from exc

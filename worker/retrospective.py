@@ -55,7 +55,10 @@ def calendar():
 
 
 def complete(climate, roster):
-    return all((u, y, w) in climate for y, w in calendar()[weeks(2022) - HISTORY :] for u in roster)
+    # The final issue's observation window ends one week before the final label.
+    return all(
+        (u, y, w) in climate for y, w in calendar()[weeks(2022) - HISTORY : -LAG] for u in roster
+    )
 
 
 def projections(checkpoint, roster):

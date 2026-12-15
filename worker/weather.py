@@ -144,6 +144,8 @@ def step(client, root: Path, today: date):
         part.unlink(missing_ok=True)
         remote.download(str(part))
         validate_month(part, month, days)
+        with part.open("r+b") as f:
+            os.fsync(f.fileno())
         os.replace(part, target)
     validate_month(target, month, days)
     item["available_at"] = datetime.now(UTC).isoformat()
@@ -169,9 +171,6 @@ def main():
     with (root / ".submitter").open("a+b") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         (root / ".dengue-incoming").unlink(missing_ok=True)
-        if (root / "HOLD").exists():
-            event("weather-held", error="Operator review required")
-            return 1
         key = os.environ.get("DENGUE_CDS_KEY")
         check(bool(key), "Missing DENGUE_CDS_KEY")
         client = Client(
@@ -184,6 +183,14 @@ def main():
         )
         previous = None
         while True:
+            if (root / "HOLD").exists():
+                if previous != "held":
+                    event("weather-held", error="Operator review required")
+                if "--once" in sys.argv:
+                    return 1
+                previous = "held"
+                time.sleep(300)
+                continue
             try:
                 state = step(client, root, datetime.now(UTC).date())
             except Exception as exc:  # noqa: BLE001 - never log a provider's signed download URL
@@ -196,7 +203,7 @@ def main():
                         root / "HOLD",
                         json_bytes({"error": type(exc).__name__, "status": code}),
                     )
-                    return 1
+                    continue
                 state = "retry"
             if state != previous:
                 event("weather-queue", status=state)

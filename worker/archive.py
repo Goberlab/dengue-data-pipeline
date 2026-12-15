@@ -13,7 +13,7 @@ from pathlib import Path
 from python_calamine import CalamineWorkbook
 
 from dengue_panel.github import ARCHIVE_REPO, GitHub
-from dengue_panel.manifest import check, cutoff, digest
+from dengue_panel.manifest import FeedError, check, cutoff, digest
 from dengue_panel.storage import verify
 
 DEPARTMENTS = {"PIURA": "20", "LAMBAYEQUE": "14", "TUMBES": "24"}
@@ -49,15 +49,20 @@ class VerifiedAssets:
         checksum = digest(obj["digest"].removeprefix("sha256:"))
         check(expected is None or expected == checksum, "Archive differs from the pinned source")
         dest = self.root / checksum
-        if not dest.exists():
-            part = dest.with_suffix(".part")
-            with self.api.download(obj["id"]) as src, part.open("wb") as out:
-                while b := src.read(1024 * 1024):
-                    check(out.tell() + len(b) <= obj["size"], "Archive file too large")
-                    out.write(b)
-            verify(part, checksum, obj["size"])
-            os.replace(part, dest)
-        verify(dest, checksum, obj["size"])
+        if dest.exists():
+            try:
+                verify(dest, checksum, obj["size"])
+                return dest
+            except FeedError:
+                pass  # Re-fetch into staging and verify before replacement.
+        part = dest.with_suffix(".part")
+        part.unlink(missing_ok=True)
+        with self.api.download(obj["id"]) as src, part.open("xb") as out:
+            while b := src.read(1024 * 1024):
+                check(out.tell() + len(b) <= obj["size"], "Archive file too large")
+                out.write(b)
+        verify(part, checksum, obj["size"])
+        os.replace(part, dest)
         return dest
 
 

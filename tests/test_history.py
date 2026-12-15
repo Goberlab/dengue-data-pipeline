@@ -63,5 +63,6 @@ def test_earliest_lookback_and_year_crossing_are_required():
     assert cutoff(*periods[history_start]) == cutoff(2023, 1) - timedelta(weeks=21)
     existing = {("200101", y, w) for y, w in periods[history_start:]}
     assert retrospective.complete(existing, {"200101"})
-    for missing in [("200101", *periods[history_start]), ("200101", 2025, 53)]:
+    assert retrospective.complete(existing - {("200101", 2025, 53)}, {"200101"})
+    for missing in [("200101", *periods[history_start]), ("200101", 2025, 52)]:
         assert not retrospective.complete(existing - {missing}, {"200101"})

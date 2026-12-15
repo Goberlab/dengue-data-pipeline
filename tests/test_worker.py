@@ -58,3 +58,39 @@ def test_seven_complete_lima_days_with_hourly_rain_reset():
         assert np.allclose(got[field], expected)
     with pytest.raises(FeedError):
         weekly_values(hours[:-1])
+
+
+@pytest.mark.parametrize("denied_at", ["metadata", "content"])
+def test_raw_access_denied_keeps_historical_path_alive(monkeypatch, tmp_path, stage, denied_at):
+    from unittest.mock import Mock
+
+    from dengue_panel.github import ARCHIVE_REPO, AccessDenied
+    from dengue_panel.publisher import publish
+    from worker import panel
+
+    base = publish(stage())
+    denied = AccessDenied(ARCHIVE_REPO, 404)
+    api = Mock(repo=ARCHIVE_REPO)
+    if denied_at == "metadata":
+        api.verify_private.side_effect = denied
+    else:
+        api.api.side_effect = denied
+    monkeypatch.setenv("DENGUE_PANEL_TOKEN", "test")
+    monkeypatch.setenv("DENGUE_ARCHIVE_TOKEN", "test")
+    monkeypatch.setattr(panel, "GitHub", lambda *args: api)
+    monkeypatch.setattr(panel, "Checkpoint", lambda *args: None)
+    monkeypatch.setattr(panel, "sync", lambda *a, **kw: base)
+    monkeypatch.setattr(panel, "observations", lambda *a: ({"complete": True}, {}))
+    monkeypatch.setattr(panel.history, "complete", lambda *a: True)
+    write = Mock()
+    monkeypatch.setattr(panel, "export", write)
+    pushed = Mock(return_value=base.pin)
+    monkeypatch.setattr(panel, "promote", pushed)
+    stale = tmp_path / ".panel-stage-orphan"
+    stale.mkdir()
+    panel.refresh(tmp_path, tmp_path, cutoff(2026, 49))
+    assert not stale.exists()
+    assert write.call_args.args[2] is None
+    assert write.call_args.args[5] == base.issue_week
+    assert write.call_args.kwargs["training_weather"] == {"complete": True}
+    pushed.assert_called_once()

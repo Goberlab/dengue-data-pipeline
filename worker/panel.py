@@ -5,8 +5,10 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import shutil
 import tempfile
 import time
+import traceback
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -14,7 +16,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from dengue_panel import Build, storage, sync
-from dengue_panel.github import ARCHIVE_REPO, FEED_URL, GitHub, distribute
+from dengue_panel.github import ARCHIVE_REPO, FEED_URL, AccessDenied, GitHub, distribute
 from dengue_panel.manifest import FeedError, check, cutoff, issue_cutoff, json_bytes
 from dengue_panel.publisher import publish
 from dengue_panel.validation import INPUT, POPULATION, WEATHER
@@ -170,6 +172,7 @@ def export(
     }
     if "training_labels.parquet" in files:
         metadata.update(
+            schema_version=2,
             training_mode="closed_retrospective",
             k_lag=history.LAG,
             closed_snapshot_id=history.CLOSED_ID,
@@ -200,6 +203,11 @@ def promote(staging: Path, base: Build, *, upload=True):
 
 
 def refresh(root: Path, climate: Path, now: datetime):
+    # The caller holds the single publisher lock. A process killed mid-export
+    # can leave an unpublished directory, but never a partially installed pin.
+    for stale in root.glob(".panel-stage-*"):
+        if stale.is_dir() and not stale.is_symlink():
+            shutil.rmtree(stale)
     check(bool(os.environ.get("DENGUE_PANEL_TOKEN")), "Missing worker distribution credential")
     cache = root / "cache"
     base = sync(FEED_URL, cache=cache)
@@ -218,8 +226,15 @@ def refresh(root: Path, climate: Path, now: datetime):
     checkpoint = Checkpoint(root / "checkpoint", GitHub())
     archive = None
     if credential:
-        archive = Archive(root / "archive", GitHub(ARCHIVE_REPO, credential))
-    else:
+        try:
+            source = GitHub(ARCHIVE_REPO, credential)
+            candidate = Archive(root / "archive", source)
+            # Repository metadata can be visible without Contents read access.
+            source.api("releases?per_page=1")
+            archive = candidate
+        except AccessDenied as exc:
+            event("archive-access-denied", http_status=exc.status, pin=base.pin)
+    if archive is None:
         event("archive-access-pending", pin=base.pin)
     issue = issue_at(now) if archive else base.issue_week
     check(base.issue_week <= issue, "Feed ahead of the current issue")
@@ -237,7 +252,7 @@ def refresh(root: Path, climate: Path, now: datetime):
     if base.issue_week == issue and training_weather is None and reviewed:
         event("up-to-date", issue=issue, pin=base.pin)
         return
-    with tempfile.TemporaryDirectory(dir=root) as tmp:
+    with tempfile.TemporaryDirectory(dir=root, prefix=".panel-stage-") as tmp:
         staging = Path(tmp)
         export(
             staging, base, archive, checkpoint, climate, issue, training_weather=training_weather
@@ -259,10 +274,13 @@ def main():
             interval = 3600
         except Exception as exc:  # noqa: BLE001 - provider exceptions can include signed URLs
             match = re.search(r"HTTP (\d{3})", str(exc)) if isinstance(exc, FeedError) else None
+            stack = traceback.extract_tb(exc.__traceback__)
             event(
                 "publication-held",
                 error=type(exc).__name__,
                 http_status=int(match[1]) if match else None,
+                operation=stack[-2].name if len(stack) > 1 else stack[-1].name,
+                line=stack[-2].lineno if len(stack) > 1 else stack[-1].lineno,
             )
             interval = 900
         time.sleep(interval)

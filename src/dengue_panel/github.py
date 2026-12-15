@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import http.client
 import json
 import os
+import re
 import subprocess
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,6 +20,15 @@ ARCHIVE_REPO = "Goberlab/dengue-data-archive"
 FEED_URL = "github://" + PANEL_REPO
 _API = "api.github.com"
 _UPLOAD = "uploads.github.com"
+
+
+class AccessDenied(FeedError):
+    """The worker or reader has no access to a private GitHub resource."""
+
+    def __init__(self, repo: str, status: int):
+        self.repo = repo
+        self.status = status
+        super().__init__(f"GitHub {repo} returned HTTP {status}. Check access and rate limits.")
 
 
 def token() -> str:
@@ -101,6 +112,8 @@ class GitHub:
         with self._response(method, route, data=data, upload=upload) as response:
             if response.status == 404 and missing:
                 return None
+            if response.status in (401, 403, 404):
+                raise AccessDenied(self.repo, response.status)
             check(
                 response.status in (200, 201, 204),
                 f"GitHub {self.repo} returned HTTP {response.status}. Check repository access and rate limits.",
@@ -123,6 +136,8 @@ class GitHub:
     def download(self, asset_id: int):
         check(type(asset_id) is int and asset_id > 0, "Invalid GitHub asset ID")
         with self._response("GET", f"releases/assets/{asset_id}", binary=True) as response:
+            if response.status in (401, 403, 404):
+                raise AccessDenied(self.repo, response.status)
             check(
                 response.status == 200,
                 f"Download failed for asset {asset_id} (HTTP {response.status})",
@@ -142,6 +157,16 @@ class GitHub:
         return response
 
 
+def _releases(api):
+    page = 1
+    while True:
+        rows = api.api(f"releases?per_page=100&page={page}")
+        yield from rows
+        if len(rows) < 100:
+            return
+        page += 1
+
+
 class GitHubFeed:
     """Resolve each pin by tag. Asset IDs are locators, never a substitute for a hash."""
 
@@ -153,6 +178,20 @@ class GitHubFeed:
 
     def head(self, *, optional=False):
         self._latest = self.api.api("releases/latest", missing=True)
+        if self._latest and not self._latest["tag_name"].startswith("panel-"):
+            # Kits and checkpoints are usually prereleases. A repository-wide
+            # latest designation on one of them must not hide the panel.
+            self._latest = max(
+                (
+                    r
+                    for r in _releases(self.api)
+                    if not r["draft"]
+                    and not r["prerelease"]
+                    and re.fullmatch("panel-[a-f0-9]{64}", r["tag_name"])
+                ),
+                key=lambda r: (r.get("published_at") or "", r["id"]),
+                default=None,
+            )
         if self._latest is None and optional:
             return None
         check(self._latest is not None, "The private feed has no published releases")
@@ -196,26 +235,33 @@ class GitHubFeed:
         return storage.install_from(root, lambda: self.api.download(asset_id), asset)
 
 
-def _put(github: GitHub, draft: dict, name: str, data: bytes | Path, sha256: str) -> int:
-    """A crashed upload may leave a zero-byte starter in our unpublished draft."""
-    import hashlib
+def _matches(github, asset_id, sha256):
+    with github.download(asset_id) as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest() == sha256
 
-    uploaded = None
+
+def _put(github: GitHub, draft: dict, name: str, data: bytes | Path, sha256: str) -> int:
+    """Retry only inside our unpublished draft. Never replace a published asset."""
+    check(draft["draft"], "Refusing to edit a published release")
     for remote in draft["assets"]:
         if remote["name"] != name:
             continue
-        if remote["state"] == "starter" and not remote["size"]:
+        if remote["state"] == "uploaded" and _matches(github, remote["id"], sha256):
+            return remote["id"]
+        if remote["state"] in ("starter", "uploaded"):
+            current = github.api(f"releases/{draft['id']}")
+            check(
+                current["draft"] and current["tag_name"] == draft["tag_name"],
+                "Draft changed during upload recovery",
+            )
             github.api(f"releases/assets/{remote['id']}", method="DELETE")
             break
-        check(remote["state"] == "uploaded", "Unfinished upload, retry once the writer has stopped")
-        uploaded = remote
-        break
-    if not uploaded:
-        if isinstance(data, bytes):
-            uploaded = github.upload(draft["id"], name, data)
-        else:
-            with data.open("rb") as stream:
-                uploaded = github.upload(draft["id"], name, stream)
+        raise FeedError("Unknown draft asset state")
+    if isinstance(data, bytes):
+        uploaded = github.upload(draft["id"], name, data)
+    else:
+        with data.open("rb") as stream:
+            uploaded = github.upload(draft["id"], name, stream)
     if uploaded.get("digest"):
         check(
             uploaded["digest"] == "sha256:" + sha256, "GitHub asset digest differs from local bytes"
@@ -231,14 +277,12 @@ def _put(github: GitHub, draft: dict, name: str, data: bytes | Path, sha256: str
 
 def distribute(root: Path, pin: str, *, api: GitHub | None = None) -> str:
     """Publish one verified child of the current pin. Retry an existing draft safely."""
-    import hashlib
-
     from .validation import validate_frames
 
     local = Release.read(root, pin)
     for a in local.assets:
         storage.verify(a.path(root), a.sha256, a.size)
-    validate_frames(local, root)
+    validate_frames(local, root, distribution=True)
     remote = GitHubFeed(api)
     github = remote.api
     latest = remote.head(optional=True)
@@ -254,7 +298,7 @@ def distribute(root: Path, pin: str, *, api: GitHub | None = None) -> str:
     tag = "panel-" + pin
     check(len(local.assets) < 1000, "Release must have fewer than 1000 assets")
     # List drafts using the publisher's credentials. Consumers resolve published tags only.
-    drafts = [r for r in github.api("releases?per_page=100") if r["tag_name"] == tag]
+    drafts = [r for r in _releases(github) if r["tag_name"] == tag]
     check(len(drafts) <= 1, "Conflicting release drafts")
     if drafts:
         draft = drafts[0]
@@ -281,9 +325,13 @@ def distribute(root: Path, pin: str, *, api: GitHub | None = None) -> str:
     for asset in local.assets:
         sha = asset.sha256
         if sha not in locations:
-            locations[sha] = old.get(sha) or _put(
-                github, draft, sha + ".parquet", asset.path(root), sha
-            )
+            if sha in old:
+                check(
+                    _matches(github, old[sha], sha), "Remote asset no longer matches prior release"
+                )
+                locations[sha] = old[sha]
+            else:
+                locations[sha] = _put(github, draft, sha + ".parquet", asset.path(root), sha)
     wrapper = json_bytes({"release": read_json(local.encoded), "objects": locations})
     _put(github, draft, "manifest.json", wrapper, hashlib.sha256(wrapper).hexdigest())
     check(remote.head(optional=True) == latest, "Remote head changed during publication")

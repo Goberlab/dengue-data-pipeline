@@ -51,7 +51,7 @@ def attach_population(inputs: pa.Table, projections: pa.Table) -> pa.Table:
         """).to_arrow_table()
         if result.num_rows != inputs.num_rows:
             raise ValueError("Population join changed the number of input rows")
-        return result
+        return result.replace_schema_metadata(inputs.schema.metadata)
 
 
 def read_for_model(purpose: Literal["training", "forecast"], **options):
@@ -60,3 +60,28 @@ def read_for_model(purpose: Literal["training", "forecast"], **options):
     inputs = attach_population(build.table(f"{purpose}_inputs"), build.table("population"))
     labels = build.table("training_labels") if purpose == "training" else None
     return build.pin, inputs, labels
+
+
+def labels_for_fit(labels: pa.Table, year: int, week: int) -> pa.Table:
+    """Filter the pilot's single-fit closed labels for an earlier walk-forward fold."""
+    from datetime import timedelta
+
+    stamps = labels.schema.metadata or {}
+    if stamps.get(b"replay_mode") != b"closed_retrospective":
+        raise ValueError("Only the closed retrospective export can be filtered this way")
+    fit = cutoff(year, week)
+    if fit > cutoff(2026, 2):
+        raise ValueError("A later fit requires a new label export")
+    latest = fit - timedelta(weeks=int(stamps[b"k_lag"]))
+    mask = [
+        status == "available" and cutoff(y, w) <= latest
+        for y, w, status in zip(
+            labels["epi_year"].to_pylist(),
+            labels["epi_week"].to_pylist(),
+            labels["label_status"].to_pylist(),
+            strict=True,
+        )
+    ]
+    return labels.filter(pa.array(mask, type=pa.bool_())).replace_schema_metadata(
+        {**stamps, b"fold_fit_week": f"{year}-W{week:02}".encode()}
+    )

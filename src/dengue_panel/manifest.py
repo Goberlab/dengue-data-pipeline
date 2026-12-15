@@ -17,7 +17,11 @@ TABLES = {
     "closure_state",
     "piura_delay",
 }
-VERSION = 1
+RETROSPECTIVE_GATES = (
+    "inputs:closed_cases",
+    "training_labels:closed_cases",
+    "inputs:era5_final_as_t_proxy",
+)
 
 
 class FeedError(Exception):
@@ -153,8 +157,9 @@ class Release:
 
     def __post_init__(self):
         check(
-            type(self.schema_version) is int and self.schema_version == VERSION,
-            "Unsupported feed schema",
+            type(self.schema_version) is int
+            and self.schema_version == (2 if self.training_mode == "closed_retrospective" else 1),
+            "Unsupported feed schema for this replay mode. Check the client version.",
         )
         digest(self.panel_pin)
         issue_cutoff(self.issue_week)
@@ -193,12 +198,18 @@ class Release:
             )
 
     @property
+    def relaxed_gates(self) -> tuple[str, ...]:
+        return RETROSPECTIVE_GATES if self.training_mode == "closed_retrospective" else ()
+
+    @property
     def encoded(self) -> bytes:
         obj = asdict(self)
         if self.forecast_weeks is None:
             del obj["forecast_weeks"]
         if self.k_lag is None:
             del obj["k_lag"], obj["closed_snapshot_id"]
+        if self.relaxed_gates:
+            obj["relaxed_gates"] = self.relaxed_gates
         return json_bytes(obj)
 
     @property
@@ -217,6 +228,11 @@ class Release:
         try:
             if "forecast_weeks" in obj:
                 obj["forecast_weeks"] = ForecastWeeks.parse(obj["forecast_weeks"])
+            if obj.get("training_mode") == "closed_retrospective":
+                check(
+                    obj.pop("relaxed_gates", None) == list(RETROSPECTIVE_GATES),
+                    "Retrospective gates missing or unknown",
+                )
             obj["assets"] = tuple(Asset(**a) for a in obj["assets"])
             release = cls(**obj)
         except (KeyError, TypeError) as exc:

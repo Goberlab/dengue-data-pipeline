@@ -9,7 +9,7 @@ Use Python 3.12. In the pipeline checkout, `uv run --locked` installs the locked
 | Job | CLI from the pipeline checkout | Python after `from dengue_panel import sync` |
 |---|---|---|
 | Inspect the latest release | `uv run --locked dengue sync` | `sync()` |
-| Get a training build | `uv run --locked dengue sync --require training` | `sync(require="training")` |
+| Get a training build | `uv run --locked dengue sync --require training --replay-mode closed_retrospective` | `sync(require="training", replay_mode="closed_retrospective")` |
 | Get current forecast inputs | `uv run --locked dengue sync --require forecast` | `sync(require="forecast")` |
 | Reproduce a saved run offline | `uv run --locked dengue sync --offline --pin "$PIN"` | `sync(offline=True, pin=pin)` |
 
@@ -18,12 +18,21 @@ Save the returned `pin` with the job. Read every table in that job from the same
 The [model-side example](../examples/model_inputs.py) adds the latest eligible projection and keeps its actual reference year, age, release and prior-year flag. Copy it into the model project for a one-call pilot read.
 
 ```python
-from model_inputs import read_for_model
+from model_inputs import labels_for_fit, read_for_model
 
-pin, observations, labels = read_for_model("training")
+pin, observations, labels = read_for_model("training", replay_mode="closed_retrospective")
+fold_labels = labels_for_fit(labels, 2024, 27)
 ```
 
 For a forecast call `read_for_model("forecast")`. The return value for labels is then `None`. The example materializes the bounded pilot in memory. For larger reads use `build.batches("training_inputs", batch_size=8192)`. The modeler chooses window lengths, target joins, horizons, retraining and model evaluation. Preserve nulls. A projection for an older reference year remains separate from the same-year value.
+
+## Use the historical pilot
+
+The historical build exposes 2023–2025 inputs under `closed_retrospective`, with the 22 October 2026 case snapshot and the explicitly marked ERA5 timing proxy. The labels are for one fit at 2026 SE 2. For every earlier validation fold, limit training labels to target weeks through **fold fit week minus one epi-week**. `labels_for_fit` applies that limit. Join examples by district and the target epi-week after applying the horizon. Exclude future examples from the fit, and keep strict and retrospective scores separate. An end-of-2025 example whose target falls in 2026 has no closed label.
+
+Use client 0.2.0 or later. The default read is strict. A watcher reports which training mode exists but withholds retrospective paths until the caller opts in with `--require training --replay-mode closed_retrospective --pin "$PIN"`. For Python use `sync(require="training", replay_mode="closed_retrospective", pin=pin)`. Supply the same options with `offline=True` for cached training. Arrow metadata records the pin and the applicable timing exceptions.
+
+Select inputs by observation epi-week. Forecast rows can extend to the issue week. Training rows end at the previous epi-week. A 20-week weather window at lags 2–21 avoids relying on the last few hours before the cutoff to obtain lag 1.
 
 ## Instructions for agents
 
@@ -39,7 +48,7 @@ uv run --locked dengue sync --watch
 uv run --locked dengue sync --watch --after "$LAST_PROCESSED_PIN"
 ```
 
-The first form emits the current release and every subsequent release, including corrections within an issue week. The second resumes **after** a saved checkpoint and replays intervening releases in publication order. Each line is a complete receipt. No output means no change. The default polling interval is 30 seconds. For weekly releases, use a longer interval such as `--interval 900` to conserve API requests. Change it with `--interval`. Stop with Ctrl+C. No scheduler or background service is installed.
+The first form emits the current release and every subsequent release, including corrections within an issue week. The second resumes **after** a saved checkpoint and replays intervening releases in publication order. Each line is a complete receipt. No output means no change. The default polling interval is 30 seconds. For weekly releases, use a longer interval such as `--interval 900` to conserve API requests. Stop with Ctrl+C. No scheduler or background service is installed.
 
 ```python
 from dengue_panel import follow
@@ -87,7 +96,7 @@ Use a MINSA week such as `2026-W48` for `issue_week`. The publisher checks the d
 
 See [the minimum Arrow fields](../src/dengue_panel/validation.py) and [the panel dictionary](data-dictionary.yaml). Preserve additional provenance columns. Every release needs population and at least one input table. Each part of a table must have the same schema. The delivery layer packages a resolved query against a pinned panel. It cannot replace [the versioned store or its as-of logic](adr/0005-panel-is-a-versioned-store-read-through-one-helper.md).
 
-- For approved training, include both training tables. Set `training_mode` to `strict_as_of` or `closed_retrospective`. For the latter, include `closed_snapshot_id` and `k_lag` of 1 or 2. Supply `era5_proxy_first_available_at` alongside the actual weather timestamp. Both example and fit weeks must precede 2026 SE 47. The example week limits case inputs. The fit week limits labels. The upstream helper records all relaxed gates.
+- For approved training, include both training tables. Set `training_mode` to `strict_as_of` or `closed_retrospective`. For the latter, use delivery schema version 2, include `closed_snapshot_id` and `k_lag` and provide the full pilot grid. The 2023–2025 release uses lag 1. Supply `era5_proxy_first_available_at` alongside the actual weather timestamp. Both example and fit weeks must precede 2026 SE 47. The example week limits case inputs. The fit week limits labels. The upstream helper records all relaxed gates.
 - For approved forecasts, set `forecast_ready` to true and include `forecast_weeks`, an object with two nonempty lists named `cases` and `era5`. List the exact MINSA observation weeks requested by the model. The publisher checks the requested values across 116 pilot districts. It cannot infer the model's desired lookback or certify the official roster. Leave approval false during shadow runs or a hold on [live acceptance](https://github.com/Goberlab/dengue-data-pipeline/issues/33).
 - Keep the local feed and cache on filesystems with atomic rename and working file locks. Each object is addressed by content. The writer commits the manifest before changing `LATEST`. Interrupted writes leave the previous release available. Keep all published manifests and referenced files for replay. Repair or republish a corrected release without editing existing manifests.
 - SHA-256 detects corruption. Local permissions or the private GitHub repository determine who may publish. The remote publisher uses a draft tagged by the delivery pin, reuses unchanged assets by ID and announces a release only after its manifest is complete. Never delete an earlier asset referenced by a later release. The reader contacts GitHub over HTTPS. Only GitHub receives the access token. The client never invokes a model automatically.

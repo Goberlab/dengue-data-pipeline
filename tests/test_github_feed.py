@@ -32,6 +32,14 @@ class Releases:
         yield io.BytesIO(self.data[asset_id])
 
     def api(self, route, *, method="GET", data=None, missing=False):
+        if method == "DELETE":
+            asset_id = int(route.split("/")[-1])
+            assert self.releases[-1]["draft"]
+            self.releases[-1]["assets"] = [
+                a for a in self.releases[-1]["assets"] if a["id"] != asset_id
+            ]
+            del self.data[asset_id]
+            return None
         if method == "POST":
             release = {**data, "assets": [], "id": len(self.releases) + 1}
             self.releases.append(release)
@@ -45,6 +53,8 @@ class Releases:
             return next((r for r in self.releases[::-1] if not r["draft"]), None)
         if route.startswith("releases/tags/"):
             return next(r for r in self.releases if r["tag_name"] == route.split("/")[-1])
+        if route.startswith("releases/"):
+            return self.releases[int(route.split("/")[-1]) - 1]
         assert route.startswith("releases?")
         return self.releases
 
@@ -53,7 +63,7 @@ class Releases:
             self.fail_once = None
             raise FeedError("interrupted upload")
         value = data if isinstance(data, bytes) else data.read()
-        num = len(self.data) + 1
+        num = max(self.data, default=0) + 1
         self.data[num] = value
         entry = {
             "name": name,
@@ -168,3 +178,47 @@ def test_cdn_never_receives_authorization(monkeypatch):
     monkeypatch.setattr(Connection, "getheader", lambda *_: "https://example.com/untrusted")
     with pytest.raises(FeedError, match="host"), GitHub(credential="synthetic").download(7):
         pass
+
+
+@pytest.mark.parametrize("state", ["starter", "uploaded"])
+def test_resume_partial_nonempty_asset_only_in_draft(github, stage, state):
+    a = publish(stage())
+    github.fail_once = "manifest.json"
+    with pytest.raises(FeedError):
+        distribute(a.root, a.pin)
+    bad = github.releases[-1]["assets"][0]
+    bad.update(state=state, size=3)
+    github.data[bad["id"]] = b"bad"
+    distribute(a.root, a.pin)
+    assert sync(FEED_URL).pin == a.pin
+    assert len(github.releases) == 1
+
+
+def test_client_kit_latest_does_not_break_publisher(github, stage):
+    first = publish(stage())
+    distribute(first.root, first.pin)
+    github.releases.append(
+        {"tag_name": "client-v0.2.0", "id": 2, "draft": False, "prerelease": False}
+    )
+    assert sync(FEED_URL).pin == first.pin
+    b = publish(stage(2))
+    distribute(b.root, b.pin)
+    assert sync(FEED_URL).pin == b.pin
+
+
+def test_damaged_previously_cached_asset_blocks_publication(github, stage):
+    first = publish(stage())
+    distribute(first.root, first.pin)
+    sync(FEED_URL)
+    population = next(a for a in first.release.assets if a.table == "population")
+    id_ = next(
+        r["id"]
+        for r in github.releases[-1]["assets"]
+        if r["name"] == population.sha256 + ".parquet"
+    )
+    github.data[id_] = b"unavailable"
+    b = publish(stage(2))
+    with pytest.raises(FeedError, match="no longer matches"):
+        distribute(b.root, b.pin)
+    assert github.releases[-1]["draft"]
+    assert sync(offline=True).pin == first.pin

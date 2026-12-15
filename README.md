@@ -6,13 +6,13 @@ Goberlab prepares district-level dengue counts, population and weather for Piura
 
 ## Read the panel
 
-**Pilot status** · The first two releases are for inspection only. The client checks readiness each time you ask to train or forecast. A successful download alone does not clear a model run.
+**Check the receipt for each job.** A verified release may be for inspection only. Historical training and live forecasts have separate readiness checks. Use client 0.2.0 or later for historical training.
 
 ### 1. Get access once
 
 Ask the Goberlab maintainer for **read** access to [Goberlab/dengue-panel](https://github.com/Goberlab/dengue-panel), the private distribution repository. You do not need Dokploy, the raw archive, a VPN or Copernicus credentials.
 
-**Fastest option for a model project.** [Download the tested Python 3.12 client kit](https://github.com/Goberlab/dengue-panel/releases/download/client-v0.1.0/dengue-panel-client.zip). Unzip it, follow `QUICKSTART.md` and run `dengue sync`. The kit includes the wheel, a population example and checksums. It contains no data or credentials.
+**Fastest option for a model project.** [Download the Python 3.12 client kit](https://github.com/Goberlab/dengue-panel/releases/download/client-v0.2.0/dengue-panel-client.zip). Unzip it, follow `QUICKSTART.md` and run `dengue sync`. The kit includes the wheel, a population example and checksums. It contains no data or credentials.
 
 **From source.** Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [GitHub CLI](https://cli.github.com/). Sign in with the account that has access. From a new directory, run
 
@@ -30,13 +30,13 @@ The project pins Python 3.12. If you already have the checkout, run only the las
 | Task | Command from the checkout |
 |---|---|
 | Verify the newest release and inspect its contents | `uv run --locked dengue sync` |
-| Get inputs and separate labels for training | `uv run --locked dengue sync --require training` |
+| Train on the closed historical pilot | `uv run --locked dengue sync --require training --replay-mode closed_retrospective` |
 | Get eligible inputs for the current forecast | `uv run --locked dengue sync --require forecast` |
 | Receive updates as JSON lines in the foreground | `uv run --locked dengue sync --watch` |
 | Catch up after an interruption | `uv run --locked dengue sync --watch --after "$PIN"` |
 | Reopen the exact files from a saved run | `uv run --locked dengue sync --offline --pin "$PIN"` |
 
-With the installed kit, omit `uv run --locked`. A watcher delivers the current release first, then later changes. Use `--after` to resume strictly after your last processed pin.
+With the installed kit, omit `uv run --locked`. A watcher delivers the current release first, then later changes. Use `--after` to resume strictly after your last processed pin. Reads default to `strict_as_of`. Historical training requires the explicit opt-in above. A watcher that sees `training_mode="closed_retrospective"` should request that mode with `--pin` and the event's pin before training.
 
 The client checks SHA-256 digests and downloads only missing or damaged files. The cache defaults to `data/panel-cache` under the working directory. Set `DENGUE_CACHE` to an absolute, writable directory to share a cache across runs. Keep that directory out of Git.
 
@@ -53,9 +53,10 @@ Each successful command prints a JSON object. Save its `pin` with the model. Use
 Install this checkout once into your Python 3.12 environment with `uv add /absolute/path/to/dengue-data-pipeline`. Copy [the model-side example](examples/model_inputs.py) into your project to use the agreed population rule in one call.
 
 ```python
-from model_inputs import read_for_model
+from model_inputs import labels_for_fit, read_for_model
 
-pin, observations, labels = read_for_model("training")
+pin, observations, labels = read_for_model("training", replay_mode="closed_retrospective")
+fold_labels = labels_for_fit(labels, 2024, 27)
 ```
 
 For a weekly prediction use `read_for_model("forecast")`. It returns a pin, observations and `None` for labels. Both calls raise `dengue_panel.NotReady` when a job is withheld. The example retains every input row and flags an older population projection with its reference year, publication time and age.
@@ -80,7 +81,14 @@ for batch in build.batches("population", batch_size=8192):
 
 Only the tables included in the selected release are available. Missing counts stay null. A recorded zero needs snapshot coverage. Case counts refer to symptom onset and include reported confirmed and probable cases. MINSA epi-weeks run Sunday through Saturday. The exclusive forecast cutoff is the following Sunday at 00:00 in Lima.
 
-The model project chooses lags, targets and evaluation. Keep `closed_retrospective` results separate from `strict_as_of` results. Training and scoring on historical closed cases cannot establish live performance.
+### Avoid leaks when training
+
+The pilot has 157 issue weeks in 2023–2025 and **one fit week, 2026 SE 2**. It uses the closed 22 October 2026 case release and a declared weather timing assumption. Keep this retrospective evaluation separate from strict live results.
+
+- For a walk-forward fold, filter labels to target weeks no later than the fold's fit week minus `k_lag` (one epi-week). The example above retains labels through 2024 SE 26. Join by UBIGEO and the actual target epi-week for the chosen horizon. Fit only on matching earlier examples. Reserve later outcomes for evaluation.
+- A late-2025 target that falls in 2026 has no closed label here. Leave it out of the scored set. Never turn that gap into a zero.
+- Select observations by MINSA epi-week, including across year boundaries. Training inputs end one epi-week before issue. Forecast rows can include the issue week itself. For the first model use weather lags 2–21. Lag 1 can miss the live cutoff. The historical proxy is stored alongside the actual capture time.
+- Save the receipt or the Arrow table's schema metadata. They identify the build, replay mode, case snapshot, lag and timing exceptions.
 
 ## Operations
 

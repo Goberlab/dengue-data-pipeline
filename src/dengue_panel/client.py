@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import time
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -27,6 +28,7 @@ class Build:
     release: Release
     changed: bool = False
     files_copied: int = 0
+    replay_mode: str = "strict_as_of"
 
     @property
     def pin(self) -> str:
@@ -40,14 +42,38 @@ class Build:
     def tables(self) -> tuple[str, ...]:
         return tuple(sorted({a.table for a in self.release.assets}))
 
-    def require(self, purpose: str) -> Build:
+    def require(self, purpose: str, *, replay_mode: str | None = None) -> Build:
+        requested = replay_mode or self.replay_mode
+        check(requested in ("strict_as_of", "closed_retrospective"), "Unknown replay mode")
+        check(
+            purpose == "training" or requested == "strict_as_of", "Forecasts require strict reads"
+        )
         reason = self.release.reason(purpose, datetime.now(UTC))
         if reason:
             raise NotReady(reason)
-        return self
+        if purpose == "training" and requested != self.release.training_mode:
+            raise NotReady(f"Training requires explicit replay mode {self.release.training_mode}")
+        return replace(self, replay_mode=requested)
+
+    def _metadata(self, table):
+        historical = table in ("training_inputs", "training_labels") and self.release.relaxed_gates
+        fields = {
+            "pin": self.pin,
+            "panel_pin": self.release.panel_pin,
+            "table": table,
+            "replay_mode": self.replay_mode if historical else "strict_as_of",
+            "relaxed_gates": json.dumps(self.release.relaxed_gates if historical else []),
+        }
+        if historical:
+            fields.update(
+                closed_snapshot_id=self.release.closed_snapshot_id, k_lag=str(self.release.k_lag)
+            )
+        return {k.encode(): v.encode() for k, v in fields.items()}
 
     def paths(self, table: str) -> tuple[Path, ...]:
         """Return exactly the verified files for this table, in manifest order."""
+        if table in ("training_inputs", "training_labels") and self.release.relaxed_gates:
+            self.require("training")
         paths = []
         for asset in self.release.assets:
             if asset.table == table:
@@ -66,7 +92,9 @@ class Build:
             with pq.ParquetFile(path) as f:
                 if columns is not None:
                     check(set(columns) <= set(f.schema_arrow.names), "Unknown column")
-                yield from f.iter_batches(batch_size=batch_size, columns=columns)
+                metadata = {**(f.schema_arrow.metadata or {}), **self._metadata(table)}
+                for batch in f.iter_batches(batch_size=batch_size, columns=columns):
+                    yield batch.replace_schema_metadata(metadata)
 
     def table(self, table: str) -> pa.Table:
         """Materialize a small table. Use batches() for larger queries."""
@@ -74,7 +102,10 @@ class Build:
         for path in self.paths(table):
             with pq.ParquetFile(path) as f:
                 parts.append(f.read())
-        return pa.concat_tables(parts)
+        result = pa.concat_tables(parts)
+        return result.replace_schema_metadata(
+            {**(result.schema.metadata or {}), **self._metadata(table)}
+        )
 
     def receipt(self) -> dict:
         """Machine-readable result. File paths are absolute and belong to this pin."""
@@ -82,6 +113,14 @@ class Build:
         reasons = {
             purpose: self.release.reason(purpose, now) for purpose in ("training", "forecast")
         }
+        restricted = (
+            self.release.training_mode == "closed_retrospective"
+            and self.replay_mode != "closed_retrospective"
+        )
+        if restricted:
+            reasons["training"] = (
+                "Explicit opt-in required. Use --require training --replay-mode closed_retrospective."
+            )
         cutoff = issue_cutoff(self.issue_week)
         return {
             "status": "verified",
@@ -93,6 +132,7 @@ class Build:
             "changed": self.changed,
             "files_copied": self.files_copied,
             "training_mode": self.release.training_mode,
+            "relaxed_gates": list(self.release.relaxed_gates),
             "closed_snapshot_id": self.release.closed_snapshot_id,
             "k_lag": self.release.k_lag,
             "forecast_weeks": (
@@ -111,6 +151,7 @@ class Build:
             "tables": {
                 name: [str(a.path(self.root)) for a in self.release.assets if a.table == name]
                 for name in self.tables
+                if not restricted or name not in ("training_inputs", "training_labels")
             },
         }
 
@@ -175,9 +216,14 @@ def sync(
     pin: str | None = None,
     offline: bool = False,
     require: str | None = None,
+    replay_mode: str = "strict_as_of",
 ) -> Build:
     """Verify and cache one version. Named reads never change the default offline pin."""
     root = storage.cache_root(cache)
+    check(
+        replay_mode == "strict_as_of" or require == "training",
+        "Retrospective mode requires a training job",
+    )
     if pin is not None:
         digest(pin)
     if offline:
@@ -195,9 +241,9 @@ def sync(
             else:
                 release = source.read(target)
             if require is not None:
-                Build(root, release).require(require)
+                Build(root, release).require(require, replay_mode=replay_mode)
             build = _cache(source, root, release, current=current, advance=pin is None)
-    return build.require(require) if require is not None else build
+    return build.require(require, replay_mode=replay_mode) if require is not None else build
 
 
 def follow(
