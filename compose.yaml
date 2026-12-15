@@ -1,0 +1,18 @@
+services:
+  worker:
+    build:
+      context: .
+    command: ["worker.weather"]
+    restart: unless-stopped
+    environment:
+      DENGUE_CDS_KEY: ${DENGUE_CDS_KEY:?Supply the Copernicus key in Dokploy}
+    volumes:
+      - weather:/data/weather
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cpus: 1
+    mem_limit: 1g
+    read_only: true
+    tmpfs: [/tmp:size=128m]
+volumes:
+  weather:

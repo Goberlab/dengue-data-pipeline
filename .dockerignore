@@ -1,0 +1,11 @@
+*
+!Dockerfile
+!README.md
+!pyproject.toml
+!uv.lock
+!src/
+!src/**
+!worker/
+!worker/**
+**/__pycache__/
+**/*.pyc

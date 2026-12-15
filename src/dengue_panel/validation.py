@@ -1,0 +1,230 @@
+"""Minimum checks at the delivery boundary for pilot as-of exports.
+
+This checks the producer's resolved frames. It cannot reconstruct coverage, split
+evidence or the modeler's requested weather lookback from a resolved frame.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import duckdb
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from .manifest import FeedError, Release, check
+
+UTC = pa.timestamp("us", tz="UTC")
+ISSUE = {"issue_epi_year": pa.int16(), "issue_epi_week": pa.int8(), "ubigeo": pa.string()}
+OBSERVATION = {"epi_year": pa.int16(), "epi_week": pa.int8()}
+WEATHER = ("tmean", "tmin", "tmax", "humr", "ptot_era5")
+INPUT = {
+    **ISSUE,
+    **OBSERVATION,
+    "cases_total": pa.int32(),
+    "cases_status": pa.string(),
+    "cases_resolved_snapshot_id": pa.string(),
+    "cases_resolved_available_at": UTC,
+    "era5_resolved_available_at": UTC,
+    **dict.fromkeys(WEATHER, pa.float64()),
+}
+POPULATION = {
+    **ISSUE,
+    "reference_year": pa.int16(),
+    "population": pa.int64(),
+    "population_release_id": pa.string(),
+    "available_at": UTC,
+}
+LABEL = {
+    **OBSERVATION,
+    "ubigeo": pa.string(),
+    "fit_epi_year": pa.int16(),
+    "fit_epi_week": pa.int8(),
+    "cases_total": pa.int32(),
+    "label_status": pa.string(),
+    "resolved_snapshot_id": pa.string(),
+    "resolved_available_at": UTC,
+}
+SCHEMAS = {
+    "forecast_inputs": INPUT,
+    "training_inputs": INPUT,
+    "population": POPULATION,
+    "training_labels": LABEL,
+}
+
+
+def _check_rows(con, table: str, keys: list[str], predicate: str) -> None:
+    # All identifiers and predicates here are internal constants.
+    duplicates = con.sql(
+        f"SELECT 1 FROM {table} GROUP BY {','.join(keys)} HAVING count(*)>1 LIMIT 1"
+    )
+    check(not duplicates.fetchall(), f"Duplicate key in {table}")
+    null_keys = " OR ".join(f"{key} IS NULL" for key in keys)
+    invalid = con.sql(f"""
+        SELECT 1 FROM {table} WHERE {null_keys}
+        OR NOT regexp_full_match(ubigeo, '(14|20|24)[0-9]{{4}}')
+        OR ({predicate}) IS NOT TRUE LIMIT 1""")
+    check(not invalid.fetchall(), f"Invalid value, week, status or availability in {table}")
+
+
+def _validate(con, release: Release, root: Path) -> None:
+    con.execute("SET TimeZone='UTC'")
+    con.execute("SET threads=2")
+    con.execute("""
+        CREATE MACRO week1(y) AS (make_date(y,1,4) - dayofweek(make_date(y,1,4))::INTEGER);
+        CREATE MACRO week_end(y,w) AS (week1(y) + 7*w::INTEGER);
+        CREATE MACRO valid_week(y,w) AS (y BETWEEN 1981 AND 9998 AND w BETWEEN 1 AND 53
+                                        AND week_end(y,w) <= week1(y+1));
+        CREATE MACRO cutoff(y,w) AS (week_end(y,w)::TIMESTAMPTZ + INTERVAL 5 HOUR)
+    """)
+    year = int(release.issue_week[:4])
+    week = int(release.issue_week[-2:])
+    issue = "valid_week(issue_epi_year, issue_epi_week)"
+    occurrence = "valid_week(epi_year, epi_week)"
+    gate = "cutoff(issue_epi_year,issue_epi_week)"
+    end = f"cutoff({year},{week})"
+    retrospective = release.training_mode == "closed_retrospective"
+    for table, fields in SCHEMAS.items():
+        paths = [str(a.path(root)) for a in release.assets if a.table == table]
+        if not paths:
+            continue
+        schema = pq.read_schema(paths[0])
+        required = dict(fields)
+        if table == "training_inputs" and retrospective:
+            required["era5_proxy_first_available_at"] = UTC
+        for key, expected in required.items():
+            check(
+                key in schema.names and schema.field(key).type == expected,
+                f"{table}.{key} must have type {expected}",
+            )
+        con.read_parquet(paths, hive_partitioning=False).create_view(table)
+        if retrospective and table in ("training_inputs", "training_labels"):
+            snapshot = (
+                "cases_resolved_snapshot_id"
+                if table == "training_inputs"
+                else "resolved_snapshot_id"
+            )
+            different = con.execute(
+                f"""
+                SELECT 1 FROM {table} WHERE cases_total IS NOT NULL
+                AND {snapshot} IS DISTINCT FROM ? LIMIT 1
+            """,
+                [release.closed_snapshot_id],
+            ).fetchall()
+            check(not different, "Retrospective case snapshot differs from the declared pin")
+        if table == "population":
+            _check_rows(
+                con,
+                table,
+                [*ISSUE, "reference_year"],
+                f"""
+                {issue} AND {gate} <= {end} AND reference_year BETWEEN 1900 AND issue_epi_year
+                AND available_at < {gate} AND length(trim(population_release_id)) > 0
+                AND (population IS NULL OR population > 0)""",
+            )
+            continue
+        if table == "training_labels":
+            label_gate = "cutoff(fit_epi_year,fit_epi_week)"
+            timing = (
+                f"{label_gate} < cutoff(2026,47)"
+                f" AND (cases_total IS NULL OR cutoff(epi_year,epi_week) + "
+                f"INTERVAL {7 * release.k_lag} DAY <= {label_gate})"
+                if retrospective
+                else f"(resolved_available_at IS NULL OR resolved_available_at < {label_gate})"
+            )
+            _check_rows(
+                con,
+                table,
+                ["fit_epi_year", "fit_epi_week", "ubigeo", *OBSERVATION],
+                f"""
+                {occurrence} AND valid_week(fit_epi_year,fit_epi_week)
+                AND cutoff(epi_year,epi_week) <= {label_gate} AND {label_gate} <= {end}
+                AND {timing} AND label_status IN ('available','immature','no_qualifying_cut',
+                                                        'excluded_fallback','null_cell')
+                AND ((label_status = 'available' AND cases_total >= 0 AND resolved_available_at IS NOT NULL
+                      AND length(trim(resolved_snapshot_id)) > 0)
+                  OR (label_status <> 'available' AND cases_total IS NULL))""",
+            )
+            continue
+
+        case_gate = f"(cases_resolved_available_at IS NULL OR cases_resolved_available_at < {gate})"
+        weather_gate = (
+            f"(era5_resolved_available_at IS NULL OR era5_resolved_available_at < {gate})"
+        )
+        issue_gate = f"{gate} <= {end}"
+        if table == "forecast_inputs":
+            issue_gate = f"{gate} = {end}"
+        elif retrospective:
+            case_gate = (
+                f"{gate} < cutoff(2026,47) AND (cases_total IS NULL OR "
+                f"cutoff(epi_year,epi_week) + INTERVAL {7 * release.k_lag} DAY <= {gate})"
+            )
+            weather_gate = (
+                f"(era5_resolved_available_at IS NULL OR era5_proxy_first_available_at < {gate})"
+            )
+        missing = " AND ".join(f"{w} IS NULL" for w in WEATHER)
+        present = " AND ".join(f"isfinite({w})" for w in WEATHER)
+        _check_rows(
+            con,
+            table,
+            [*ISSUE, *OBSERVATION],
+            f"""
+            {issue} AND {occurrence} AND cutoff(epi_year,epi_week) <= {gate} AND {issue_gate}
+            AND {case_gate} AND {weather_gate}
+            AND cases_status IN ('recorded','held','not_covered','not_created','split_pending')
+            AND ((cases_status='recorded' AND cases_total >= 0 AND cases_resolved_available_at IS NOT NULL
+                  AND length(trim(cases_resolved_snapshot_id)) > 0)
+              OR (cases_status<>'recorded' AND cases_total IS NULL))
+            AND (({missing}) OR ({present} AND era5_resolved_available_at IS NOT NULL
+               AND tmin <= tmean AND tmean <= tmax AND humr BETWEEN 0 AND 100 AND ptot_era5 >= 0))""",
+        )
+
+    if release.forecast_ready:
+        # The consumer specifies lags. The delivery check never substitutes the
+        # most recent available observation for the one the consumer requested.
+        for measure, weeks in (
+            ("cases_total", release.forecast_weeks.cases),
+            ("tmean", release.forecast_weeks.era5),
+        ):
+            for requested in weeks:
+                result = con.execute(
+                    f"""
+                    SELECT count(DISTINCT ubigeo) FROM forecast_inputs
+                    WHERE epi_year=? AND epi_week=? AND {measure} IS NOT NULL
+                """,
+                    [int(requested[:4]), int(requested[-2:])],
+                ).fetchall()
+                check(result == [(116,)], f"Incomplete pilot coverage for {measure} in {requested}")
+        check(
+            con.sql("SELECT count(DISTINCT ubigeo) FROM forecast_inputs").fetchall() == [(116,)],
+            "Forecast weeks do not share the same 116 districts",
+        )
+    # A transport receipt must never advertise an entire missing family as usable.
+    for table, ready in [
+        ("training_inputs", release.training_mode is not None),
+        ("forecast_inputs", release.forecast_ready),
+    ]:
+        if not ready:
+            continue
+        bad = con.sql(f"""
+            WITH needs AS (SELECT DISTINCT issue_epi_year,issue_epi_week,ubigeo FROM {table}),
+            known AS (SELECT DISTINCT issue_epi_year,issue_epi_week,ubigeo FROM population
+                      WHERE population IS NOT NULL)
+            SELECT 1 FROM needs ANTI JOIN known USING(issue_epi_year,issue_epi_week,ubigeo) LIMIT 1""")
+        check(not bad.fetchall(), f"No eligible population for a district in {table}")
+        empty = con.sql(f"""SELECT 1 FROM {table} GROUP BY issue_epi_year,issue_epi_week,ubigeo
+                            HAVING count(cases_total)=0 OR count(tmean)=0 LIMIT 1""")
+        check(not empty.fetchall(), f"Missing case or weather history in {table}")
+    if release.training_mode:
+        check(
+            con.sql("SELECT count(cases_total) FROM training_labels").fetchall()[0][0] > 0,
+            "No usable training labels",
+        )
+
+
+def validate_frames(release: Release, root: Path) -> None:
+    try:
+        with duckdb.connect() as con:
+            _validate(con, release, root)
+    except (duckdb.Error, pa.ArrowException) as exc:
+        raise FeedError(f"Unable to check exported frames: {exc}") from exc

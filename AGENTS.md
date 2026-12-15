@@ -2,7 +2,11 @@
 
 Goberlab's open-source data pipeline for dengue forecasting in Peru. It builds a district × epi-week panel from surveillance, climate and static sources. Model training lives elsewhere and consumes the panel.
 
-The work is still at the planning stage. The plan is a wayfinder map: the GitHub issue labelled `wayfinder:map`. Read it before starting any work.
+The plan is a wayfinder map: the GitHub issue labelled `wayfinder:map`. Read it before starting any work.
+
+For releases, read [the agent guide](docs/local-feed.md). Model jobs use
+`dengue sync --require training` or `dengue sync --require forecast` and keep the
+returned pin for the whole run. An inspection-only release cannot start either job.
 
 ## Ground rules
 

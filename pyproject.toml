@@ -1,0 +1,37 @@
+[project]
+name = "dengue-panel"
+version = "0.1.0"
+description = "Local delivery of verified, pinned Peruvian dengue panel releases"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "duckdb>=2.0.1,<2.1",
+    "pyarrow>=26.0.1,<27",
+]
+
+[project.scripts]
+dengue = "dengue_panel.cli:main"
+
+[project.optional-dependencies]
+worker = [
+    "cdsapi>=0.7.7,<0.8",
+    "ecmwf-datastores-client==0.6.0",
+    "netcdf4==1.7.5.1.post1",
+    "numpy==2.5.5",
+    "python-calamine==0.10.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["pytest>=9.2,<10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
