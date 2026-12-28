@@ -22,6 +22,7 @@ services:
     environment:
       DENGUE_PANEL_TOKEN: ${DENGUE_PANEL_TOKEN:?Supply a fine-grained distribution token}
       DENGUE_ARCHIVE_TOKEN: ${DENGUE_ARCHIVE_TOKEN:-}
+      DENGUE_SHADOW_MODE: ${DENGUE_SHADOW_MODE:-}
     volumes:
       - weather:/data/weather:ro
       - panel:/data/panel

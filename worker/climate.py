@@ -26,9 +26,12 @@ def grid(path: Path, roster):
             groups.setdefault(row["ubigeo"], []).append(
                 (row["i"], row["j"], row["w_pop_reassigned"])
             )
-    check(set(groups) == set(roster), "Pilot roster and grid differ")
+    wanted = set(roster)
+    check(wanted <= set(groups), "Pilot roster and grid differ")
     result = {}
     for district, group in sorted(groups.items()):
+        if district not in wanted:
+            continue
         i, j, weights = zip(*group, strict=True)
         check(abs(sum(weights) - 1) < 1e-6, "Invalid district weights")
         result[district] = (list(i), list(j), np.array(weights))

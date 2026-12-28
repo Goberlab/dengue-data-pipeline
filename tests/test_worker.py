@@ -78,7 +78,9 @@ def test_raw_access_denied_keeps_historical_path_alive(monkeypatch, tmp_path, st
     monkeypatch.setenv("DENGUE_PANEL_TOKEN", "test")
     monkeypatch.setenv("DENGUE_ARCHIVE_TOKEN", "test")
     monkeypatch.setattr(panel, "GitHub", lambda *args: api)
-    monkeypatch.setattr(panel, "Checkpoint", lambda *args: None)
+    monkeypatch.setattr(
+        panel, "Checkpoint", lambda *args: SimpleNamespace(info={"roster": ["200101"]})
+    )
     monkeypatch.setattr(panel, "sync", lambda *a, **kw: base)
     monkeypatch.setattr(panel, "observations", lambda *a: ({"complete": True}, {}))
     monkeypatch.setattr(panel.history, "complete", lambda *a: True)

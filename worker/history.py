@@ -50,6 +50,7 @@ CLOSED_ID = FILES[-1][0]
 CLOSED_AT = datetime.fromisoformat("2026-10-23T05:00:00Z")
 PILOT = set(DEPARTMENTS.values())
 TOTALS = Path(__file__).resolve().parents[1] / "prototypes/case-file-totals/official_totals.csv"
+NATIONAL_CLOSED_YEARS = (2023, 2024, 2025)
 
 
 def official_totals():
@@ -149,3 +150,37 @@ def closed_history(archive, roster):
             expected_gap = 1 if key == (2025, "00") else 0
             check(totals[key] - official[key][1] == expected_gap, f"Reconcile closed total {key}")
     return dict(observed), totals
+
+
+def national_closed_positives(archive, roster):
+    """Read positive closed 2023–2025 counts for districts outside the reviewed pilot.
+
+    Missing line-list rows stay absent. Without a national coverage review those
+    cells must remain null rather than becoming recorded zeros.
+    """
+    date, stamp, suffix, source_hash = FILES[-1]
+    check(date == CLOSED_ID, "Closed snapshot pin changed")
+    asset = f"datosabiertos_{stamp}_datos_abiertos_vigilancia_dengue{suffix}.csv.gz"
+    path = archive.get(CASE_TAG, asset)
+    checksum = hashlib.sha256()
+    counts = Counter()
+    with gzip.open(path, "rb") as f:
+        header = next(f)
+        checksum.update(header)
+        delim = b";" if b";" in header else b","
+        names = next(csv.reader([header.decode("utf-8-sig")], delimiter=delim.decode()))
+        indices = [names.index(k) - len(names) for k in ("ano", "ubigeo", "semana")]
+        split = -min(indices)
+        for line in f:
+            checksum.update(line)
+            row = line.rstrip(b"\r\n").rsplit(delim, split)
+            y, u, w = (row[i].strip(b'" ') for i in indices)
+            year = int(y)
+            code = u.decode("ascii").zfill(6)
+            if code == "999999" or year not in NATIONAL_CLOSED_YEARS or code not in roster:
+                continue
+            week = int(w)
+            check(1 <= week <= weeks(year), "Invalid onset week")
+            counts[code, year, week] += 1
+    check(checksum.hexdigest() == source_hash, "Closed source bytes changed")
+    return dict(counts)

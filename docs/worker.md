@@ -1,4 +1,4 @@
-# Running the pilot feed
+# Running the national live feed
 
 The modeler needs only [the client instructions](../README.md#read-the-panel). This page is for operators of the private worker.
 
@@ -9,7 +9,7 @@ The modeler needs only [the client instructions](../README.md#read-the-panel). T
 | [GitHub Actions archiver](../archiver/README.md) | Preserve surveillance snapshots and detect changed cuts. Check for a missing capture or an update more than ten days old. | The private source archive. Keep access separate from model access. |
 | `worker` | Submit one ERA5-Land request at a time. Check returned hours, variables, grid and file checksum. Resume from the saved request ID. Check hourly for work once caught up. | Named volume `weather`. Only `DENGUE_CDS_KEY`. |
 | `chirps` | Twice daily, capture preliminary and final CHIRPS v3 satellite rainfall separately, starting with November 2026. Preserve each revision and its retrieval time. | Named volume `chirps`. Public reads only. |
-| `panel` | Check hourly for the latest verified release and eligible source observations. Publish corrected exports, then read the published pin back. Retry held runs after 15 minutes. | Named volume `panel`, read-only access to `weather`, and two distinct GitHub credentials. |
+| `panel` | Check hourly for the latest verified release and eligible national source observations. Publish corrected exports, then read the published pin back. Retry held runs after 15 minutes. | Named volume `panel`, read-only access to `weather`, and two distinct GitHub credentials. Optional `DENGUE_SHADOW_MODE=1`. |
 
 The services run as an unprivileged user with no published ports. They run continuously under Docker. Do not add a second schedule or launch downloads on the workstation while the server owns the shared Copernicus queue. CHIRPS capture preserves observations for later analysis. The first training window uses ERA5-Land temperature, humidity and precipitation.
 
@@ -20,6 +20,9 @@ Use the existing private Dokploy project. [Compose](../compose.yaml) defines the
 - `DENGUE_CDS_KEY` is the Copernicus credential for the single submitter.
 - `DENGUE_PANEL_TOKEN` needs **Contents read and write** only on `Goberlab/dengue-panel`. It reads verified checkpoints and publishes private release assets. Consumer tokens need read only.
 - `DENGUE_ARCHIVE_TOKEN` needs **Contents read** only on `Goberlab/dengue-data-archive`. If the key is absent or repository access is denied, the worker stays at the last published issue week. It can still prepare historical training data and deliver a reviewed correction without changing open-year values.
+- `DENGUE_SHADOW_MODE=1` keeps `forecast_ready` false. Leave it unset for national live releases.
+
+Redeploy only the `panel` service after a reviewed pipeline commit. Keep the existing Compose project name and the `weather` and `panel` volumes. Do not recreate those volumes. Confirm `DENGUE_PANEL_TOKEN`, `DENGUE_ARCHIVE_TOKEN` and, if operators need a hold, `DENGUE_SHADOW_MODE`. After the new container starts, look for `live-checked` and `published` in the panel logs, then run `dengue sync --require forecast` from a consumer machine.
 
 Check the repository owner and the exact repository selection when creating each fine-grained GitHub token. An organization owner can [approve pending token requests](https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/managing-requests-for-personal-access-tokens-in-your-organization). If a key returns 404, first check permissions with a read of the private release list. Recreate only the affected service after rotating its secrets.
 
@@ -38,15 +41,17 @@ The clock is the MINSA calendar. The forecast cutoff is Sunday at 00:00 Lima aft
 
 ## Training and live acceptance
 
-The [coverage decision](../worker/closed-coverage.json) permits recorded zeros only inside the checked 2022–2025 pilot coverage for closed total counts. The job verifies the exact source, scope, date and checksum. The national 2025 one-case discrepancy is documented. Class splits and live counts are outside this clearance. Open-year inputs without reviewed zero evidence stay null.
+The [coverage decision](../worker/closed-coverage.json) permits recorded zeros only inside the checked 2022–2025 pilot coverage for closed total counts. The job verifies the exact source, scope, date and checksum. The national 2025 one-case discrepancy is documented. Class splits and live counts are outside this clearance. Open-year inputs without reviewed zero evidence stay null. Closed 2023–2025 counts outside the pilot are written only when the pinned line list has a positive count; absent rows stay null.
 
-The worker uses a pinned aggregate checkpoint for reproducible history. The checkpoint contains validated district aggregates, projection editions, method weights, two previously captured months of district-level hourly weather and the Piura delay companion. [Reference preparation](../worker/reference.py) and [checkpoint preparation](../worker/checkpoint.py) document the build. The checkpoint digest is pinned in code. Replacing any file requires a new review and pin.
+The worker uses a pinned aggregate checkpoint for reproducible history. The checkpoint contains validated district aggregates, projection editions, method weights, two previously captured months of district-level hourly weather and the Piura delay companion for the 116 pilot districts. National live releases keep that checkpoint unchanged. Districts outside the pilot receive 2026 Observatorio counts, optional positive closed 2023–2025 counts from the pinned Datos Abiertos snapshot, and null weather and population until a later national weights and projections rebuild. Missing historical cells stay null. [Reference preparation](../worker/reference.py) and [checkpoint preparation](../worker/checkpoint.py) document the build. The checkpoint digest is pinned in code. Replacing any file requires a new review and pin.
 
 Training covers all 157 issue weeks in 2023–2025. Each issue includes 21 observation weeks, allowing a 20-week weather history. Prefer weather lags 2–21 because the live capture of lag 1 can miss the cutoff. The first complete window starts in August 2022. The final issue uses weather through 2025 SE 52. Weather for 2025 SE 53 requires January 2026 hours and continues in the queue without blocking that fit. Only complete seven-day Lima weeks are eligible. The publisher holds training while a required district-week is missing.
 
 Training requires an explicit `closed_retrospective` request with a 0.2.0 or newer client. The closed case snapshot is dated 22 October 2026. Inputs are limited by the example week minus one epi-week. The fit week is 2026 SE 2, which admits the final 2025 labels. The historical weather proxy assumes six days after the observation week's exclusive cutoff. It never changes the stored capture date. The helper's [replay decision](adr/0003-revisions-availability-and-replay.md) and the receipt distinguish this mode from strict reads. These examples cannot establish live forecast skill.
 
-A release can authorize training while withholding forecasts. The deployed worker always withholds new forecasts until [the live source check](https://github.com/Goberlab/dengue-data-pipeline/issues/33), operating coverage review and exact observation windows are cleared. No private raw archive access alone can authorize a forecast.
+A release can authorize training while withholding forecasts. By default the worker now publishes `forecast_ready: true` national live inputs, including `forecast_weeks` for the latest archived Observatorio cut and the latest complete pilot ERA5-Land week. Training remains the 116-district `closed_retrospective` grid. Set `DENGUE_SHADOW_MODE=1` to keep publishing inspection-only or training-only releases.
+
+The worker reads archived Observatorio captures. It does not scrape the live page and it does not invent a newer `available_at`. If CDC leaves `Actualización` unchanged for more than ten days, `cut-log` still fails so operators get the outage alert. That red cut-log run does not stall the panel worker: a previously archived national capture whose `completed_at_utc` is before the issue cutoff remains eligible, and the worker emits `observatorio-archive-stale` with the capture's own dates. If no complete national capture exists in the last three months, publication stays held.
 
 ## Recover safely
 

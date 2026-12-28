@@ -1,4 +1,4 @@
-"""Read only content-verified, private source captures for the three pilot departments."""
+"""Read content-verified, private source captures for the 25 national departments."""
 
 from __future__ import annotations
 
@@ -16,6 +16,37 @@ from dengue_panel.github import ARCHIVE_REPO, GitHub
 from dengue_panel.manifest import FeedError, check, cutoff, digest
 from dengue_panel.storage import verify
 
+# Canonical Observatorio department names and UBIGEO prefixes. Lima is ingested
+# from LIMA; LIMA REGION and LIMA METROPOLITANA are the published subsets.
+NATIONAL_DEPARTMENTS = {
+    "AMAZONAS": "01",
+    "ANCASH": "02",
+    "APURIMAC": "03",
+    "AREQUIPA": "04",
+    "AYACUCHO": "05",
+    "CAJAMARCA": "06",
+    "CALLAO": "07",
+    "CUSCO": "08",
+    "HUANCAVELICA": "09",
+    "HUANUCO": "10",
+    "ICA": "11",
+    "JUNIN": "12",
+    "LA LIBERTAD": "13",
+    "LAMBAYEQUE": "14",
+    "LIMA": "15",
+    "LORETO": "16",
+    "MADRE DE DIOS": "17",
+    "MOQUEGUA": "18",
+    "PASCO": "19",
+    "PIURA": "20",
+    "PUNO": "21",
+    "SAN MARTIN": "22",
+    "TACNA": "23",
+    "TUMBES": "24",
+    "UCAYALI": "25",
+}
+LIMA_SUBSETS = ("LIMA REGION", "LIMA METROPOLITANA")
+# Pilot departments remain the reviewed weather, population and closed-history scope.
 DEPARTMENTS = {"PIURA": "20", "LAMBAYEQUE": "14", "TUMBES": "24"}
 CLASSES = ("CONFIRMADO", "PROBABLE")
 CLOSED_YEAR = 2025
@@ -25,6 +56,8 @@ SEED_MONTHS = {
     "2023-03": "9ccd01efbfd2a2c8be293f03253cd68df78d2ec0d60039090319f09e7b3276c5",
     "2024-07": "70af219fd388bb09ae6f422d6642b4ec29ce44ffab3356135e3515d0ca812f25",
 }
+UNLOCATED = "999999"
+NATIONAL_PREFIXES = frozenset(NATIONAL_DEPARTMENTS.values())
 
 
 class VerifiedAssets:
@@ -107,7 +140,86 @@ def weeks(year):
     return last.days // 7
 
 
-def read_capture(archive, tag, meta, roster):
+def _index_files(meta):
+    files = {}
+    for row in meta["files"]:
+        if row["case_class"] not in CLASSES:
+            continue
+        key = (row["department"], row["case_class"])
+        check(key not in files, "Duplicate department export")
+        files[key] = row
+    return files
+
+
+def _lima_sources(files):
+    """Prefer canonical LIMA. Fall back to the two published subsets."""
+    if all(("LIMA", klass) in files for klass in CLASSES):
+        return ["LIMA"]
+    check(
+        all((name, klass) in files for name in LIMA_SUBSETS for klass in CLASSES),
+        "Expected LIMA or both Lima subset exports",
+    )
+    return list(LIMA_SUBSETS)
+
+
+def selected_exports(meta):
+    """Return the 25 canonical department exports, with Lima subset handling."""
+    files = _index_files(meta)
+    selected = []
+    for name, code in NATIONAL_DEPARTMENTS.items():
+        sources = _lima_sources(files) if name == "LIMA" else [name]
+        for source in sources:
+            for klass in CLASSES:
+                row = files.get((source, klass))
+                check(row is not None, f"Missing {source} {klass} export")
+                selected.append((code, source, klass, row))
+    present = {row["department"] for row in meta["files"] if row["case_class"] in CLASSES}
+    missing = [name for name in NATIONAL_DEPARTMENTS if name != "LIMA" and name not in present]
+    check(not missing, f"Incomplete national department list {missing}")
+    return selected
+
+
+def _read_matrix(archive, tag, row, year, last, code, target):
+    check(
+        row["last_week_with_tipo"] == f"{year}-SE{last}" and row["semana_corte"] == last,
+        "Source cut disagreement",
+    )
+    file = archive.get(tag, row["asset"], row["sha256"])
+    with file.open("rb") as data:
+        sheet = CalamineWorkbook.from_filelike(data).get_sheet_by_name("Distrito").to_python()
+    cols = [sheet[0].index(k) for k in ("UBIGEO", "Ano", "Semana", "Casos")]
+    districts = set()
+    for raw in sheet[1:]:
+        u, y, w, n = [raw[i] for i in cols]
+        u = str(u).zfill(6)
+        if u == UNLOCATED:
+            continue
+        if int(y) <= CLOSED_YEAR:
+            continue
+        check(y == int(y) and w == int(w), "Invalid week in matrix")
+        y, w = int(y), int(w)
+        check(
+            re.fullmatch(r"[0-9]{6}", u) is not None
+            and u[:2] == code
+            and u[:2] in NATIONAL_PREFIXES
+            and y <= year,
+            "Unexpected district or year",
+        )
+        districts.add(u)
+        if (y, w) > (year, last):
+            check(n in (0, "", None), "Nonzero after live cut")
+            continue
+        key = (u, y, w)
+        check(1 <= w <= weeks(y) and key not in target, "Duplicate or invalid coverage")
+        check(
+            isinstance(n, (int, float)) and int(n) == n and n >= 0,
+            "Blank or invalid matrix count",
+        )
+        target[key] = int(n)
+    return districts
+
+
+def read_capture(archive, tag, meta, roster=None):
     """Read every explicit matrix cell, preserve the cut and reject mismatched C/P coverage."""
     info = meta["summary"]
     year = info["slider_years"][-1]
@@ -115,50 +227,55 @@ def read_capture(archive, tag, meta, roster):
     cutoff(year, last)
     check(year > CLOSED_YEAR and info.get("cut_epi_year", year) == year, "Inconsistent open year")
     check(info.get("cut_epi_week", last) == last, "Inconsistent cut week")
-    files = [
-        r for r in meta["files"] if r["department"] in DEPARTMENTS and r["case_class"] in CLASSES
-    ]
-    check(
-        len(files) == 6 and len({(r["department"], r["case_class"]) for r in files}) == 6,
-        "Expected two case-class exports per pilot department",
-    )
     values = {c: {} for c in CLASSES}
-    for r in files:
+    districts = {c: set() for c in CLASSES}
+    lima_parts = {c: set() for c in CLASSES}
+    lima_canonical = {c: set() for c in CLASSES}
+    for code, source, klass, row in selected_exports(meta):
+        found = _read_matrix(archive, tag, row, year, last, code, values[klass])
+        districts[klass].update(found)
+        if source == "LIMA":
+            lima_canonical[klass] = found
+        elif source in LIMA_SUBSETS:
+            lima_parts[klass].update(found)
+    files = _index_files(meta)
+    if all(("LIMA", klass) in files for klass in CLASSES) and all(
+        (name, klass) in files for name in LIMA_SUBSETS for klass in CLASSES
+    ):
+        for klass in CLASSES:
+            union = set()
+            for name in LIMA_SUBSETS:
+                extra = {}
+                union.update(_read_matrix(archive, tag, files[name, klass], year, last, "15", extra))
+                for key, count in extra.items():
+                    check(values[klass].get(key) == count, "Lima subset disagrees with LIMA")
+            check(union == lima_canonical[klass], "LIMA differs from Lima subset districts")
+    elif lima_parts["CONFIRMADO"] or lima_parts["PROBABLE"]:
         check(
-            r["last_week_with_tipo"] == f"{year}-SE{last}" and r["semana_corte"] == last,
-            "Source cut disagreement",
+            lima_parts["CONFIRMADO"] == lima_parts["PROBABLE"],
+            "Lima subset case-class districts differ",
         )
-        code = DEPARTMENTS[r["department"]]
-        target = values[r["case_class"]]
-        file = archive.get(tag, r["asset"], r["sha256"])
-        with file.open("rb") as data:
-            sheet = CalamineWorkbook.from_filelike(data).get_sheet_by_name("Distrito").to_python()
-        cols = [sheet[0].index(k) for k in ("UBIGEO", "Ano", "Semana", "Casos")]
-        for row in sheet[1:]:
-            u, y, w, n = [row[i] for i in cols]
-            if int(y) <= CLOSED_YEAR:
-                continue
-            check(y == int(y) and w == int(w), "Invalid week in matrix")
-            y, w = int(y), int(w)
-            check(u in roster and u.startswith(code) and y <= year, "Unexpected district or year")
-            if (y, w) > (year, last):
-                check(n in (0, "", None), "Nonzero after live cut")
-                continue
-            key = (u, y, w)
-            check(1 <= w <= weeks(y) and key not in target, "Duplicate or invalid coverage")
-            check(
-                isinstance(n, (int, float)) and int(n) == n and n >= 0,
-                "Blank or invalid matrix count",
-            )
-            target[key] = int(n)
     c, p = values.values()
-    expected = len(roster) * (sum(weeks(y) for y in range(CLOSED_YEAR + 1, year)) + last)
-    check(c.keys() == p.keys() and len(c) == expected, "Pilot coverage mismatch")
+    roster = districts["CONFIRMADO"]
+    check(roster and roster == districts["PROBABLE"], "National district roster mismatch")
+    check({u[:2] for u in roster} == NATIONAL_PREFIXES, "Capture does not cover 25 departments")
+    expected = {
+        (u, y, w)
+        for u in roster
+        for y in range(CLOSED_YEAR + 1, year + 1)
+        for w in range(1, (last if y == year else weeks(y)) + 1)
+    }
+    check(c.keys() == p.keys() == expected, "National coverage mismatch")
     return {k: (v, p[k]) for k, v in c.items()}
 
 
-def latest_capture(archive, before, roster):
-    """A repeated identical matrix is a heartbeat. Keep its first capture time."""
+def latest_capture(archive, before, roster=None):
+    """A repeated identical matrix is a heartbeat. Keep its first capture time.
+
+    The worker reads archived captures. A stale live Observatorio page does not
+    invent a newer available_at and does not block a previously verified capture
+    whose completed_at_utc is still before the issue cutoff.
+    """
     latest = None
     for tag, meta, at in archive.captures(before):
         cut = (meta["summary"]["slider_years"][-1], meta["summary"]["semana_corte"])
@@ -174,6 +291,13 @@ def latest_capture(archive, before, roster):
             "available_at": at,
             "id": meta["stamp"],
             "digest": hashlib.sha256(json.dumps(meta, sort_keys=True).encode()).hexdigest(),
+            "actualizacion": meta["summary"].get("actualizacion")
+            or meta["summary"].get("published_on"),
+            "fecha_corte": meta["summary"].get("fecha_corte"),
         }
     check(latest is not None, "No full eligible archive capture in the last three months")
     return latest
+
+
+def districts_of(capture):
+    return {ubigeo for ubigeo, _, _ in capture["values"]}
