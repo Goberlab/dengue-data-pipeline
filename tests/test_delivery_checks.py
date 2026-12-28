@@ -75,7 +75,7 @@ def test_duplicate_frame_key_across_partitions_rejected(stage):
 def test_stale_weather_cannot_replace_exact_week(stage):
     folder = stage(forecast=True)
     edit(folder, forecast_weeks={"cases": ["2025-W53"], "era5": ["2026-W01"]})
-    with pytest.raises(FeedError, match="Incomplete pilot coverage for tmean"):
+    with pytest.raises(FeedError, match="Incomplete weather coverage for tmean"):
         publish(folder)
     edit(folder, forecast_weeks={"cases": ["2025-W53"], "era5": ["2026-W49"]})
     with pytest.raises(FeedError, match="extends past"):

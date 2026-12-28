@@ -16,9 +16,13 @@ dengue = "dengue_panel.cli:main"
 worker = [
     "cdsapi>=0.7.7,<0.8",
     "ecmwf-datastores-client==0.6.0",
+    "geopandas>=1.2.1",
     "netcdf4==1.7.5.1.post1",
     "numpy==2.5.5",
+    "pyogrio>=0.13.0",
     "python-calamine==0.10.0",
+    "rasterio>=1.5.2",
+    "shapely>=2.2.0",
 ]
 
 [build-system]

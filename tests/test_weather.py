@@ -50,7 +50,7 @@ def test_one_job_across_restarts(tmp_path, monkeypatch):
     client.remote.status = "running"
     assert weather.step(client, tmp_path, today) == "running"
     client.remote.status = "successful"
-    monkeypatch.setattr(weather, "validate_month", lambda p, m, d: None)
+    monkeypatch.setattr(weather, "validate_month", lambda *a, **k: None)
     assert weather.step(client, tmp_path, today) == "complete"
     assert client.started == 1
     saved = json.loads((tmp_path / "2026-12-06.json").read_bytes())

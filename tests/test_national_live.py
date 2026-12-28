@@ -226,6 +226,23 @@ def worker_mocks(monkeypatch):
         if a.table != "forecast_inputs" and a.name != "population.parquet"
     } | _copy_training(base, folder))
     monkeypatch.setattr(panel, "observations", lambda checkpoint, climate, gate, roster: (climate_rows(roster), {"wx": "stamp"}))
+    monkeypatch.setattr(panel, "national_observations", lambda weights, climate, gate, roster: (climate_rows(roster), {"wx": "stamp"}))
+    catalog = {
+        ubigeo: [
+            {
+                "ubigeo": ubigeo,
+                "reference_year": 2026,
+                "population": 2000,
+                "population_release_id": "inei-proyecciones-2018-2026",
+                "available_at": _stamp(),
+                "area_level": "district",
+            }
+        ]
+        for ubigeo in NATIONAL
+    }
+    monkeypatch.setattr(panel, "locate_population", lambda root: Path("national-population"))
+    monkeypatch.setattr(panel, "load_districts", lambda path: catalog)
+    monkeypatch.setattr(panel, "locate_weights", lambda root, name: None)
     monkeypatch.setattr(panel, "national_closed_positives", lambda archive, roster: {("010101", 2024, 10): 5})
     monkeypatch.setattr(panel, "latest_capture", lambda archive, gate: live_capture())
     return checkpoint
@@ -486,6 +503,7 @@ def test_national_export_promote_and_forecast_sync(tmp_path, paths, worker_mocks
     live = [row for row in amazon if row["epi_year"] == 2026]
     assert live and all(row["cases_total"] == 2 and row["cases_status"] == "recorded" for row in live)
     assert all(row["tmean"] is None and row["ptot_era5"] is None for row in amazon)
+    assert all(row.get("ptot_chirps") is None for row in amazon)
     closed = next(row for row in amazon if row["epi_year"] == 2024 and row["epi_week"] == 10)
     assert closed["cases_total"] == 5 and closed["cases_status"] == "recorded"
     missing = next(row for row in amazon if row["epi_year"] == 2024 and row["epi_week"] == 11)
@@ -493,16 +511,51 @@ def test_national_export_promote_and_forecast_sync(tmp_path, paths, worker_mocks
     pilot = inputs.filter(pc.equal(inputs["ubigeo"], PILOT[0])).to_pylist()
     assert any(row["tmean"] == 24.0 for row in pilot)
     population = receipt_build.table("population").to_pylist()
-    amazon_pop = next(row for row in population if row["ubigeo"] == "010101")
-    pilot_pop = next(row for row in population if row["ubigeo"] == PILOT[0])
-    assert amazon_pop["population"] is None
-    assert pilot_pop["population"] == 1000
+    issue_year, issue_week = int(_issue()[:4]), int(_issue()[-2:])
+    current = [
+        row
+        for row in population
+        if row["issue_epi_year"] == issue_year and row["issue_epi_week"] == issue_week
+    ]
+    amazon_pop = next(row for row in current if row["ubigeo"] == "010101")
+    pilot_pop = next(row for row in current if row["ubigeo"] == PILOT[0])
+    assert amazon_pop["population"] == 2000
+    assert amazon_pop["population_release_id"] == "inei-proyecciones-2018-2026"
+    assert pilot_pop["population"] == 2000
     command = subprocess.run(
         ["dengue", "sync", "--require", "forecast"], capture_output=True, check=False
     )
     assert command.returncode == 0
     cli = json.loads(command.stdout)
     assert "forecast" in cli["ready_for"]
+
+
+def test_national_climate_fills_non_pilot_districts(tmp_path, paths, worker_mocks, monkeypatch):
+    publish_base(tmp_path)
+    base = sync()
+    weights = tmp_path / "weights_era5_land.parquet"
+    weights.write_bytes(b"weights")
+    (tmp_path / "national").mkdir()
+    monkeypatch.setattr(panel, "locate_weights", lambda root, name: weights if "era5" in name else None)
+    staging = tmp_path / "climate"
+    staging.mkdir()
+    panel.export(
+        staging,
+        base,
+        archive=object(),
+        checkpoint=worker_mocks,
+        climate=tmp_path,
+        issue_week=_issue(),
+        national_weights=weights,
+    )
+    panel.promote(staging, base, upload=False)
+    publish(staging)
+    amazon = [
+        row
+        for row in sync().table("forecast_inputs").to_pylist()
+        if row["ubigeo"] == "010101" and row["tmean"] is not None
+    ]
+    assert amazon and all(row["tmean"] == 24.0 for row in amazon)
 
 
 def test_held_live_zeros_stay_null(tmp_path, paths, worker_mocks, monkeypatch):
