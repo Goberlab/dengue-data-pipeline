@@ -17,7 +17,7 @@ import pytest
 
 pytest.importorskip("python_calamine")
 
-from dengue_panel import NotReady, sync
+from dengue_panel import FeedError, NotReady, sync
 from dengue_panel.manifest import issue_cutoff
 from dengue_panel.publisher import publish
 from dengue_panel.validation import INPUT, LABEL, POPULATION, UTC
@@ -242,6 +242,89 @@ def _copy_training(base, folder):
     return files
 
 
+def _national_sheets(
+    tmp_path,
+    monkeypatch,
+    *,
+    year=2026,
+    last=31,
+    typed=None,
+    semana=None,
+    omit_district=None,
+):
+    """Build a national Observatorio capture. typed/semana override one export."""
+    files = []
+    sheets = {}
+    typed = typed or {}
+    semana = semana or {}
+
+    def add(department, klass, districts):
+        asset = f"{department}_{klass}.xlsx"
+        files.append(
+            {
+                "department": department,
+                "case_class": klass,
+                "asset": asset,
+                "sha256": "d" * 64,
+                "semana_corte": semana.get((department, klass), last),
+                "last_week_with_tipo": typed.get((department, klass), f"{year}-SE{last:02d}"),
+            }
+        )
+        rows = [["UBIGEO", "Ano", "Semana", "Casos"]]
+        skip = omit_district.get((department, klass)) if omit_district else None
+        for ubigeo in districts:
+            if ubigeo == skip:
+                continue
+            for week in range(1, last + 1):
+                rows.append([ubigeo, year, week, 1])
+            rows.append([ubigeo, year, last + 1, 0])
+        sheets[asset] = rows
+
+    for name, code in NATIONAL_DEPARTMENTS.items():
+        districts = ["150101", "150122"] if name == "LIMA" else [f"{code}0101"]
+        for klass in CLASSES:
+            add(name, klass, districts)
+    for klass in CLASSES:
+        add("LIMA REGION", klass, ["150122"])
+        add("LIMA METROPOLITANA", klass, ["150101"])
+
+    class Sheet:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def to_python(self):
+            return self.rows
+
+    class Book:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def get_sheet_by_name(self, name):
+            assert name == "Distrito"
+            return Sheet(self.rows)
+
+    def get(tag, asset, expected=None):
+        path = tmp_path / asset
+        path.write_bytes(b"xlsx")
+        return path
+
+    monkeypatch.setattr(
+        archive.CalamineWorkbook,
+        "from_filelike",
+        lambda data: Book(sheets[Path(data.name).name]),
+    )
+    meta = {
+        "summary": {
+            "slider_years": [2018, year],
+            "semana_corte": last,
+            "cut_epi_year": year,
+            "cut_epi_week": last,
+        },
+        "files": files,
+    }
+    return SimpleNamespace(get=get), meta
+
+
 def test_read_capture_covers_canonical_departments_and_lima_subsets(tmp_path, monkeypatch):
     year, last = 2026, 1
     files = []
@@ -307,6 +390,54 @@ def test_read_capture_covers_canonical_departments_and_lima_subsets(tmp_path, mo
     assert {code[:2] for code in districts} == set(NATIONAL_DEPARTMENTS.values())
     assert values["150101", 2026, 1] == (1, 1)
     assert ("150101", 2026, 2) not in values
+
+
+def test_read_capture_allows_lagging_or_blank_last_week_with_tipo(tmp_path, monkeypatch):
+    archive_api, meta = _national_sheets(
+        tmp_path,
+        monkeypatch,
+        last=31,
+        typed={
+            ("PUNO", "CONFIRMADO"): "2026-SE30",
+            ("TACNA", "PROBABLE"): None,
+            ("HUANCAVELICA", "CONFIRMADO"): "",
+            ("MOQUEGUA", "PROBABLE"): "2025-SE52",
+        },
+    )
+    values = read_capture(archive_api, "tag", meta)
+    assert values["210101", 2026, 31] == (1, 1)
+    assert values["230101", 2026, 31] == (1, 1)
+    assert values["090101", 2026, 31] == (1, 1)
+    assert values["180101", 2026, 31] == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "typed, semana",
+    [
+        ({("PUNO", "CONFIRMADO"): "2026-SE32"}, None),
+        ({("TACNA", "PROBABLE"): "2027-SE01"}, None),
+        ({("PUNO", "CONFIRMADO"): "2026-SE99"}, None),
+        ({("PUNO", "CONFIRMADO"): "SE30"}, None),
+        (None, {("MOQUEGUA", "CONFIRMADO"): 30}),
+    ],
+)
+def test_read_capture_rejects_cut_disagreement(tmp_path, monkeypatch, typed, semana):
+    archive_api, meta = _national_sheets(
+        tmp_path, monkeypatch, last=31, typed=typed, semana=semana
+    )
+    with pytest.raises(FeedError, match="Source cut disagreement"):
+        read_capture(archive_api, "tag", meta)
+
+
+def test_read_capture_keeps_matching_class_districts(tmp_path, monkeypatch):
+    archive_api, meta = _national_sheets(
+        tmp_path,
+        monkeypatch,
+        last=31,
+        omit_district={("PUNO", "PROBABLE"): "210101"},
+    )
+    with pytest.raises(FeedError, match="National district roster mismatch"):
+        read_capture(archive_api, "tag", meta)
 
 
 def test_latest_capture_uses_archived_cut_when_publication_is_stale(monkeypatch):

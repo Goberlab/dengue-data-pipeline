@@ -58,6 +58,8 @@ SEED_MONTHS = {
 }
 UNLOCATED = "999999"
 NATIONAL_PREFIXES = frozenset(NATIONAL_DEPARTMENTS.values())
+# Archiver writes YYYY-SEww with a zero-padded week. Accept one or two digits.
+LAST_WEEK_WITH_TIPO = re.compile(r"([0-9]{4})-SE([0-9]{1,2})")
 
 
 class VerifiedAssets:
@@ -179,11 +181,28 @@ def selected_exports(meta):
     return selected
 
 
+def _typed_week(value):
+    """Parse last_week_with_tipo. None or blank means the export has no typed week."""
+    if value in (None, ""):
+        return None
+    check(isinstance(value, str), "Source cut disagreement")
+    match = LAST_WEEK_WITH_TIPO.fullmatch(value)
+    check(match is not None, "Source cut disagreement")
+    typed_year, typed_week = int(match.group(1)), int(match.group(2))
+    try:
+        cutoff(typed_year, typed_week)
+    except FeedError as exc:
+        raise FeedError("Source cut disagreement") from exc
+    return typed_year, typed_week
+
+
 def _read_matrix(archive, tag, row, year, last, code, target):
-    check(
-        row["last_week_with_tipo"] == f"{year}-SE{last}" and row["semana_corte"] == last,
-        "Source cut disagreement",
-    )
+    # semana_corte is the official Observatorio cut. last_week_with_tipo is the
+    # last week whose Tipo caso is filled in that department-class export, so a
+    # low-incidence department can lag the cut or have no typed week at all.
+    check(row["semana_corte"] == last, "Source cut disagreement")
+    typed = _typed_week(row.get("last_week_with_tipo"))
+    check(typed is None or typed <= (year, last), "Source cut disagreement")
     file = archive.get(tag, row["asset"], row["sha256"])
     with file.open("rb") as data:
         sheet = CalamineWorkbook.from_filelike(data).get_sheet_by_name("Distrito").to_python()
