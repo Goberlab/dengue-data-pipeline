@@ -24,9 +24,9 @@ The command refuses a workbook whose bytes differ from the pinned checksum.
 ## Climate weights
 
 - **Boundaries.** INEI IDE district layer, [Distrito.rar](https://ide.inei.gob.pe/files/Distrito.rar). RAR SHA-256 `ae22428029000d801b3d68afd0914ba94ca40a789a9b56231f6131a75abb9654`. Extracted `DISTRITO.gpkg` SHA-256 `b4b6485e4161ce4413bf118f39411071f7627d979a4c271acb35103f1d3e2756`. 1,890 polygons.
-- **Population grid.** GHS-POP R2023A, epoch 2020, 3 arc-seconds, CC BY 4.0 (JRC). The official JRC FTP was unavailable on 28 December 2026; the rebuild window-reads the same grid from the public COG `https://s3-west.nrp-nautilus.io/public-population/ghs-pop-2020-cog.tif` and caches a Peru mosaic under `data/`.
+- **Population grid.** GHS-POP R2023A, epoch 2020, 3 arc-seconds, CC BY 4.0 (JRC). The official JRC FTP was unavailable on 28 December 2026; the rebuild window-reads the same grid from the public COG `https://s3-west.nrp-nautilus.io/public-population/ghs-pop-2020-cog.tif` through `/vsicurl/`, writes a float32 Peru mosaic in blocks, and caches it under the panel volume. If the remote window read fails, the worker downloads the COG to that cache with retries and reads the local file.
 - **Rule.** Population-weighted mean with nearest-land reassignment, matching the pilot decision in ticket #24. ERA5-Land uses the 0.1° grid; CHIRPS v3 uses 0.05°.
-- **Pinned weights.** ERA5-Land `546b8ae3e62c76cd294c2276d9d0dd9086eb93a5a7804155e6606df3ac4c79d0`. CHIRPS `c4855c1716a3b3650bf021ac46411ea38df61ba3e7cb4d72c0d50353f385133e`.
+- **Pinned weights.** ERA5-Land `643f934708603acd14651c54f43e0c68912f706ece49a5c52fb250d9efe70787`. CHIRPS `484734e18066bd16cbcea2046e5cc57d7b0a429ab4a823a8ea01012ae56533b9`. The blocked float32 rebuild matches the previous tables within 6e-9.
 - **Gaps.** `160405` and any other district absent from the 1,890-polygon file have no climate weights. Those panel cells stay null.
 
 ## Weather downloads

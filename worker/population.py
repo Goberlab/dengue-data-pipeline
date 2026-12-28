@@ -169,7 +169,7 @@ def download(dest: Path) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and sha(dest) == SOURCE_SHA256:
         return dest
-    tmp = dest.with_suffix(".part")
+    tmp = dest.with_name(dest.name + ".part")
     request = urllib.request.Request(SOURCE_URL, headers={"User-Agent": "Goberlab-dengue-data-pipeline/1"})
     with urllib.request.urlopen(request, timeout=120) as response, tmp.open("wb") as out:
         while chunk := response.read(1024 * 1024):

@@ -42,7 +42,9 @@ from .population import issue_rows, load_districts
 from .population import locate as locate_population
 from .precip import observations as chirps_observations
 from .weather import event, sha
+from .cache_files import clean_orphan_parts
 from .daily import run_live
+from .gdal_env import gdal_error_text
 from .national import ensure as ensure_national
 from .runtime import LockBusy, backoff_seconds, daily_due, volume_lock
 from .weights import locate as locate_weights
@@ -524,7 +526,13 @@ def prepare_national(root: Path) -> bool:
         ensure_national(root)
         return True
     except Exception as exc:  # noqa: BLE001 - keep the worker alive for the next retry
-        event("national-reference-failed", error=type(exc).__name__)
+        event(
+            "national-reference-failed",
+            error=type(exc).__name__,
+            message=str(exc),
+            gdal=gdal_error_text(exc),
+            traceback=traceback.format_exc(),
+        )
         return False
 
 
@@ -537,7 +545,12 @@ def run_daily(root: Path) -> dict | None:
         event("daily-run-complete", primary=report.get("primary_if_published"), stamp=report.get("stamp"))
         return report
     except Exception as exc:  # noqa: BLE001
-        event("daily-run-failed", error=type(exc).__name__)
+        event(
+            "daily-run-failed",
+            error=type(exc).__name__,
+            message=str(exc),
+            traceback=traceback.format_exc(),
+        )
         return None
 
 
@@ -545,6 +558,9 @@ def main():
     root = Path(os.environ.get("DENGUE_STATE", "/data/panel"))
     climate = Path(os.environ.get("DENGUE_WEATHER", "/data/weather"))
     root.mkdir(parents=True, exist_ok=True)
+    removed = clean_orphan_parts(root)
+    if removed:
+        event("national-cache-parts-removed", files=removed)
     failures = 0
     last_daily = None
     national_ready = False
