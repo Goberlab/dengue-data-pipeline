@@ -37,17 +37,18 @@ The empty panel series came from the live export rule that wrote a covered zero 
 
 ## Daily run
 
-Another team schedules the job. From a checkout with the worker extra:
+The panel worker schedules the job itself. Dokploy does not need a separate cron. The clock is `America/Lima` through `zoneinfo`, not the container UTC clock. Default slot: 09:00 Lima (`DENGUE_DAILY_AT`).
 
 ```sh
+uv run --locked --extra worker python -m worker.daily --live --archive data/daily-archive
 uv run --locked --extra worker python -m worker.daily \
   --from-fixtures tests/fixtures/daily \
   --archive data/daily-archive
 ```
 
-A production capture uses the same archive layout after a live download. Each run writes `sala-diaria-YYYY-MM-DD/<stamp>/meta.json` and `metaxenicas-YYYY-MM-DD/<stamp>/meta.json`. A stamp directory is never overwritten. Later revisions of the same cut get a new stamp.
+A production capture reads each public Shiny page, records the printed cut, and writes `sala-diaria-YYYY-MM-DD/<stamp>/meta.json`, `metaxenicas-YYYY-MM-DD/<stamp>/meta.json` and `observatorio-YYYY-MM-DD/<stamp>/meta.json`. A stamp directory is never overwritten. Later revisions of the same cut get a new stamp. Each meta records source, cut and digest. District matrices still come from a quality-passing UBIGEO export; until then Observatorio archive captures remain the published district source.
 
-Point the panel worker at that archive with `DENGUE_DAILY_CAPTURES`. If the variable is unset, the worker keeps reading the Observatorio archive only. A capture that fails quality is stored and skipped. Publication uses the next source that passes. If Observatorio also fails, the worker holds the pin.
+Point the panel worker at that archive with `DENGUE_DAILY_CAPTURES` (Compose defaults to `/data/panel/daily-archive`). After a daily run the panel publishes a new pin only when the live datum changed. A capture that fails quality is stored and skipped. Publication uses the next source that passes. If all three sources fail, the worker logs `daily-sources-failed` and keeps the previous pin. The process stays up and retries with backoff.
 
 Optional `forecast_inputs` columns, ignored by older readers:
 

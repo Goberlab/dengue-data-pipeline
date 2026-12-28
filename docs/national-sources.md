@@ -34,3 +34,5 @@ The command refuses a workbook whose bytes differ from the pinned checksum.
 ERA5-Land continues to use `DENGUE_CDS_KEY`. The submitter requests the national box `[0.0, -81.6, -18.5, -68.6]` into `weather/national` and keeps the existing pilot queue for the training checkpoint. Requests stay one at a time. CHIRPS remains a public read. No new credential is required.
 
 If `DENGUE_CDS_KEY` is absent, the national ERA5 path stays unimplemented at runtime: the code and fixture tests are in place, and live national temperature and humidity wait for the production key already used by the pilot worker.
+
+The panel container builds this reference on first start. See [worker.md](worker.md).

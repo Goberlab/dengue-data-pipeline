@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -41,6 +42,9 @@ from .population import issue_rows, load_districts
 from .population import locate as locate_population
 from .precip import observations as chirps_observations
 from .weather import event, sha
+from .daily import run_live
+from .national import ensure as ensure_national
+from .runtime import LockBusy, backoff_seconds, daily_due, volume_lock
 from .weights import locate as locate_weights
 
 HISTORY_START = 2023
@@ -477,12 +481,23 @@ def refresh(root: Path, climate: Path, now: datetime):
         )
     )
     needs_ready = (not shadow_mode()) and not base.release.forecast_ready
+    daily = daily_root()
+    needs_daily = False
+    if daily and daily.is_dir():
+        reports = sorted(daily.glob("daily-report-*.json"))
+        marker = root / "daily-published.json"
+        latest = reports[-1] if reports else None
+        previous = json.loads(marker.read_text()).get("report") if marker.is_file() else None
+        if latest and latest.name != previous:
+            report = json.loads(latest.read_text())
+            needs_daily = report.get("primary_if_published") not in (None, "none")
     if (
         base.issue_week == issue
         and training_weather is None
         and reviewed
         and not needs_national
         and not needs_ready
+        and not needs_daily
     ):
         event("up-to-date", issue=issue, pin=base.pin)
         return
@@ -495,17 +510,64 @@ def refresh(root: Path, climate: Path, now: datetime):
     installed = sync(FEED_URL, cache=cache)
     check(installed.pin == pin, "New release not visible to independent fetch")
     event("published", issue=issue, pin=pin, ready_for=installed.receipt()["ready_for"])
+    daily = daily_root()
+    if daily and daily.is_dir():
+        reports = sorted(daily.glob("daily-report-*.json"))
+        if reports:
+            (root / "daily-published.json").write_text(
+                json.dumps({"report": reports[-1].name, "pin": pin}) + "\n"
+            )
+
+
+def prepare_national(root: Path) -> bool:
+    try:
+        ensure_national(root)
+        return True
+    except Exception as exc:  # noqa: BLE001 - keep the worker alive for the next retry
+        event("national-reference-failed", error=type(exc).__name__)
+        return False
+
+
+def run_daily(root: Path) -> dict | None:
+    archive = Path(os.environ.get("DENGUE_DAILY_CAPTURES", str(root / "daily-archive")))
+    archive.mkdir(parents=True, exist_ok=True)
+    os.environ.setdefault("DENGUE_DAILY_CAPTURES", str(archive))
+    try:
+        report = run_live(archive)
+        event("daily-run-complete", primary=report.get("primary_if_published"), stamp=report.get("stamp"))
+        return report
+    except Exception as exc:  # noqa: BLE001
+        event("daily-run-failed", error=type(exc).__name__)
+        return None
 
 
 def main():
     root = Path(os.environ.get("DENGUE_STATE", "/data/panel"))
     climate = Path(os.environ.get("DENGUE_WEATHER", "/data/weather"))
     root.mkdir(parents=True, exist_ok=True)
+    failures = 0
+    last_daily = None
+    national_ready = False
     while True:
         try:
-            with storage.writing(root):
-                refresh(root, climate, datetime.now(UTC))
-            interval = 3600
+            with volume_lock(root, timeout=60):
+                if not national_ready:
+                    national_ready = prepare_national(root)
+                if daily_due(last_run=last_daily):
+                    run_daily(root)
+                    last_daily = datetime.now(UTC)
+                with storage.writing(root):
+                    refresh(root, climate, datetime.now(UTC))
+            if not national_ready:
+                failures += 1
+                interval = backoff_seconds(failures)
+            else:
+                failures = 0
+                interval = 3600
+        except LockBusy:
+            event("runtime-lock-busy")
+            failures += 1
+            interval = backoff_seconds(failures)
         except Exception as exc:  # noqa: BLE001 - provider exceptions can include signed URLs
             match = re.search(r"HTTP (\d{3})", str(exc)) if isinstance(exc, FeedError) else None
             stack = traceback.extract_tb(exc.__traceback__)
@@ -516,7 +578,8 @@ def main():
                 operation=stack[-2].name if len(stack) > 1 else stack[-1].name,
                 line=stack[-2].lineno if len(stack) > 1 else stack[-1].lineno,
             )
-            interval = 900
+            failures += 1
+            interval = backoff_seconds(failures)
         time.sleep(interval)
 
 
