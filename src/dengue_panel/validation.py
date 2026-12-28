@@ -256,22 +256,24 @@ def _validate(con, release: Release, root: Path) -> None:
             not weather_without_population.fetchall(),
             "No eligible population for a weather-covered district",
         )
-        weather_gap = con.sql("""
-            SELECT 1 FROM forecast_inputs
-            WHERE ubigeo IN (SELECT DISTINCT ubigeo FROM forecast_inputs WHERE tmean IS NOT NULL)
-            GROUP BY issue_epi_year,issue_epi_week,ubigeo
-            HAVING count(tmean)=0 LIMIT 1""")
-        check(not weather_gap.fetchall(), "Missing weather history for a weather-covered district")
+        # Incomplete national ERA5 history stays null. The requested forecast
+        # weather week is checked above. Training inputs still need a full series.
         weather_share = con.sql("""
             WITH roster AS (SELECT count(DISTINCT ubigeo) AS n FROM forecast_inputs),
             known AS (SELECT count(DISTINCT ubigeo) AS n FROM forecast_inputs WHERE tmean IS NOT NULL)
             SELECT known.n, roster.n FROM known, roster
         """).fetchall()
         wx_covered, wx_total = weather_share[0]
-        # Pilot-only releases remain valid. National weather, once present, must
-        # cover nearly every forecast district; documented polygon gaps stay null.
-        if wx_total and wx_covered > 116:
-            check(wx_covered / wx_total >= 0.95, "National weather coverage below 95%")
+        if wx_total and wx_covered > 116 and release.forecast_weeks:
+            requested = release.forecast_weeks.era5[-1]
+            week_share = con.execute(
+                """
+                SELECT count(DISTINCT ubigeo) FROM forecast_inputs
+                WHERE epi_year=? AND epi_week=? AND tmean IS NOT NULL
+                """,
+                [int(requested[:4]), int(requested[-2:])],
+            ).fetchall()[0][0]
+            check(week_share / wx_total >= 0.95, "National weather coverage below 95%")
     if release.training_mode:
         check(
             con.sql("SELECT count(cases_total) FROM training_labels").fetchall()[0][0] > 0,

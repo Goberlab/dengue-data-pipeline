@@ -10,6 +10,7 @@ from pathlib import Path
 
 from dengue_panel.manifest import check, json_bytes
 
+from .cache_files import clean_orphan_parts
 from .population import TABLE_SHA256, download as download_population
 from .population import prepare as prepare_population
 from .weather import event, sha
@@ -85,6 +86,9 @@ def ensure(root: Path, *, cache: Path | None = None) -> dict:
     work.mkdir(parents=True)
     cache = cache or (root / "national-cache")
     cache.mkdir(parents=True, exist_ok=True)
+    removed = clean_orphan_parts(root) + clean_orphan_parts(cache) + clean_orphan_parts(work)
+    if removed:
+        event("national-cache-parts-removed", files=removed)
     event("national-reference-start", version=VERSION)
     raw = work / "raw"
     raw.mkdir()

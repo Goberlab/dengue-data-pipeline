@@ -9,7 +9,10 @@ def test_national_failure_is_logged_and_returns_false(tmp_path, monkeypatch, cap
 
     monkeypatch.setattr("worker.panel.ensure_national", boom)
     assert prepare_national(tmp_path) is False
-    assert "national-reference-failed" in capsys.readouterr().out
+    logged = capsys.readouterr().out
+    assert "national-reference-failed" in logged
+    assert "download failed" in logged
+    assert "Traceback" in logged
 
 
 def test_daily_failure_is_logged_and_returns_none(tmp_path, monkeypatch, capsys):

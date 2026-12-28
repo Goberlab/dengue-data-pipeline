@@ -39,3 +39,7 @@ jobs:
             -c 'import rasterio, geopandas, pyogrio'
           docker run --rm --entrypoint /bin/sh dengue-worker:ci \
             -c 'command -v unar >/dev/null || command -v bsdtar >/dev/null'
+      - name: Smoke-test remote GHS-POP COG window
+        run: |
+          docker run --rm --entrypoint /app/.venv/bin/python dengue-worker:ci \
+            -c 'from worker.weights import smoke_cog_window; print(smoke_cog_window())'
