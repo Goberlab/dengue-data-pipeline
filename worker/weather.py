@@ -19,23 +19,28 @@ DATASET = "reanalysis-era5-land"
 SEEDED = {"2023-03", "2024-07"}  # pilot-inputs-2026-12, verified independently on read
 START = date(2022, 8, 1)
 VARIABLES = ["2m_temperature", "2m_dewpoint_temperature", "total_precipitation"]
+PILOT_AREA = [-3.2, -81.5, -7.4, -78.8]
+# North, west, south, east. Covers every Peruvian district on the 0.1° ERA5-Land grid.
+NATIONAL_AREA = [0.0, -81.6, -18.5, -68.6]
+NATIONAL_START = date(2023, 1, 1)
 
 
 def event(state, **details):
     print("DENGUE_EVENT", json.dumps(dict(state=state, **details)), flush=True)
 
 
-def work(today: date):
+def work(today: date, start: date = START, seeded: set[str] | None = None):
     """Weekly refresh, then the training window, then the remaining months."""
     # A completed Sunday to Saturday week plus an extra UTC day for Lima rain.
     last = today - timedelta(days=7)
     last -= timedelta(days=last.isoweekday() % 7)
+    skip = SEEDED if seeded is None else seeded
     months = {}
-    for y in range(START.year, last.year + 1):
+    for y in range(start.year, last.year + 1):
         for m in range(1, 13):
-            start = date(y, m, 1)
-            month = start.strftime("%Y-%m")
-            if not START <= start <= last or month in SEEDED:
+            begin = date(y, m, 1)
+            month = begin.strftime("%Y-%m")
+            if not start <= begin <= last or month in skip:
                 continue
             through = min(last, date(y, m, calendar.monthrange(y, m)[1]))
             months[month] = through.day
@@ -45,7 +50,7 @@ def work(today: date):
         yield month, months[month]
 
 
-def request(month, days):
+def request(month, days, area=None):
     return {
         "variable": VARIABLES,
         "year": month[:4],
@@ -54,31 +59,43 @@ def request(month, days):
         "time": [f"{h:02}:00" for h in range(24)],
         "data_format": "netcdf",
         "download_format": "unarchived",
-        "area": [-3.2, -81.5, -7.4, -78.8],
+        "area": list(PILOT_AREA if area is None else area),
     }
 
 
-def validate_month(path: Path, month: str, days: int):
+def grid_axes(area):
+    import numpy as np
+
+    north, west, south, east = area
+    lats = np.round(np.arange(north, south - 0.01, -0.1), 10)
+    lons = np.round(np.arange(west, east + 0.01, 0.1), 10)
+    return lats, lons
+
+
+def validate_month(path: Path, month: str, days: int, area=None):
     import netCDF4
     import numpy as np
 
     first = datetime.fromisoformat(month + "-01T00:00:00+00:00")
     times = int(first.timestamp()) + np.arange(days * 24, dtype=np.int64) * 3600
+    expected = [area] if area is not None else [PILOT_AREA, NATIONAL_AREA]
     with netCDF4.Dataset(path) as ds:
         check(
             ds["valid_time"].units == "seconds since 1970-01-01"
             and np.array_equal(ds["valid_time"][:], times),
             "Missing or duplicated weather hours",
         )
-        check(
-            np.allclose(ds["latitude"][:], np.arange(-3.2, -7.41, -0.1))
-            and np.allclose(ds["longitude"][:], np.arange(-81.5, -78.79, 0.1)),
-            "Grid mismatch",
-        )
+        matched = None
+        for candidate in expected:
+            lats, lons = grid_axes(candidate)
+            if np.allclose(ds["latitude"][:], lats) and np.allclose(ds["longitude"][:], lons):
+                matched = (len(lats), len(lons))
+                break
+        check(matched is not None, "Grid mismatch")
         for name, unit in (("t2m", "K"), ("d2m", "K"), ("tp", "m")):
             var = ds[name]
             check(
-                var.shape == (len(times), 43, 28) and var.units == unit, "Invalid weather variables"
+                var.shape == (len(times), *matched) and var.units == unit, "Invalid weather variables"
             )
             values = var[:].filled(np.nan)
             check(np.isfinite(values).any(axis=(1, 2)).all(), "Weather hour has no values")
@@ -89,8 +106,8 @@ def sha(path: Path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def next_request(root: Path, today: date):
-    for month, days in work(today):
+def next_request(root: Path, today: date, start: date = START, seeded: set[str] | None = None):
+    for month, days in work(today, start=start, seeded=seeded):
         path = root / f"{month}-{days:02}.json"
         if not path.exists():
             return {"month": month, "days": days}
@@ -103,20 +120,21 @@ def next_request(root: Path, today: date):
         )
 
 
-def step(client, root: Path, today: date):
+def step(client, root: Path, today: date, *, area=None, start: date = START, seeded=None):
     """Keep a durable marker across submission and a job ID across restarts."""
     state = root / "pending.json"
+    area = PILOT_AREA if area is None else area
     if state.exists():
         item = json.loads(state.read_bytes())
         check("id" in item, "Ambiguous submission. Inspect CDS before resuming.")
     else:
-        item = next_request(root, today)
+        item = next_request(root, today, start=start, seeded=seeded)
         if not item:
             return "current"
         if client.get_jobs(status=["accepted", "running"]).request_ids:
             return "other-job"
         month, days = item["month"], item["days"]
-        item["request"] = request(month, days)
+        item["request"] = request(month, days, area=area)
         write(root, state, json_bytes(item))
         remote = client.submit(DATASET, item["request"])
         item["id"] = remote.request_id
@@ -143,11 +161,11 @@ def step(client, root: Path, today: date):
         part = target.with_suffix(".nc.part")
         part.unlink(missing_ok=True)
         remote.download(str(part))
-        validate_month(part, month, days)
+        validate_month(part, month, days, area=area)
         with part.open("r+b") as f:
             os.fsync(f.fileno())
         os.replace(part, target)
-    validate_month(target, month, days)
+    validate_month(target, month, days, area=area)
     item["available_at"] = datetime.now(UTC).isoformat()
     item["sha256"] = sha(target)
     write(root, control, json_bytes(item))
@@ -192,7 +210,20 @@ def main():
                 time.sleep(300)
                 continue
             try:
-                state = step(client, root, datetime.now(UTC).date())
+                national = root / "national"
+                national.mkdir(exist_ok=True)
+                # One CDS request at a time. National live coverage takes priority
+                # over the remaining pilot queue used by the training checkpoint.
+                state = step(
+                    client,
+                    national,
+                    datetime.now(UTC).date(),
+                    area=NATIONAL_AREA,
+                    start=NATIONAL_START,
+                    seeded=set(),
+                )
+                if state == "current":
+                    state = step(client, root, datetime.now(UTC).date())
             except Exception as exc:  # noqa: BLE001 - never log a provider's signed download URL
                 # The submit marker prevents an ambiguous POST from ever being repeated.
                 code = getattr(getattr(exc, "response", None), "status_code", None)
