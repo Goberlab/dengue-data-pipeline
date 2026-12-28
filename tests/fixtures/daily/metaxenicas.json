@@ -1,0 +1,18 @@
+{
+  "id": "metaxenicas-2026-12-19",
+  "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "cut": [2026, 50],
+  "fecha_corte": "2026-12-19",
+  "cut_at": "2026-12-19",
+  "actualizacion": "2026-12-23",
+  "available_at": "2026-12-24T23:14:49+00:00",
+  "grain": "department",
+  "district_weeks": [],
+  "defects": [
+    "National Metaxénicas tables stop at province. District charts are one named district per query and are not a national UBIGEO matrix."
+  ],
+  "departments": {
+    "HUANCAVELICA": {"confirmed": 2, "probable": 1, "total": 3},
+    "MOQUEGUA": {"confirmed": 0, "probable": 0, "total": 0}
+  }
+}

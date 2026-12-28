@@ -572,7 +572,41 @@ def test_held_live_zeros_stay_null(tmp_path, paths, worker_mocks, monkeypatch):
         for row in sync().table("forecast_inputs").to_pylist()
         if row["ubigeo"] == "010101" and row["epi_year"] == 2026
     ]
-    assert rows and all(row["cases_total"] is None and row["cases_status"] == "held" for row in rows)
+    assert rows and all(row["cases_total"] == 0 and row["cases_status"] == "recorded" for row in rows)
+
+
+def test_andean_departments_publish_recorded_zeros(tmp_path, paths, worker_mocks, monkeypatch):
+    publish_base(tmp_path)
+    base = sync()
+
+    def capture(archive, gate):
+        live = live_capture()
+        values = dict(live["values"])
+        for key in list(values):
+            if key[0].startswith(("09", "18")):
+                values[key] = (0, 0)
+        live["values"] = values
+        live["source"] = "observatorio"
+        return live
+
+    monkeypatch.setattr(panel, "latest_capture", capture)
+    staging = tmp_path / "andean"
+    staging.mkdir()
+    panel.export(staging, base, archive=object(), checkpoint=worker_mocks, climate=tmp_path, issue_week=_issue())
+    panel.promote(staging, base, upload=False)
+    publish(staging)
+    rows = [
+        row
+        for row in sync().table("forecast_inputs").to_pylist()
+        if row["ubigeo"] in {"090101", "180101"} and row["epi_year"] == 2026
+    ]
+    assert rows and all(row["cases_total"] == 0 and row["cases_status"] == "recorded" for row in rows)
+    missing = [
+        row
+        for row in sync().table("forecast_inputs").to_pylist()
+        if row["ubigeo"] == "010101" and row["epi_year"] == 2024 and row["epi_week"] == 11
+    ]
+    assert missing and missing[0]["cases_total"] is None and missing[0]["cases_status"] == "not_covered"
 
 
 def test_second_forecast_ready_release_chains(tmp_path, paths, worker_mocks, monkeypatch):

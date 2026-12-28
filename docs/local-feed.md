@@ -89,7 +89,7 @@ Use a MINSA week such as `2026-W48` for `issue_week`. The publisher checks the d
 | Export | Contents |
 |---|---|
 | `population` | Eligible projections by issue week, UBIGEO and reference year. One resolved release per key. Preserve a covered blank as null. |
-| `forecast_inputs` | Strict, as-of observations for the declared issue week. One row per UBIGEO and observation epi-week. |
+| `forecast_inputs` | Strict, as-of observations for the declared issue week. One row per UBIGEO and observation epi-week. Optional columns `cases_source`, `cases_source_label`, `cases_cut_at`, `cases_cut_epi_year`, `cases_cut_epi_week`, `cases_confirmed` and `cases_probable` may be present. |
 | `training_inputs` | Historical observations stacked by issue week. Same keys and measurements as forecast inputs. |
 | `training_labels` | Separate counts and label statuses by fit week, UBIGEO and onset week. The modeler joins the requested targets. |
 | `closure_state`, `piura_delay` | Optional diagnostic companions. Their meaning and content checks stay with the producer. |

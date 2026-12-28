@@ -1,0 +1,95 @@
+"""Quality gates for a live district × epi-week capture."""
+
+from __future__ import annotations
+
+from .archive import NATIONAL_DEPARTMENTS, weeks
+
+SOURCES = ("sala_diaria", "metaxenicas", "observatorio")
+JUMP_FLOOR = 50
+JUMP_FACTOR = 5
+
+
+def department_codes():
+    return set(NATIONAL_DEPARTMENTS.values())
+
+
+def failures(capture: dict, *, previous: dict | None = None) -> list[str]:
+    """Return human-readable defects. An empty list means the capture may publish."""
+    problems = []
+    source = capture.get("source")
+    if source not in SOURCES:
+        problems.append(f"unknown source {source!r}")
+    values = capture.get("values") or {}
+    if not values:
+        problems.append("capture has no district-week cells")
+        return problems
+    cut = capture.get("cut")
+    if not (isinstance(cut, tuple) and len(cut) == 2):
+        problems.append("missing cut week")
+        return problems
+    year, last = cut
+    districts = set(capture.get("roster") or {ubigeo for ubigeo, _, _ in values})
+    prefixes = {ubigeo[:2] for ubigeo in districts}
+    missing = sorted(department_codes() - prefixes)
+    if missing:
+        problems.append(f"missing departments {missing}")
+    expected = {
+        (ubigeo, y, w)
+        for ubigeo in districts
+        for y in (year,)
+        for w in range(1, last + 1)
+    }
+    if set(values) != expected and all(k[1] == year for k in values):
+        problems.append("incomplete district-week coverage through the cut")
+    for key, pair in values.items():
+        ubigeo, epi_year, epi_week = key
+        if not (isinstance(ubigeo, str) and len(ubigeo) == 6 and ubigeo.isdigit()):
+            problems.append(f"invalid ubigeo {ubigeo!r}")
+            break
+        if not (1 <= epi_week <= weeks(epi_year)):
+            problems.append(f"invalid epi-week {key}")
+            break
+        if (
+            not isinstance(pair, tuple)
+            or len(pair) != 2
+            or any(type(n) is not int or n < 0 for n in pair)
+        ):
+            problems.append(f"negative or invalid count at {key}")
+            break
+    if previous and previous.get("values"):
+        problems.extend(_jumps(previous, capture))
+    return problems
+
+
+def _jumps(previous: dict, current: dict) -> list[str]:
+    prev_tot = _department_week_totals(previous["values"])
+    curr_tot = _department_week_totals(current["values"])
+    problems = []
+    for key, now in curr_tot.items():
+        before = prev_tot.get(key)
+        if before is None:
+            continue
+        if now > before + max(JUMP_FLOOR, JUMP_FACTOR * before):
+            problems.append(
+                f"anomalous jump in department {key[0]} week {key[1]}-{key[2]}: {before} -> {now}"
+            )
+    return problems
+
+
+def _department_week_totals(values):
+    totals = {}
+    for (ubigeo, year, week), (confirmed, probable) in values.items():
+        key = (ubigeo[:2], year, week)
+        totals[key] = totals.get(key, 0) + confirmed + probable
+    return totals
+
+
+def source_label(capture: dict) -> str:
+    source = capture.get("source") or "observatorio"
+    year, week = capture["cut"]
+    names = {
+        "sala_diaria": "Sala Diaria",
+        "metaxenicas": "Metaxénicas",
+        "observatorio": "Observatorio",
+    }
+    return f"{names.get(source, source)}, corte SE {week}"

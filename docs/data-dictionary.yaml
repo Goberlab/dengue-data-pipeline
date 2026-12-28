@@ -37,7 +37,7 @@ units:
 enums:
   family: [cases, unlocated_cases, closure_state, climate_era5land, climate_chirps, enso_oisst, enso_oisst_relative, population]
   spatial_scope: [national, pilot, national_sentinel, global]
-  source: [datosabiertos, observatorio, shiny_metaxenicas_web, era5_land, chirps_v3, cpc_oisst, inei]
+  source: [datosabiertos, observatorio, shiny_metaxenicas_web, sala_diaria, metaxenicas, era5_land, chirps_v3, cpc_oisst, inei]
   surveillance_stage: [live, closed]
   era5_stage: [ERA5T, ERA5]
   chirps_stage: [prelim/sat, final/sat]
