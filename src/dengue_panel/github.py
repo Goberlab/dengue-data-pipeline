@@ -314,7 +314,7 @@ def distribute(root: Path, pin: str, *, api: GitHub | None = None) -> str:
             "releases",
             method="POST",
             data={
-                "name": f"{local.issue_week} pilot · {scope} · {pin[:12]}",
+                "name": f"{local.issue_week} · {scope} · {pin[:12]}",
                 "tag_name": tag,
                 "draft": True,
                 "prerelease": False,

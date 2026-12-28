@@ -1,4 +1,4 @@
-"""Read the private archive and deliver weekly pilot observations in shadow."""
+"""Read the private archive and deliver weekly national observations."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import shutil
 import tempfile
 import time
 import traceback
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pyarrow as pa
@@ -22,17 +22,32 @@ from dengue_panel.publisher import publish
 from dengue_panel.validation import INPUT, POPULATION, WEATHER
 
 from . import retrospective as history
-from .archive import CLOSED_YEAR, WEIGHTS, Archive, latest_capture, weeks
+from .archive import (
+    CLOSED_YEAR,
+    DEPARTMENTS,
+    WEIGHTS,
+    Archive,
+    districts_of,
+    latest_capture,
+    weeks,
+)
 from .checkpoint import CHECKPOINT_SHA, Checkpoint
 from .climate import observations
-from .history import CLOSED_AT, CLOSED_ID
+from .history import CLOSED_AT, CLOSED_ID, national_closed_positives
 from .weather import event, sha
 
 HISTORY_START = 2023
 FIRST_LIVE = CLOSED_YEAR + 1
-# This pilot uses 2026 projections and a closed 2025 baseline. A later closure
-# needs a reviewed rollover before it can replace either source.
-VERSION = "pilot-shadow-v1"
+# This feed uses 2026 projections for the reviewed pilot and a closed 2025
+# baseline. A later closure needs a reviewed rollover before it can replace either source.
+VERSION = "national-live-v1"
+PILOT_PREFIXES = set(DEPARTMENTS.values())
+PENDING_POPULATION = "pending-national-projections"
+STALE_AFTER = timedelta(days=10)
+
+
+def shadow_mode() -> bool:
+    return os.environ.get("DENGUE_SHADOW_MODE") == "1"
 
 
 def issue_at(instant: datetime) -> str:
@@ -41,6 +56,62 @@ def issue_at(instant: datetime) -> str:
             if cutoff(year, number) <= instant:
                 return f"{year}-W{number:02}"
     raise ValueError("No eligible MINSA issue week")
+
+
+def _week_label(year, week):
+    return f"{year}-W{week:02}"
+
+
+def _forecast_weeks(issue_week, live, climate_rows, weather_roster):
+    year, week = int(issue_week[:4]), int(issue_week[-2:])
+    if live:
+        cut_year, cut_week = min(live["cut"], (year, week))
+        cases = _week_label(cut_year, cut_week)
+    else:
+        cases = issue_week
+    era5 = None
+    for y in range(year, HISTORY_START - 1, -1):
+        last = week if y == year else weeks(y)
+        for w in range(last, 0, -1):
+            if all((u, y, w) in climate_rows for u in weather_roster):
+                era5 = _week_label(y, w)
+                break
+        if era5:
+            break
+    return cases, era5
+
+
+def _population_rows(base, roster, weather_roster, issue_week, gate):
+    year, week = int(issue_week[:4]), int(issue_week[-2:])
+    s = {"issue_epi_year": year, "issue_epi_week": week}
+    previous = [
+        dict(row, **s)
+        for row in base.table("population").to_pylist()
+        if row["issue_epi_year"] == int(base.issue_week[:4])
+        and row["issue_epi_week"] == int(base.issue_week[-2:])
+        and row["available_at"] < gate
+    ]
+    by_district = {}
+    for row in previous:
+        by_district.setdefault(row["ubigeo"], []).append(row)
+    check(weather_roster <= set(by_district), "Incomplete projection roster")
+    stamp = max(row["available_at"] for row in previous)
+    rows = []
+    for ubigeo in sorted(roster):
+        if ubigeo in by_district:
+            rows.extend(by_district[ubigeo])
+            continue
+        rows.append(
+            {
+                **s,
+                "ubigeo": ubigeo,
+                "reference_year": year,
+                "population": None,
+                "population_release_id": PENDING_POPULATION,
+                "available_at": stamp,
+            }
+        )
+    return rows
 
 
 def export(
@@ -53,26 +124,33 @@ def export(
     *,
     training_weather=None,
 ):
-    """Stitch a new issue from reviewed input formats. Never mark a shadow export ready."""
-    check(
-        not base.release.forecast_ready,
-        "Do not replace an approved build with a shadow export",
-    )
+    """Stitch a new national issue from reviewed input formats."""
+    shadow = shadow_mode()
+    if shadow:
+        check(
+            not base.release.forecast_ready,
+            "Do not replace an approved build with a shadow export",
+        )
     check(base.issue_week <= issue_week, "Refusing a previous issue")
     gate = issue_cutoff(issue_week)
     year, week = int(issue_week[:4]), int(issue_week[-2:])
     check(year in (2026, 2027), "Review pilot calendar rollover before extending the feed")
     s = {"issue_epi_year": year, "issue_epi_week": week}
-    candidates = [
-        dict(row, **s)
-        for row in base.table("population").to_pylist()
-        if row["issue_epi_year"] == int(base.issue_week[:4])
-        and row["issue_epi_week"] == int(base.issue_week[-2:])
-        and row["available_at"] < gate
-    ]
-    roster = {p["ubigeo"] for p in candidates}
-    check(len(roster) == 116, "Incomplete projection roster")
-    live = latest_capture(archive, gate, roster) if archive else None
+    weather_roster = set(checkpoint.info["roster"])
+    check(len(weather_roster) == 116, "Incomplete projection roster")
+    live = latest_capture(archive, gate) if archive else None
+    if live and live.get("actualizacion"):
+        published = datetime.fromisoformat(live["actualizacion"]).date()
+        age = gate.astimezone(UTC).date() - published
+        if age > STALE_AFTER:
+            event(
+                "observatorio-archive-stale",
+                actualizacion=live["actualizacion"],
+                fecha_corte=live.get("fecha_corte"),
+                cut=live["cut"],
+                available_at=live["available_at"].isoformat(),
+                age_days=age.days,
+            )
     retained = {}
     if live is None:
         check(issue_week == base.issue_week, "Archive required to advance the issue")
@@ -80,10 +158,22 @@ def export(
             for row in batch.to_pylist():
                 if row["epi_year"] >= FIRST_LIVE:
                     retained[row["ubigeo"], row["epi_year"], row["epi_week"]] = row
-    climate_rows, climate_stamps = observations(checkpoint, climate, gate, roster)
+        roster = {row["ubigeo"] for row in retained} or weather_roster
+    else:
+        roster = districts_of(live)
+        check(weather_roster <= roster, "Live capture is missing a pilot district")
+    candidates = _population_rows(base, roster, weather_roster, issue_week, gate)
+    climate_rows, climate_stamps = observations(checkpoint, climate, gate, weather_roster)
     check(history.approved() and CLOSED_AT < gate, "Reviewed closed baseline unavailable")
-    reviewed = checkpoint.reviewed(roster)
+    reviewed = checkpoint.reviewed(weather_roster)
     review_hash = sha(history.REVIEW)
+    closed_extra = {}
+    extra_roster = roster - weather_roster
+    if archive and extra_roster:
+        try:
+            closed_extra = national_closed_positives(archive, extra_roster)
+        except (FeedError, OSError, ValueError) as exc:
+            event("closed-national-unavailable", error=type(exc).__name__)
     files = {}
 
     def save(name, rows, schema):
@@ -101,13 +191,28 @@ def export(
             for u in sorted(roster):
                 k = u, y, w
                 if y < FIRST_LIVE:
-                    case = {
-                        "cases_total": history.cell(reviewed[0], roster, k),
-                        "cases_status": "recorded",
-                        "cases_resolved_snapshot_id": CLOSED_ID,
-                        "cases_resolved_available_at": CLOSED_AT,
-                        "cases_coverage_review": review_hash,
-                    }
+                    if u in weather_roster:
+                        case = {
+                            "cases_total": history.cell(reviewed[0], weather_roster, k),
+                            "cases_status": "recorded",
+                            "cases_resolved_snapshot_id": CLOSED_ID,
+                            "cases_resolved_available_at": CLOSED_AT,
+                            "cases_coverage_review": review_hash,
+                        }
+                    elif k in closed_extra:
+                        case = {
+                            "cases_total": closed_extra[k],
+                            "cases_status": "recorded",
+                            "cases_resolved_snapshot_id": CLOSED_ID,
+                            "cases_resolved_available_at": CLOSED_AT,
+                        }
+                    else:
+                        case = {
+                            "cases_total": None,
+                            "cases_status": "not_covered",
+                            "cases_resolved_snapshot_id": None,
+                            "cases_resolved_available_at": None,
+                        }
                 elif live is None:
                     check(k in retained, "Missing previously published open-year cell")
                     batch.append(retained[k])
@@ -126,7 +231,7 @@ def export(
                         if pair is not None
                         else None,
                     }
-                wx = climate_rows.get(k)
+                wx = climate_rows.get(k) if u in weather_roster else None
                 count += int(wx is not None)
                 batch.append(
                     {
@@ -155,21 +260,28 @@ def export(
         "closed_review": review_hash,
         "closed_sources": [r[-1] for r in history.FILES],
         "exports": files,
+        "districts": len(roster),
     }
     if base.release.training_mode:
         files.update(history.retain_training(base, folder))
         evidence["history_from"] = base.release.panel_pin
     elif training_weather is not None:
-        files.update(history.write_frames(folder, checkpoint, roster, training_weather, reviewed))
+        files.update(
+            history.write_frames(folder, checkpoint, weather_roster, training_weather, reviewed)
+        )
     panel_pin = hashlib.sha256(json_bytes(evidence)).hexdigest()
+    cases_week, era5_week = _forecast_weeks(issue_week, live, climate_rows, weather_roster)
+    ready = bool(not shadow and live is not None and era5_week and cases_week)
     metadata = {
         "schema_version": 1,
         "panel_pin": panel_pin,
         "issue_week": issue_week,
         "files": files,
-        "forecast_ready": False,
+        "forecast_ready": ready,
         "training_mode": None,
     }
+    if ready:
+        metadata["forecast_weeks"] = {"cases": [cases_week], "era5": [era5_week]}
     if "training_labels.parquet" in files:
         metadata.update(
             schema_version=2,
@@ -179,12 +291,13 @@ def export(
         )
     (folder / "release.json").write_bytes(json_bytes(metadata))
     event(
-        "shadow-checked",
+        "live-checked" if ready else "shadow-checked",
         issue=issue_week,
         cut=live["cut"] if live else None,
         weather_rows=count,
         districts=len(roster),
         available_at=live["available_at"].isoformat() if live else None,
+        forecast_ready=ready,
     )
     return panel_pin
 
@@ -239,17 +352,26 @@ def refresh(root: Path, climate: Path, now: datetime):
     issue = issue_at(now) if archive else base.issue_week
     check(base.issue_week <= issue, "Feed ahead of the current issue")
     training_weather = None
+    weather_roster = set(checkpoint.info["roster"])
     if base.release.training_mode is None and history.approved():
-        roster = set(base.table("population")["ubigeo"].to_pylist())
         # Backfills after the current cutoff can only enter retrospective history.
         # The strict input branch independently selects captures before its cutoff.
-        captured, _ = observations(checkpoint, climate, now, roster)
-        if history.complete(captured, roster):
+        captured, _ = observations(checkpoint, climate, now, weather_roster)
+        if history.complete(captured, weather_roster):
             training_weather = captured
         else:
-            event("training-backfill", weather_rows=len(captured), districts=len(roster))
+            event("training-backfill", weather_rows=len(captured), districts=len(weather_roster))
     reviewed = "cases_coverage_review" in next(base.batches("forecast_inputs")).schema.names
-    if base.issue_week == issue and training_weather is None and reviewed:
+    published = set(base.table("population")["ubigeo"].to_pylist())
+    needs_national = archive is not None and not any(u[:2] not in PILOT_PREFIXES for u in published)
+    needs_ready = (not shadow_mode()) and not base.release.forecast_ready
+    if (
+        base.issue_week == issue
+        and training_weather is None
+        and reviewed
+        and not needs_national
+        and not needs_ready
+    ):
         event("up-to-date", issue=issue, pin=base.pin)
         return
     with tempfile.TemporaryDirectory(dir=root, prefix=".panel-stage-") as tmp:

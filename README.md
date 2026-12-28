@@ -2,7 +2,7 @@
 
 # Peru dengue data pipeline
 
-Goberlab prepares district-level dengue counts, population and weather for Piura, Tumbes and Lambayeque. A modeler or agent can retrieve verified Parquet files, follow revisions and reopen the exact files used for an earlier run.
+Goberlab prepares district-level dengue counts for all 25 departments of Peru, with reviewed population and ERA5-Land weather for the Piura, Tumbes and Lambayeque pilot until national weights and projections land. A modeler or agent can retrieve verified Parquet files, follow revisions and reopen the exact files used for an earlier run.
 
 ## Read the panel
 
@@ -31,7 +31,7 @@ The project pins Python 3.12. If you already have the checkout, run only the las
 |---|---|
 | Verify the newest release and inspect its contents | `uv run --locked dengue sync` |
 | Train on the closed historical pilot | `uv run --locked dengue sync --require training --replay-mode closed_retrospective` |
-| Get eligible inputs for the current forecast | `uv run --locked dengue sync --require forecast` |
+| Get eligible inputs for the current national forecast | `uv run --locked dengue sync --require forecast` |
 | Receive updates as JSON lines in the foreground | `uv run --locked dengue sync --watch` |
 | Catch up after an interruption | `uv run --locked dengue sync --watch --after "$PIN"` |
 | Reopen the exact files from a saved run | `uv run --locked dengue sync --offline --pin "$PIN"` |
@@ -79,7 +79,7 @@ for batch in build.batches("population", batch_size=8192):
 | `forecast_inputs` | Strict observations available before the issue week's cutoff |
 | `population` | Eligible projections with reference years and publication dates |
 
-Only the tables included in the selected release are available. Missing counts stay null. A recorded zero needs snapshot coverage. Case counts refer to symptom onset and include reported confirmed and probable cases. MINSA epi-weeks run Sunday through Saturday. The exclusive forecast cutoff is the following Sunday at 00:00 in Lima.
+Only the tables included in the selected release are available. Missing counts stay null. A recorded zero needs snapshot coverage. Case counts refer to symptom onset and include reported confirmed and probable cases. Live 2026 counts cover the national Observatorio roster. ERA5-Land weather and INEI population stay null outside the 116 pilot districts until the national weights and projections are published. MINSA epi-weeks run Sunday through Saturday. The exclusive forecast cutoff is the following Sunday at 00:00 in Lima.
 
 ### Avoid leaks when training
 
@@ -92,6 +92,6 @@ The pilot has 157 issue weeks in 2023–2025 and **one fit week, 2026 SE 2**. It
 
 ## Operations
 
-The [source archiver](archiver/README.md) preserves original captures privately. The [server workers](docs/worker.md) collect weather, verify prepared data and publish releases. The panel checks for updates hourly. Forecast readiness is withheld while the source checks are open. If archive access is interrupted, the worker cannot advance the surveillance issue week. No patient-level records or credentials belong in the client or this repository.
+The [source archiver](archiver/README.md) preserves original captures privately. The [server workers](docs/worker.md) collect weather, verify prepared data and publish releases. The panel checks for updates hourly and publishes `forecast_ready` national live releases by default. Set `DENGUE_SHADOW_MODE=1` to hold forecasts back. If archive access is interrupted, the worker cannot advance the surveillance issue week. A stale live Observatorio page does not block a previously archived national capture. No patient-level records or credentials belong in the client or this repository.
 
 [Agent and publisher guide](docs/local-feed.md) · [Data dictionary](docs/data-dictionary.yaml) · [Glossary](GLOSSARY.md) · [Decisions](docs/adr/)

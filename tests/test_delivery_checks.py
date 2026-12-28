@@ -84,9 +84,11 @@ def test_stale_weather_cannot_replace_exact_week(stage):
 
 def test_approved_forecast_needs_a_full_pilot_and_requested_weeks(stage):
     def shorten(tables):
-        tables["forecast_inputs"].pop()
+        rows = tables["forecast_inputs"]
+        tables["forecast_inputs"] = rows + [dict(item, epi_week=52) for item in rows]
+        tables["forecast_inputs"].pop(0)
 
-    with pytest.raises(FeedError, match="Incomplete pilot coverage"):
+    with pytest.raises(FeedError, match="same districts|Incomplete"):
         publish(stage(forecast=True, transform=shorten))
     folder = stage(2)
     edit(folder, forecast_ready=True)

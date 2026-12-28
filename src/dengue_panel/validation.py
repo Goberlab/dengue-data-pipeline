@@ -1,4 +1,4 @@
-"""Minimum checks at the delivery boundary for pilot as-of exports.
+"""Minimum checks at the delivery boundary for national as-of exports.
 
 This checks the producer's resolved frames. It cannot reconstruct coverage, split
 evidence or the modeler's requested weather lookback from a resolved frame.
@@ -62,7 +62,7 @@ def _check_rows(con, table: str, keys: list[str], predicate: str) -> None:
     null_keys = " OR ".join(f"{key} IS NULL" for key in keys)
     invalid = con.sql(f"""
         SELECT 1 FROM {table} WHERE {null_keys}
-        OR NOT regexp_full_match(ubigeo, '(14|20|24)[0-9]{{4}}')
+        OR NOT regexp_full_match(ubigeo, '(0[1-9]|1[0-9]|2[0-5])[0-9]{{4}}')
         OR ({predicate}) IS NOT TRUE LIMIT 1""")
     check(not invalid.fetchall(), f"Invalid value, week, status or availability in {table}")
 
@@ -182,23 +182,37 @@ def _validate(con, release: Release, root: Path) -> None:
     if release.forecast_ready:
         # The consumer specifies lags. The delivery check never substitutes the
         # most recent available observation for the one the consumer requested.
-        for measure, weeks in (
-            ("cases_total", release.forecast_weeks.cases),
-            ("tmean", release.forecast_weeks.era5),
-        ):
-            for requested in weeks:
-                result = con.execute(
-                    f"""
-                    SELECT count(DISTINCT ubigeo) FROM forecast_inputs
-                    WHERE epi_year=? AND epi_week=? AND {measure} IS NOT NULL
+        roster = con.sql("SELECT count(DISTINCT ubigeo) FROM forecast_inputs").fetchall()
+        weather = con.sql(
+            "SELECT count(DISTINCT ubigeo) FROM forecast_inputs WHERE tmean IS NOT NULL"
+        ).fetchall()
+        check(roster[0][0] > 0, "Forecast inputs have no districts")
+        check(weather[0][0] > 0, "Forecast inputs have no ERA5-Land coverage")
+        for requested in release.forecast_weeks.cases:
+            result = con.execute(
+                """
+                SELECT count(DISTINCT ubigeo) FROM forecast_inputs
+                WHERE epi_year=? AND epi_week=?
                 """,
-                    [int(requested[:4]), int(requested[-2:])],
-                ).fetchall()
-                check(result == [(116,)], f"Incomplete pilot coverage for {measure} in {requested}")
-        check(
-            con.sql("SELECT count(DISTINCT ubigeo) FROM forecast_inputs").fetchall() == [(116,)],
-            "Forecast weeks do not share the same 116 districts",
-        )
+                [int(requested[:4]), int(requested[-2:])],
+            ).fetchall()
+            check(result == roster, f"Incomplete national coverage for cases_total in {requested}")
+        for requested in release.forecast_weeks.era5:
+            result = con.execute(
+                """
+                SELECT count(DISTINCT ubigeo) FROM forecast_inputs
+                WHERE epi_year=? AND epi_week=? AND tmean IS NOT NULL
+                """,
+                [int(requested[:4]), int(requested[-2:])],
+            ).fetchall()
+            check(result == weather, f"Incomplete pilot coverage for tmean in {requested}")
+        shared = con.sql("""
+            SELECT count(*) FROM (
+                SELECT epi_year, epi_week, count(DISTINCT ubigeo) AS n
+                FROM forecast_inputs GROUP BY 1, 2
+            ) WHERE n <> (SELECT count(DISTINCT ubigeo) FROM forecast_inputs)
+        """).fetchall()
+        check(shared == [(0,)], "Forecast weeks do not share the same districts")
     # A transport receipt must never advertise an entire missing family as usable.
     for table, ready in [
         ("training_inputs", release.training_mode is not None),
@@ -206,15 +220,41 @@ def _validate(con, release: Release, root: Path) -> None:
     ]:
         if not ready:
             continue
-        bad = con.sql(f"""
-            WITH needs AS (SELECT DISTINCT issue_epi_year,issue_epi_week,ubigeo FROM {table}),
-            known AS (SELECT DISTINCT issue_epi_year,issue_epi_week,ubigeo FROM population
-                      WHERE population IS NOT NULL)
+        if table == "training_inputs":
+            bad = con.sql(f"""
+                WITH needs AS (SELECT DISTINCT issue_epi_year,issue_epi_week,ubigeo FROM {table}),
+                known AS (SELECT DISTINCT issue_epi_year,issue_epi_week,ubigeo FROM population
+                          WHERE population IS NOT NULL)
+                SELECT 1 FROM needs ANTI JOIN known USING(issue_epi_year,issue_epi_week,ubigeo) LIMIT 1""")
+            check(not bad.fetchall(), f"No eligible population for a district in {table}")
+            empty = con.sql(f"""SELECT 1 FROM {table} GROUP BY issue_epi_year,issue_epi_week,ubigeo
+                                HAVING count(cases_total)=0 OR count(tmean)=0 LIMIT 1""")
+            check(not empty.fetchall(), f"Missing case or weather history in {table}")
+            continue
+        missing_rows = con.sql("""
+            WITH needs AS (SELECT DISTINCT issue_epi_year,issue_epi_week,ubigeo FROM forecast_inputs),
+            known AS (SELECT DISTINCT issue_epi_year,issue_epi_week,ubigeo FROM population)
             SELECT 1 FROM needs ANTI JOIN known USING(issue_epi_year,issue_epi_week,ubigeo) LIMIT 1""")
-        check(not bad.fetchall(), f"No eligible population for a district in {table}")
-        empty = con.sql(f"""SELECT 1 FROM {table} GROUP BY issue_epi_year,issue_epi_week,ubigeo
-                            HAVING count(cases_total)=0 OR count(tmean)=0 LIMIT 1""")
-        check(not empty.fetchall(), f"Missing case or weather history in {table}")
+        check(not missing_rows.fetchall(), "No population row for a forecast district")
+        weather_without_population = con.sql("""
+            WITH weather AS (
+                SELECT DISTINCT issue_epi_year,issue_epi_week,ubigeo FROM forecast_inputs
+                WHERE tmean IS NOT NULL
+            ), known AS (
+                SELECT DISTINCT issue_epi_year,issue_epi_week,ubigeo FROM population
+                WHERE population IS NOT NULL
+            )
+            SELECT 1 FROM weather ANTI JOIN known USING(issue_epi_year,issue_epi_week,ubigeo) LIMIT 1""")
+        check(
+            not weather_without_population.fetchall(),
+            "No eligible population for a weather-covered district",
+        )
+        weather_gap = con.sql("""
+            SELECT 1 FROM forecast_inputs
+            WHERE ubigeo IN (SELECT DISTINCT ubigeo FROM forecast_inputs WHERE tmean IS NOT NULL)
+            GROUP BY issue_epi_year,issue_epi_week,ubigeo
+            HAVING count(tmean)=0 LIMIT 1""")
+        check(not weather_gap.fetchall(), "Missing weather history for a pilot district")
     if release.training_mode:
         check(
             con.sql("SELECT count(cases_total) FROM training_labels").fetchall()[0][0] > 0,

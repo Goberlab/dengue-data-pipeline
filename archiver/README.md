@@ -54,7 +54,7 @@ The [cut-log workflow](https://github.com/Goberlab/dengue-data-archive/blob/main
 After uploading the CSV and writing the dispatch decision, the command fails the run on either of these conditions. A red run can still dispatch a capture.
 
 - More than 24 hours have elapsed since the first valid logged read ahead of the last national cut. A later advance does not reset the clock. Without a dated national capture, the clock starts at the first valid read of the current cut.
-- The Lima calendar date is more than 10 days past the page's `Actualización`, even if the archive holds that cut. See the outage threshold in [ADR-0002](../docs/adr/0002-case-series-sources.md).
+- The Lima calendar date is more than 10 days past the page's `Actualización`, even if the archive holds that cut. See the outage threshold in [ADR-0002](../docs/adr/0002-case-series-sources.md). This alert is for operators. The panel worker still reads the last verified archived national capture and does not fabricate a newer `available_at`.
 
 The error lists every condition that fired and its dates. GitHub can only send a failure notification when a run executes.
 
