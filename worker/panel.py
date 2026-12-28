@@ -31,6 +31,8 @@ from .archive import (
     latest_capture,
     weeks,
 )
+from .live_sources import daily_root, select_live_capture
+from .quality import source_label
 from .checkpoint import CHECKPOINT_SHA, Checkpoint
 from .climate import national_observations, observations
 from .history import CLOSED_AT, CLOSED_ID, national_closed_positives
@@ -164,7 +166,15 @@ def export(
     weather_roster = set(checkpoint.info["roster"])
     check(len(weather_roster) == 116, "Incomplete projection roster")
     pilot_roster = set(weather_roster)
-    live = latest_capture(archive, gate) if archive else None
+    if archive and daily_root():
+        live = select_live_capture(archive, gate)
+    else:
+        live = latest_capture(archive, gate) if archive else None
+        if live is not None:
+            live = dict(live)
+            live.setdefault("source", "observatorio")
+            live.setdefault("has_case_class", True)
+            live.setdefault("cut_at", live.get("fecha_corte"))
     if live and live.get("actualizacion"):
         published = datetime.fromisoformat(live["actualizacion"]).date()
         age = gate.astimezone(UTC).date() - published
@@ -265,21 +275,37 @@ def export(
                     kept = dict(retained[k])
                     kept.setdefault("ptot_chirps", None)
                     kept.setdefault("chirps_resolved_available_at", None)
+                    for field in (
+                        "cases_confirmed",
+                        "cases_probable",
+                        "cases_source",
+                        "cases_source_label",
+                        "cases_cut_at",
+                        "cases_cut_epi_year",
+                        "cases_cut_epi_week",
+                    ):
+                        kept.setdefault(field, None)
                     batch.append(kept)
                     continue
                 else:
                     pair = live["values"].get(k)
-                    # No inferred zeros until the initial coverage reviews clear.
+                    # A covered matrix cell of 0 is a recorded zero. A missing cell stays null.
                     total = sum(pair) if pair is not None else None
+                    source = live.get("source") or "observatorio"
                     case = {
-                        "cases_total": total if total else None,
-                        "cases_status": (
-                            "not_covered" if pair is None else "recorded" if total else "held"
-                        ),
+                        "cases_total": total,
+                        "cases_status": "not_covered" if pair is None else "recorded",
                         "cases_resolved_snapshot_id": live["id"] if pair is not None else None,
                         "cases_resolved_available_at": live["available_at"]
                         if pair is not None
                         else None,
+                        "cases_confirmed": pair[0] if pair is not None and live.get("has_case_class", True) else None,
+                        "cases_probable": pair[1] if pair is not None and live.get("has_case_class", True) else None,
+                        "cases_source": source if pair is not None else None,
+                        "cases_source_label": source_label(live) if pair is not None else None,
+                        "cases_cut_at": live.get("cut_at") if pair is not None else None,
+                        "cases_cut_epi_year": live["cut"][0] if pair is not None else None,
+                        "cases_cut_epi_week": live["cut"][1] if pair is not None else None,
                     }
                 wx = climate_rows.get(k)
                 rain = chirps_rows.get(k)
@@ -298,6 +324,16 @@ def export(
                         else rain["chirps_resolved_available_at"],
                     }
                 )
+                for field in (
+                    "cases_confirmed",
+                    "cases_probable",
+                    "cases_source",
+                    "cases_source_label",
+                    "cases_cut_at",
+                    "cases_cut_epi_year",
+                    "cases_cut_epi_week",
+                ):
+                    batch[-1].setdefault(field, None)
         save(
             f"forecast_inputs--{y}",
             batch,
@@ -307,12 +343,21 @@ def export(
                 cases_coverage_review=pa.string(),
                 ptot_chirps=pa.float64(),
                 chirps_resolved_available_at=pa.timestamp("us", tz="UTC"),
+                cases_confirmed=pa.int32(),
+                cases_probable=pa.int32(),
+                cases_source=pa.string(),
+                cases_source_label=pa.string(),
+                cases_cut_at=pa.string(),
+                cases_cut_epi_year=pa.int16(),
+                cases_cut_epi_week=pa.int8(),
             ),
         )
     evidence = {
         "version": VERSION,
         "issue_week": issue_week,
         "observatorio": live["digest"] if live else {"unchanged_from": base.pin},
+        "cases_source": None if not live else live.get("source") or "observatorio",
+        "cases_fallback": None if not live else live.get("fallback_reasons"),
         "historical_checkpoint": CHECKPOINT_SHA,
         "weights": WEIGHTS,
         "national_weights": None if not weights_path else sha(weights_path),

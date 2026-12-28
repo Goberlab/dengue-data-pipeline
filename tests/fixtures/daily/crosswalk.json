@@ -1,0 +1,9 @@
+[
+  {"department": "PIURA", "district": "PIURA", "ubigeo": "200101"},
+  {"department": "PIURA", "district": "CASTILLA", "ubigeo": "200104"},
+  {"department": "HUANCAVELICA", "district": "CUENCA", "ubigeo": "090506"},
+  {"department": "HUANCAVELICA", "district": "SAN ISIDRO", "ubigeo": "090114"},
+  {"department": "HUANCAVELICA", "district": "HUANCAVELICA", "ubigeo": "090101"},
+  {"department": "MOQUEGUA", "district": "MOQUEGUA", "ubigeo": "180101"},
+  {"department": "AMAZONAS", "district": "CHACHAPOYAS", "ubigeo": "010101"}
+]

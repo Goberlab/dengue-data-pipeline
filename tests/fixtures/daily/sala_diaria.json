@@ -1,0 +1,27 @@
+{
+  "id": "sala-diaria-2026-12-28",
+  "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cut": [2026, 52],
+  "fecha_corte": "2026-12-28",
+  "cut_at": "2026-12-28T08:00:00-05:00",
+  "available_at": "2026-12-28T13:10:00+00:00",
+  "matrices": {
+    "PIURA": [
+      ["Distrito", "1", "51", "52", "Total"],
+      ["PIURA", 11, 1241, 2, 30083],
+      ["CASTILLA", 3, 144, 0, 3440],
+      ["Total", 14, 1385, 2, 33523]
+    ],
+    "HUANCAVELICA": [
+      ["Distrito", "33", "50", "Total"],
+      ["CUENCA", 1, 0, 1],
+      ["SAN ISIDRO", 0, 1, 1],
+      ["Total", 1, 1, 2]
+    ],
+    "AMAZONAS": [
+      ["Distrito", "1", "52", "Total"],
+      ["CHACHAPOYAS", 0, 0, 0],
+      ["Total", 0, 0, 0]
+    ]
+  }
+}
