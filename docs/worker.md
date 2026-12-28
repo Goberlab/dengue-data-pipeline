@@ -21,8 +21,12 @@ Use the existing private Dokploy project. [Compose](../compose.yaml) defines the
 - `DENGUE_PANEL_TOKEN` needs **Contents read and write** only on `Goberlab/dengue-panel`. It reads verified checkpoints and publishes private release assets. Consumer tokens need read only.
 - `DENGUE_ARCHIVE_TOKEN` needs **Contents read** only on `Goberlab/dengue-data-archive`. If the key is absent or repository access is denied, the worker stays at the last published issue week. It can still prepare historical training data and deliver a reviewed correction without changing open-year values.
 - `DENGUE_SHADOW_MODE=1` keeps `forecast_ready` false. Leave it unset for national live releases.
+- `DENGUE_DAILY_CAPTURES` defaults to `/data/panel/daily-archive`.
+- `DENGUE_DAILY_AT` defaults to `09:00` in `America/Lima`.
 
-Redeploy only the `panel` service after a reviewed pipeline commit. Keep the existing Compose project name and the `weather` and `panel` volumes. Do not recreate those volumes. Confirm `DENGUE_PANEL_TOKEN`, `DENGUE_ARCHIVE_TOKEN` and, if operators need a hold, `DENGUE_SHADOW_MODE`. After the new container starts, look for `live-checked` and `published` in the panel logs, then run `dengue sync --require forecast` from a consumer machine.
+Redeploy the Compose stack after a reviewed pipeline commit. Keep the existing Compose project name and the `weather`, `panel` and `chirps` volumes. Do not recreate those volumes. Confirm `DENGUE_PANEL_TOKEN`, `DENGUE_ARCHIVE_TOKEN` and, if operators need a hold, `DENGUE_SHADOW_MODE`. After the new container starts, look for `national-reference-ready` or `national-reference-current`, then `live-checked` and `published` in the panel logs, then run `dengue sync --require forecast` from a consumer machine.
+
+Measured peaks on 28 December 2026: `unar` extract of `Distrito.rar` used 55 MB RSS; `worker.weights` peaked at 2.47 GiB inside the image under a 4 GiB cap (host `ru_maxrss` 2.91 GiB); a national ERA5-Land month projection peaked at 0.76 GiB RSS; 48 months of projected national hours held 1.63 GiB RSS. Scratch files for the rebuild stay on the `panel` volume: RAR 12 MB, GeoPackage 29 MB, GHS-POP mosaic 55 MB, weights under 1 MB. The weather service stays at 2 GB. The panel service is 4 GB.
 
 Check the repository owner and the exact repository selection when creating each fine-grained GitHub token. An organization owner can [approve pending token requests](https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/managing-requests-for-personal-access-tokens-in-your-organization). If a key returns 404, first check permissions with a read of the private release list. Recreate only the affected service after rotating its secrets.
 
@@ -45,14 +49,12 @@ The [coverage decision](../worker/closed-coverage.json) permits recorded zeros o
 
 The worker uses a pinned aggregate checkpoint for reproducible history. The checkpoint contains validated district aggregates, projection editions, method weights, two previously captured months of district-level hourly weather and the Piura delay companion for the 116 pilot districts. National live releases keep that checkpoint unchanged for closed-retrospective training. Live population comes from the pinned INEI 2018–2026 workbook ([sources](national-sources.md)). Live weather uses cached national GHS-POP weights and the national ERA5-Land queue when those files are present; otherwise the pilot weather path remains. CHIRPS district totals are written to `ptot_chirps` when seven UTC days are archived. A district created after a reference year, or missing from the IDE polygon file, stays null. Missing historical cells stay null. [Reference preparation](../worker/reference.py) and [checkpoint preparation](../worker/checkpoint.py) document the build. The checkpoint digest is pinned in code. Replacing any file requires a new review and pin.
 
-Prepare the national reference files outside git:
+On startup the panel worker checks `/data/panel/national`. If the directory is missing or a pinned hash differs, it downloads the INEI workbook and `Distrito.rar`, extracts the GeoPackage with `unar` or `bsdtar`, rebuilds population and weights, and installs `national/` atomically. Temporaries stay on the panel volume, not on tmpfs. A failed rebuild logs `national-reference-failed` and retries on the next loop. Operators can still rebuild by hand:
 
 ```sh
 uv run --locked --extra worker python -m worker.population --download
 uv run --locked --extra worker python -m worker.weights
 ```
-
-Copy `data/national-reference/` onto the panel volume under `national/`. Rebuild weights only when the boundary or GHS-POP edition changes.
 
 Training covers all 157 issue weeks in 2023–2025. Each issue includes 21 observation weeks, allowing a 20-week weather history. Prefer weather lags 2–21 because the live capture of lag 1 can miss the cutoff. The first complete window starts in August 2022. The final issue uses weather through 2025 SE 52. Weather for 2025 SE 53 requires January 2026 hours and continues in the queue without blocking that fit. Only complete seven-day Lima weeks are eligible. The publisher holds training while a required district-week is missing.
 

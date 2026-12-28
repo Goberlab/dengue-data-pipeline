@@ -1,9 +1,10 @@
 """Daily live-source capture, quality gate and append-only archive.
 
     uv run --locked --extra worker python -m worker.daily --from-fixtures tests/fixtures/daily
+    uv run --locked --extra worker python -m worker.daily --live
 
-The command never publishes a panel pin. The panel worker reads accepted captures
-from DENGUE_DAILY_CAPTURES and falls back to the Observatorio archive.
+The command never publishes a panel pin by itself. The panel worker reads accepted
+captures from DENGUE_DAILY_CAPTURES and falls back through the source order.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .daily_archive import archive_capture
+from .live_download import capture_page
 from .metaxenicas import capture_from_fixture as metaxenicas_capture
 from .quality import failures, source_label
 from .sala_diaria import capture_from_fixture as sala_capture
@@ -34,55 +36,107 @@ def evaluate(capture: dict) -> dict:
     return capture
 
 
-def run_fixtures(fixtures: Path, archive_root: Path) -> dict:
-    crosswalk = load_crosswalk(fixtures / "crosswalk.json")
-    stamp = _stamp()
-    report = {"stamp": stamp, "sources": {}}
-    sala = evaluate(sala_capture(fixtures / "sala_diaria.json", crosswalk))
-    metax = evaluate(metaxenicas_capture(fixtures / "metaxenicas.json"))
-    for capture in (sala, metax):
-        cut_date = str(capture["fecha_corte"])
-        archive_capture(
-            archive_root,
-            capture["source"].replace("_", "-"),
-            cut_date,
-            stamp,
-            capture,
-        )
-        report["sources"][capture["source"]] = {
-            "quality_ok": capture["quality_ok"],
-            "problems": capture["quality_problems"],
-            "cut": capture["cut"],
-            "source_label": capture["source_label"],
-        }
-        event(
-            "daily-capture",
-            source=capture["source"],
-            quality_ok=capture["quality_ok"],
-            problems=capture["quality_problems"],
-        )
-    accepted = next(
-        (name for name in ("sala_diaria", "metaxenicas") if report["sources"][name]["quality_ok"]),
-        "observatorio",
+def _store(archive_root: Path, capture: dict, stamp: str, report: dict) -> None:
+    cut_date = str(capture["fecha_corte"])
+    archive_capture(
+        archive_root,
+        capture["source"].replace("_", "-"),
+        cut_date,
+        stamp,
+        capture,
     )
-    report["primary_if_published"] = accepted
+    report["sources"][capture["source"]] = {
+        "quality_ok": capture["quality_ok"],
+        "problems": capture["quality_problems"],
+        "cut": capture["cut"],
+        "source_label": capture["source_label"],
+        "fecha_corte": capture.get("fecha_corte"),
+        "digest": capture.get("digest"),
+    }
+    event(
+        "daily-capture",
+        source=capture["source"],
+        quality_ok=capture["quality_ok"],
+        problems=capture["quality_problems"],
+        fecha_corte=capture.get("fecha_corte"),
+    )
+
+
+def _finish(archive_root: Path, stamp: str, report: dict) -> dict:
+    accepted = next(
+        (
+            name
+            for name in ("sala_diaria", "metaxenicas", "observatorio")
+            if report["sources"].get(name, {}).get("quality_ok")
+        ),
+        None,
+    )
+    if accepted is None and report.get("mode") == "fixtures":
+        accepted = "observatorio"
+    report["primary_if_published"] = accepted or "none"
     report["note"] = (
         "Sala Diaria is archived every run. It becomes the panel source only when "
         "quality passes. Otherwise Metaxénicas is tried, then Observatorio."
     )
-    (archive_root / f"daily-report-{stamp}.json").write_text(json.dumps(report, indent=2) + "\n")
+    (archive_root / f"daily-report-{stamp}.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
     return report
+
+
+def run_fixtures(fixtures: Path, archive_root: Path) -> dict:
+    crosswalk = load_crosswalk(fixtures / "crosswalk.json")
+    stamp = _stamp()
+    report = {"stamp": stamp, "mode": "fixtures", "sources": {}}
+    sala = evaluate(sala_capture(fixtures / "sala_diaria.json", crosswalk))
+    metax = evaluate(metaxenicas_capture(fixtures / "metaxenicas.json"))
+    for capture in (sala, metax):
+        _store(archive_root, capture, stamp, report)
+    report["sources"].setdefault(
+        "observatorio",
+        {"quality_ok": False, "problems": ["fixture run does not fetch Observatorio"], "cut": None},
+    )
+    return _finish(archive_root, stamp, report)
+
+
+def run_live(archive_root: Path, *, pages: dict[str, str] | None = None) -> dict:
+    """Download live cut pages. Tests pass pages= to avoid the network."""
+    stamp = _stamp()
+    report = {"stamp": stamp, "mode": "live", "sources": {}}
+    failures_seen = []
+    for source in ("sala_diaria", "metaxenicas", "observatorio"):
+        try:
+            html = None if pages is None else pages[source]
+            capture = evaluate(capture_page(source, html))
+            _store(archive_root, capture, stamp, report)
+        except Exception as exc:  # noqa: BLE001 - keep the other sources running
+            failures_seen.append(source)
+            report["sources"][source] = {
+                "quality_ok": False,
+                "problems": [type(exc).__name__, str(exc)],
+                "cut": None,
+            }
+            event("daily-capture-failed", source=source, error=type(exc).__name__)
+    if len(failures_seen) == 3:
+        event("daily-sources-failed", sources=report["sources"])
+    elif not any(report["sources"].get(name, {}).get("quality_ok") for name in ("sala_diaria", "metaxenicas", "observatorio")):
+        event(
+            "daily-quality-held",
+            sources={name: report["sources"].get(name, {}).get("problems") for name in report["sources"]},
+        )
+    return _finish(archive_root, stamp, report)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--from-fixtures", type=Path, required=True)
+    parser.add_argument("--from-fixtures", type=Path)
+    parser.add_argument("--live", action="store_true")
     parser.add_argument("--archive", type=Path, default=Path("data/daily-archive"))
     args = parser.parse_args(argv)
+    if not args.from_fixtures and not args.live:
+        parser.error("Specify --from-fixtures or --live")
     args.archive.mkdir(parents=True, exist_ok=True)
-    report = run_fixtures(args.from_fixtures, args.archive)
-    print(json.dumps(report, indent=2))
-    return 0
+    report = run_live(args.archive) if args.live else run_fixtures(args.from_fixtures, args.archive)
+    print(json.dumps(report, indent=2, default=str))
+    return 0 if report.get("primary_if_published") != "none" or args.from_fixtures else 1
 
 
 if __name__ == "__main__":

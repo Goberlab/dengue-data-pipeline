@@ -23,6 +23,9 @@ services:
       DENGUE_PANEL_TOKEN: ${DENGUE_PANEL_TOKEN:?Supply a fine-grained distribution token}
       DENGUE_ARCHIVE_TOKEN: ${DENGUE_ARCHIVE_TOKEN:-}
       DENGUE_SHADOW_MODE: ${DENGUE_SHADOW_MODE:-}
+      DENGUE_DAILY_CAPTURES: ${DENGUE_DAILY_CAPTURES:-/data/panel/daily-archive}
+      DENGUE_DAILY_AT: ${DENGUE_DAILY_AT:-09:00}
+      DENGUE_DAILY_TZ: America/Lima
     volumes:
       - weather:/data/weather:ro
       - chirps:/data/chirps:ro
@@ -30,7 +33,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     cpus: 2
-    mem_limit: 3g
+    mem_limit: 4g
     read_only: true
     tmpfs: [/tmp:size=256m]
   chirps:
