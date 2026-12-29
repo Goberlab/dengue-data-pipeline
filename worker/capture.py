@@ -174,24 +174,24 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
     roster = attach_aliases(load_roster(roster_path))
     report = {
         "stamp": stamp,
-        "status": "ok",
+        "status": "failed",
         "sources": {},
         "corte": None,
         "fuente": None,
         "provisional": None,
+        "warnings": [],
     }
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(user_agent=UA)
         try:
-            connect(page, OBS_URL)
             try:
+                connect(page, OBS_URL)
                 observatorio = capture_observatorio(page, raw / "observatorio")
                 observatorio["quality_ok"] = True
                 archive_capture(archive, "observatorio", observatorio["fecha_corte"], stamp, observatorio)
                 report["sources"]["observatorio"] = {"status": "ok", "cut": observatorio["cut"]}
-            except Exception as exc:  # noqa: BLE001
-                report["status"] = "failed"
+            except Exception as exc:  # noqa: BLE001 - Observatorio drift is a warning when Sala is ok
                 report["sources"]["observatorio"] = {
                     "status": "failed",
                     "error": type(exc).__name__,
@@ -203,8 +203,8 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
                     error=type(exc).__name__,
                     message=str(exc),
                 )
-            connect(page, SALA_URL)
             try:
+                connect(page, SALA_URL)
                 sala = capture_sala(page, raw / "sala_diaria", roster)
                 archive_capture(archive, "sala-diaria", sala["fecha_corte"], stamp, sala)
                 report["sources"]["sala_diaria"] = {
@@ -231,13 +231,45 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
                     error=type(exc).__name__,
                     message=str(exc),
                 )
-                if report["sources"].get("observatorio", {}).get("status") != "ok":
-                    report["status"] = "failed"
-                    report["fuente"] = "metaxenicas"
+                report["fuente"] = "metaxenicas"
         finally:
             browser.close()
+    report["status"] = classify_status(report["sources"])
+    if report["status"] == "partial":
+        obs = report["sources"].get("observatorio") or {}
+        report["warnings"] = [
+            f"observatorio {obs.get('error')}: {obs.get('message')}"
+        ]
+    note_sala_outcome(archive, sala_ok(report["sources"]))
     (archive / f"capture-report-{stamp}.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
     return report
+
+
+def sala_ok(sources: dict) -> bool:
+    return (sources.get("sala_diaria") or {}).get("status") == "ok"
+
+
+def classify_status(sources: dict) -> str:
+    """The run status follows Sala Diaria. Observatorio errors are warnings when Sala is ok."""
+    if not sala_ok(sources):
+        return "failed"
+    if (sources.get("observatorio") or {}).get("status") == "ok":
+        return "ok"
+    return "partial"
+
+
+def note_sala_outcome(archive: Path, sala_succeeded: bool) -> dict:
+    """Alert after two consecutive Sala failures. A partial run does not count."""
+    path = archive / "capture-sala-alert.json"
+    previous = {"consecutive_sala_failures": 0}
+    if path.is_file():
+        previous = json.loads(path.read_text())
+    count = 0 if sala_succeeded else int(previous.get("consecutive_sala_failures") or 0) + 1
+    state = {"consecutive_sala_failures": count, "alert": count >= 2}
+    path.write_text(json.dumps(state, indent=2) + "\n")
+    if state["alert"]:
+        event("capture-sala-alert", consecutive_sala_failures=count)
+    return state
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -263,10 +295,17 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if report["status"] == "ok":
         event("capture-success", sources=report["sources"], corte=report.get("corte"))
+    elif report["status"] == "partial":
+        event(
+            "capture-partial",
+            sources=report["sources"],
+            corte=report.get("corte"),
+            warnings=report.get("warnings") or [],
+        )
     else:
         event("capture-failed", sources=report["sources"])
     print(json.dumps(report, indent=2, default=str))
-    return 0 if report["status"] == "ok" else 1
+    return 0 if report["status"] in {"ok", "partial"} else 1
 
 
 if __name__ == "__main__":

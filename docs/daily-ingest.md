@@ -52,7 +52,7 @@ uv run --locked --extra worker python -m worker.daily \
   --archive data/daily-archive
 ```
 
-Schedule `docker compose run --rm capture` at 08:30 and 13:00 America/Lima. Each run logs `capture-success` or `capture-failed`.
+Schedule `docker compose run --rm capture` at 08:30 and 13:00 America/Lima. Each run logs `capture-success`, `capture-partial` or `capture-failed`. The run status follows Sala Diaria. If Sala is ok and Observatorio fails, including `formato cambiado`, the run is `partial` and exits 0. A failed Sala run exits non-zero. Two consecutive Sala failures raise `capture-sala-alert`. A `partial` run does not count toward that alert.
 
 Sala district names are matched to the pinned INEI roster. Names that the roster writes with footnote markers, or that Sala spells differently, resolve through the hand-reviewed alias table `worker/sala_aliases.csv` (version `2026-12-28`). An ambiguous name stays unmatched.
 
