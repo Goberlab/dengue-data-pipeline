@@ -17,6 +17,29 @@ def archive_capture(root: Path, source: str, cut_date: str, stamp: str, payload:
     return folder
 
 
+def archive_attempt(root: Path, source: str, cut_date: str, stamp: str, payload: dict) -> Path:
+    """Store a page-only attempt beside the accepted capture for the same cut."""
+    folder = root / f"{source}-{cut_date}" / "attempts" / stamp
+    check(not folder.exists(), f"Refusing to overwrite {folder}")
+    folder.mkdir(parents=True)
+    meta = folder / "meta.json"
+    meta.write_text(json.dumps(_encode(payload), indent=2, sort_keys=True) + "\n")
+    return folder
+
+
+def has_quality_capture(root: Path, source: str, cut_date: str) -> bool:
+    folder = root / f"{source}-{cut_date}"
+    if not folder.is_dir():
+        return False
+    for stamp_dir in folder.iterdir():
+        if stamp_dir.name == "attempts" or not stamp_dir.is_dir():
+            continue
+        meta = stamp_dir / "meta.json"
+        if meta.is_file() and json.loads(meta.read_text()).get("quality_ok"):
+            return True
+    return False
+
+
 def _encode(value):
     if isinstance(value, dict):
         if value and all(isinstance(key, tuple) for key in value):
@@ -52,10 +75,14 @@ def latest_accepted(root: Path, source: str) -> dict | None:
         if not folder.is_dir():
             continue
         for stamp_dir in folder.iterdir():
+            if stamp_dir.name == "attempts" or not stamp_dir.is_dir():
+                continue
             meta = stamp_dir / "meta.json"
             if meta.is_file():
                 candidates.append((stamp_dir.name, _decode_capture(json.loads(meta.read_text()))))
     if not candidates:
         return None
-    candidates.sort()
-    return candidates[-1][1]
+    accepted = [item for item in candidates if item[1].get("quality_ok")]
+    chosen = accepted or candidates
+    chosen.sort()
+    return chosen[-1][1]

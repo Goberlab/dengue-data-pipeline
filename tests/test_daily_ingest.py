@@ -26,6 +26,97 @@ def test_sala_diaria_fixture_fails_quality_without_ubigeo_coverage():
     assert any("omitted departments" in item for item in problems)
     assert any("MOQUEGUA" in item for item in problems)
     assert capture["has_case_class"] is False
+    assert not any("district-week cells" in item for item in failures(capture))
+
+
+def _sala_advance(**overrides):
+    departments = {
+        name: 1
+        for name in (
+            "AMAZONAS",
+            "ANCASH",
+            "APURIMAC",
+            "AREQUIPA",
+            "AYACUCHO",
+            "CAJAMARCA",
+            "CALLAO",
+            "CUSCO",
+            "HUANCAVELICA",
+            "HUANUCO",
+            "ICA",
+            "JUNIN",
+            "LA LIBERTAD",
+            "LAMBAYEQUE",
+            "LIMA",
+            "LORETO",
+            "MADRE DE DIOS",
+            "MOQUEGUA",
+            "PASCO",
+            "PIURA",
+            "PUNO",
+            "SAN MARTIN",
+            "TACNA",
+            "TUMBES",
+            "UCAYALI",
+        )
+    }
+    capture = {
+        "source": "sala_diaria",
+        "layer": "daily_advance",
+        "fecha_corte": "2026-12-28",
+        "cut": (2026, 52),
+        "national_total": 25,
+        "department_values": departments,
+        "department_status": {name: "reportado" for name in departments},
+        "values": {},
+    }
+    capture.update(overrides)
+    return capture
+
+
+def test_sala_quality_accepts_aggregate_advance_without_district_cells():
+    assert failures(_sala_advance()) == []
+
+
+def test_sala_quality_rejects_missing_cut_zero_total_and_unexcluded_department():
+    assert any("national total" in item for item in failures(_sala_advance(national_total=0)))
+    missing = _sala_advance()
+    missing["department_values"] = dict(missing["department_values"])
+    missing["department_status"] = dict(missing["department_status"])
+    del missing["department_values"]["TACNA"]
+    del missing["department_status"]["TACNA"]
+    assert any("TACNA" in item for item in failures(missing))
+    excluded = _sala_advance()
+    excluded["department_values"] = dict(excluded["department_values"])
+    excluded["department_status"] = dict(excluded["department_status"])
+    excluded["department_status"]["TACNA"] = "sin_reporte_dia"
+    excluded["department_values"]["TACNA"] = None
+    assert failures(excluded) == []
+
+
+def test_page_capture_does_not_replace_quality_sala_record(tmp_path):
+    from worker.daily import evaluate, run_live
+    from worker.daily_archive import archive_capture, latest_accepted
+
+    good = evaluate(_sala_advance())
+    assert good["quality_ok"] is True
+    archive_capture(tmp_path, "sala-diaria", "2026-12-28", "20261228T130000Z", good)
+    report = run_live(
+        tmp_path,
+        pages={
+            "sala_diaria": "<span>Corte diario: 28-12-2026</span><p>Hora de corte: 08:00</p>",
+            "metaxenicas": "<p>Fecha de corte:</p><p>* 19-12-2026 (SE 50)</p>",
+            "observatorio": (
+                "<small>Fecha de corte:</small><div>12-12-2026 (SE49)</div>"
+                "<strong>Semana de corte 49</strong><small>Actualización:</small><div>16-12-2026</div>"
+            ),
+        },
+    )
+    kept = latest_accepted(tmp_path, "sala_diaria")
+    assert kept["quality_ok"] is True
+    assert kept["national_total"] == 25
+    assert (tmp_path / "sala-diaria-2026-12-28" / "attempts").is_dir()
+    assert report["sources"]["sala_diaria"]["quality_ok"] is False
 
 
 def test_metaxenicas_fixture_is_not_a_district_matrix():

@@ -14,7 +14,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .daily_archive import archive_capture
+from .daily_archive import archive_attempt, archive_capture, has_quality_capture
 from .live_download import capture_page
 from .metaxenicas import capture_from_fixture as metaxenicas_capture
 from .quality import failures, source_label
@@ -36,15 +36,28 @@ def evaluate(capture: dict) -> dict:
     return capture
 
 
+def _page_only(capture: dict) -> bool:
+    return (
+        capture.get("source") == "sala_diaria"
+        and capture.get("national_total") is None
+        and not (capture.get("values") or {})
+        and capture.get("layer") != "daily_advance"
+    )
+
+
 def _store(archive_root: Path, capture: dict, stamp: str, report: dict) -> None:
     cut_date = str(capture["fecha_corte"])
-    archive_capture(
-        archive_root,
-        capture["source"].replace("_", "-"),
-        cut_date,
-        stamp,
-        capture,
-    )
+    source = capture["source"].replace("_", "-")
+    if _page_only(capture) and has_quality_capture(archive_root, source, cut_date):
+        archive_attempt(archive_root, source, cut_date, stamp, capture)
+        event(
+            "daily-capture-attempt",
+            source=capture["source"],
+            fecha_corte=cut_date,
+            kept_quality_ok=True,
+        )
+    else:
+        archive_capture(archive_root, source, cut_date, stamp, capture)
     report["sources"][capture["source"]] = {
         "quality_ok": capture["quality_ok"],
         "problems": capture["quality_problems"],
