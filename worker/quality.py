@@ -13,21 +13,43 @@ def department_codes():
     return set(NATIONAL_DEPARTMENTS.values())
 
 
+def _sala_failures(capture: dict) -> list[str]:
+    """Sala Diaria is a national and departmental advance. District-week cells are not required."""
+    problems = []
+    if not capture.get("fecha_corte"):
+        problems.append("missing cut")
+    cut = capture.get("cut")
+    if not (isinstance(cut, tuple) and len(cut) == 2):
+        problems.append("missing cut week")
+    total = capture.get("national_total")
+    if not isinstance(total, int) or total <= 0:
+        problems.append("national total must be > 0")
+    values = capture.get("department_values") or capture.get("department_totals") or {}
+    status = capture.get("department_status") or {}
+    for department in NATIONAL_DEPARTMENTS:
+        state = status.get(department)
+        value = values.get(department)
+        if state == "sin_reporte_dia":
+            if value == 0:
+                problems.append(f"{department}: sin_reporte_dia cannot publish 0")
+            elif value is not None:
+                problems.append(f"{department}: sin_reporte_dia must stay NULL")
+            continue
+        if department not in values and department not in status:
+            problems.append(f"{department}: department missing and not excluded")
+        elif value is None:
+            problems.append(f"{department}: reported department must carry a total")
+    return problems
+
+
 def failures(capture: dict, *, previous: dict | None = None) -> list[str]:
     """Return human-readable defects. An empty list means the capture may publish."""
     problems = []
     source = capture.get("source")
     if source not in SOURCES:
         problems.append(f"unknown source {source!r}")
-    if capture.get("layer") == "daily_advance":
-        problems.extend(capture.get("quality_problems") or [])
-        for department, value in (capture.get("department_values") or {}).items():
-            status = (capture.get("department_status") or {}).get(department)
-            if status == "sin_reporte_dia" and value == 0:
-                problems.append(f"{department}: sin_reporte_dia cannot publish 0")
-            if status == "sin_reporte_dia" and value is not None:
-                problems.append(f"{department}: sin_reporte_dia must stay NULL")
-        return problems
+    if source == "sala_diaria" or capture.get("layer") == "daily_advance":
+        return _sala_failures(capture)
     values = capture.get("values") or {}
     if not values:
         problems.append("capture has no district-week cells")

@@ -117,8 +117,12 @@ def capture_page(source: str, html: str | None = None) -> dict:
         "values": {},
         "has_case_class": source != "sala_diaria",
         "actualizacion": parsed.get("actualizacion") or parsed["fecha_corte"],
-        "defects": [
-            "live page capture records source and cut; district matrices still need a quality-passing UBIGEO export"
-        ],
+        "defects": (
+            []
+            if source == "sala_diaria"
+            else [
+                "live page capture records source and cut; district matrices still need a quality-passing UBIGEO export"
+            ]
+        ),
         "roster": [],
     }

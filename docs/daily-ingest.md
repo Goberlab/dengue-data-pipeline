@@ -41,7 +41,7 @@ A live Playwright session still opens the Observatorio and the official `Descarg
 
 ## Daily run
 
-Infra schedules the browser capture. The panel worker does not start Chromium. If the capture service exits, the panel process stays up. The capture image installs the `dengue_panel` package the same way as the worker image, then runs as user `10001`. CI builds that image and runs `python -m worker.capture --help` with the network disabled.
+Infra schedules the browser capture. The panel worker does not start Chromium. On startup the panel may still read the Sala Diaria page for the cut. That page record has no national or department totals. It is stored as an attempt and never replaces a `quality_ok: true` capture of the same `fecha_corte`. If the capture service exits, the panel process stays up. The capture image installs the `dengue_panel` package the same way as the worker image, then runs as user `10001`. CI builds that image and runs `python -m worker.capture --help` with the network disabled.
 
 ```sh
 docker compose run --rm capture
@@ -58,7 +58,7 @@ Sala district names are matched to the pinned INEI roster. Names that the roster
 
 If a department download fails, including HTTP 500 for Moquegua or Tacna, that department is stored as `sin_reporte_dia` with `NULL` values. The national total can still square without it. That square does not turn the missing department into zero. The capture manifest lists `sin_reporte_dia` and `keep_last_confirmed` so the page keeps the last confirmed datum. A published `0` requires an explicit Sala zero.
 
-A production capture writes raw workbooks under `raw-<stamp>/` and parsed `meta.json` files. A stamp directory is never overwritten. Sala Diaria is stored as the daily advance layer. Observatorio remains the district source for the panel when a `Distrito` export passes quality.
+A production capture writes raw workbooks under `raw-<stamp>/` and parsed `meta.json` files. A stamp directory is never overwritten. Sala Diaria is stored as the daily advance layer. Its quality check covers the cut, a national total above zero, and every department either reported or marked `sin_reporte_dia`. It does not require district-week cells, because Sala does not feed the model. Observatorio remains the district source for the panel when a `Distrito` export passes quality.
 
 Point the panel worker at that archive with `DENGUE_DAILY_CAPTURES` (Compose defaults to `/data/panel/daily-archive`). After a daily run the panel publishes a new pin only when the live datum changed. A capture that fails quality is stored and skipped. Publication uses the next source that passes. If all three sources fail, the worker logs `daily-sources-failed` and keeps the previous pin. The process stays up and retries with backoff.
 
