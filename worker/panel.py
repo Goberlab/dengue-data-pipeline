@@ -308,6 +308,7 @@ def export(
                     kept.setdefault("chirps_resolved_available_at", None)
                     kept.setdefault("climate_stage", None)
                     kept.setdefault("rain_stage", None)
+                    kept.setdefault("climate_late_capture", None)
                     for field in (
                         "cases_confirmed",
                         "cases_probable",
@@ -354,6 +355,9 @@ def export(
                         "climate_stage": None
                         if wx is None
                         else wx.get("climate_stage") or "final",
+                        "climate_late_capture": None
+                        if wx is None
+                        else bool(wx.get("climate_late_capture")),
                         "ptot_chirps": (
                             rain["ptot_chirps"]
                             if rain is not None
@@ -394,6 +398,7 @@ def export(
                 cases_coverage_review=pa.string(),
                 ptot_chirps=pa.float64(),
                 climate_stage=pa.string(),
+                climate_late_capture=pa.bool_(),
                 rain_stage=pa.string(),
                 chirps_resolved_available_at=pa.timestamp("us", tz="UTC"),
                 cases_confirmed=pa.int32(),

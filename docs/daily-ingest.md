@@ -68,5 +68,6 @@ Optional `forecast_inputs` columns, ignored by older readers:
 - `cases_source_label`: for example `Observatorio, corte SE 49`
 - `cases_cut_at`, `cases_cut_epi_year`, `cases_cut_epi_week`
 - `cases_confirmed`, `cases_probable` when the source carries the class split
+- `climate_late_capture`: true when a live reanalysis fill of a closed week was captured at or after the issue cutoff. The stamp stays the real capture time. Older readers can ignore the column.
 
 The dashboard can render `Actualizado al` from `cases_cut_at` and `Fuente` from `cases_source_label`.
