@@ -2,8 +2,9 @@
 
 Open-Meteo archive (ERA5) is the first fill. NASA POWER is the fallback.
 Daily values are cached per district and date on the panel volume. A fill
-keeps the capture time of those cached days. A capture at or after the issue
-cutoff stays out of that issue week, matching ERA5-Land eligibility.
+keeps the capture time of those cached days. On the live issue, a capture at
+or after the cutoff may fill a week whose dates precede the issued week; that
+row keeps the real stamp and sets climate_late_capture.
 """
 
 from __future__ import annotations
@@ -472,8 +473,10 @@ def fill_recent(
 ) -> dict:
     """Return climate rows with recent null weeks filled. Existing values stay.
 
-    A filled week is eligible only when its capture time is strictly before
-    ``before``, the issue cutoff. Late captures stay cached for the next issue.
+    ``before`` is the issue cutoff. A capture before that instant is a normal
+    fill. A later capture may fill only a closed week, meaning every data date
+    is before the issued week starts. That row keeps the real capture time and
+    sets ``climate_late_capture``. The issued week's own late capture stays out.
     """
     if weights_path is None or not weights_path.is_file() or not roster:
         return climate_rows
@@ -504,7 +507,9 @@ def fill_recent(
     except Exception as exc:  # noqa: BLE001 - leave the week null if the public API fails
         event("climate-fill-open-meteo-failed", error=type(exc).__name__, message=str(exc))
     fallback_stamp = captured_at or datetime.now(UTC)
+    issued_start = before - timedelta(days=7)
     filled_n = 0
+    late_n = 0
     skipped_late = 0
     skipped_range = 0
     sources = {"open-meteo": 0, "nasa-power": 0}
@@ -523,7 +528,8 @@ def fill_recent(
         if not _usable(measures):
             skipped_range += 1
             continue
-        if stamp >= before:
+        late = stamp >= before
+        if late and cutoff(year, week) > issued_start:
             skipped_late += 1
             continue
         filled[ubigeo, year, week] = {
@@ -532,13 +538,16 @@ def fill_recent(
             "era5_source_hashes": [],
             "climate_stage": "reanalisis",
             "climate_fill_source": source,
+            "climate_late_capture": late,
         }
         filled_n += 1
+        late_n += int(late)
         sources[source] += 1
     event(
         "climate-fill",
         requested=len(needed),
         filled=filled_n,
+        late_capture=late_n,
         open_meteo=sources["open-meteo"],
         nasa_power=sources["nasa-power"],
         skipped_late=skipped_late,

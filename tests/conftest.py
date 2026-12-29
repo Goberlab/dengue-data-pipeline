@@ -91,9 +91,15 @@ def stage(tmp_path, paths):
             transform(tables)
         files = {}
         for name, rows in tables.items():
-            schema = pa.schema(SCHEMAS[name.split("--")[0]])
+            schema = dict(SCHEMAS[name.split("--")[0]])
+            if any("climate_stage" in row for row in rows):
+                schema["climate_stage"] = pa.string()
+            if any("climate_late_capture" in row for row in rows):
+                schema["climate_late_capture"] = pa.bool_()
             path = directory / f"{name}.parquet"
-            pq.write_table(pa.Table.from_pylist(rows, schema=schema), path, compression="zstd")
+            pq.write_table(
+                pa.Table.from_pylist(rows, schema=pa.schema(schema)), path, compression="zstd"
+            )
             files[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
         data = {
             "schema_version": 1,

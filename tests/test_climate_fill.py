@@ -81,6 +81,7 @@ def test_open_meteo_week_and_power_fallback(tmp_path):
     assert filled["200101", 2026, 51]["climate_fill_source"] == "nasa-power"
     assert filled["200101", 2026, 51]["ptot_era5"] == 14.0
     assert filled["010101", 2026, 51]["era5_resolved_available_at"] < before
+    assert filled["010101", 2026, 51]["climate_late_capture"] is False
     assert week_from_open_meteo(daily, 2026, 51)["humr"] == 80.0
     assert week_from_power(power("200101", 0, 0, start, start, tmp_path), 2026, 51)["tmean"] == 19.0
 
@@ -111,12 +112,13 @@ def test_existing_era5_is_not_replaced(tmp_path):
     assert filled["010101", 2026, 51]["tmean"] == 18.0
 
 
-def test_late_fill_stays_out_of_the_current_issue(tmp_path):
+def test_late_fill_of_the_issued_week_stays_out(tmp_path):
     weights = tmp_path / "weights.parquet"
     _weights(weights)
     start = date(2026, 12, 20)
     daily = _daily(start)
     gate = issue_cutoff("2026-W51")
+    captured = datetime(2026, 12, 29, 20, 23, tzinfo=UTC)
 
     def meteo(points, begin, end, cache):
         return {"010101": daily}
@@ -129,8 +131,37 @@ def test_late_fill_stays_out_of_the_current_issue(tmp_path):
         gate,
         fetch_meteo=meteo,
         fetch_backup=lambda *args: None,
-        captured_at=datetime(2026, 12, 29, 20, 23, tzinfo=UTC),
+        captured_at=captured,
     )
+    assert ("010101", 2026, 51) not in filled
+
+
+def test_late_fill_of_a_closed_week_keeps_the_real_stamp(tmp_path):
+    weights = tmp_path / "weights.parquet"
+    _weights(weights)
+    # 2026 SE 50 ends Saturday 2026-12-19, before issue week 2026-W51 starts.
+    start = date(2026, 12, 13)
+    daily = _daily(start)
+    gate = issue_cutoff("2026-W51")
+    captured = datetime(2026, 12, 29, 20, 23, tzinfo=UTC)
+
+    def meteo(points, begin, end, cache):
+        return {"010101": daily}
+
+    filled = fill_recent(
+        {},
+        {"010101"},
+        weights,
+        tmp_path / "cache",
+        gate,
+        fetch_meteo=meteo,
+        fetch_backup=lambda *args: None,
+        captured_at=captured,
+    )
+    row = filled["010101", 2026, 50]
+    assert row["tmean"] == 20.0
+    assert row["climate_late_capture"] is True
+    assert row["era5_resolved_available_at"] == captured
     assert ("010101", 2026, 51) not in filled
 
 
@@ -145,6 +176,48 @@ def test_filled_row_after_issue_cutoff_fails_publication(stage):
     with pytest.raises(FeedError, match="Invalid value"):
         publish(stage(2, transform=stamp_late))
     assert original.pin
+
+
+def test_live_late_capture_of_a_closed_week_publishes(stage):
+    late = issue_cutoff("2026-W48") + timedelta(days=2)
+
+    def mark_late(tables):
+        row = tables["forecast_inputs"][0]
+        # Fixture observation week is 2025-W53, closed before issue 2026-W48 starts.
+        row["climate_stage"] = "reanalisis"
+        row["climate_late_capture"] = True
+        row["era5_resolved_available_at"] = late
+
+    published = publish(stage(transform=mark_late))
+    assert published.pin
+
+
+def test_live_late_capture_of_the_issued_week_fails(stage):
+    late = issue_cutoff("2026-W48") + timedelta(days=2)
+
+    def mark_issued_week(tables):
+        row = tables["forecast_inputs"][0]
+        row["epi_year"] = 2026
+        row["epi_week"] = 48
+        row["climate_stage"] = "reanalisis"
+        row["climate_late_capture"] = True
+        row["era5_resolved_available_at"] = late
+
+    with pytest.raises(FeedError, match="Invalid value"):
+        publish(stage(transform=mark_issued_week))
+
+
+def test_training_inputs_reject_late_capture(stage):
+    late = issue_cutoff("2026-W48") + timedelta(days=2)
+
+    def mark_training(tables):
+        row = tables["training_inputs"][0]
+        row["climate_stage"] = "reanalisis"
+        row["climate_late_capture"] = True
+        row["era5_resolved_available_at"] = late
+
+    with pytest.raises(FeedError, match="Invalid value"):
+        publish(stage(training=True, transform=mark_training))
 
 
 def test_filled_row_before_issue_cutoff_publishes(stage):

@@ -98,6 +98,11 @@ def _validate(con, release: Release, root: Path) -> None:
                 f"{table}.{key} must have type {expected}",
             )
         con.read_parquet(paths, hive_partitioning=False).create_view(table)
+        if "climate_late_capture" in schema.names:
+            check(
+                schema.field("climate_late_capture").type == pa.bool_(),
+                f"{table}.climate_late_capture must have type bool",
+            )
         if retrospective and table in ("training_inputs", "training_labels"):
             snapshot = (
                 "cases_resolved_snapshot_id"
@@ -151,9 +156,30 @@ def _validate(con, release: Release, root: Path) -> None:
         weather_gate = (
             f"(era5_resolved_available_at IS NULL OR era5_resolved_available_at < {gate})"
         )
+        late_flag = "TRUE"
         issue_gate = f"{gate} <= {end}"
+        missing = " AND ".join(f"{w} IS NULL" for w in WEATHER)
+        present = " AND ".join(f"isfinite({w})" for w in WEATHER)
         if table == "forecast_inputs":
             issue_gate = f"{gate} = {end}"
+            # Live issue only: a closed observation week may carry a late
+            # reanalysis capture. The stamp stays the real capture time.
+            if "climate_late_capture" in schema.names:
+                check(
+                    "climate_stage" in schema.names,
+                    "forecast_inputs.climate_stage is required with climate_late_capture",
+                )
+                closed_week = f"cutoff(epi_year,epi_week) <= {gate} - INTERVAL 7 DAY"
+                late_ok = (
+                    f"climate_late_capture IS TRUE AND era5_resolved_available_at IS NOT NULL"
+                    f" AND era5_resolved_available_at >= {gate} AND {closed_week}"
+                    f" AND climate_stage = 'reanalisis' AND {present}"
+                )
+                weather_gate = (
+                    f"(era5_resolved_available_at IS NULL OR era5_resolved_available_at < {gate}"
+                    f" OR ({late_ok}))"
+                )
+                late_flag = f"(climate_late_capture IS NOT TRUE OR ({late_ok}))"
         elif retrospective:
             case_gate = (
                 f"{gate} < cutoff(2026,47) AND (cases_total IS NULL OR "
@@ -162,15 +188,15 @@ def _validate(con, release: Release, root: Path) -> None:
             weather_gate = (
                 f"(era5_resolved_available_at IS NULL OR era5_proxy_first_available_at < {gate})"
             )
-        missing = " AND ".join(f"{w} IS NULL" for w in WEATHER)
-        present = " AND ".join(f"isfinite({w})" for w in WEATHER)
+        if table == "training_inputs" and "climate_late_capture" in schema.names:
+            late_flag = "climate_late_capture IS NOT TRUE"
         _check_rows(
             con,
             table,
             [*ISSUE, *OBSERVATION],
             f"""
             {issue} AND {occurrence} AND cutoff(epi_year,epi_week) <= {gate} AND {issue_gate}
-            AND {case_gate} AND {weather_gate}
+            AND {case_gate} AND {weather_gate} AND {late_flag}
             AND cases_status IN ('recorded','held','not_covered','not_created','split_pending')
             AND ((cases_status='recorded' AND cases_total >= 0 AND cases_resolved_available_at IS NOT NULL
                   AND length(trim(cases_resolved_snapshot_id)) > 0)
