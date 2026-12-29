@@ -508,6 +508,53 @@ def _week_stamp(cache: Path, source: str, ubigeo: str, year: int, week: int) -> 
     return max(stamps) if stamps else None
 
 
+def _rows_path(cache: Path) -> Path:
+    return cache / "filled-rows.json"
+
+
+def _restore_filled_rows(filled: dict, cache: Path, before: datetime) -> dict:
+    """Reuse week rows already written for this climate-rule fingerprint."""
+    path = _rows_path(cache)
+    if not path.is_file():
+        return filled
+    payload = json.loads(path.read_text())
+    if payload.get("rules") != CLIMATE_RULES:
+        return filled
+    restored = dict(filled)
+    for key, row in (payload.get("rows") or {}).items():
+        ubigeo, year, week = key.split("|")
+        slot = (ubigeo, int(year), int(week))
+        if slot in restored:
+            continue
+        stamp = datetime.fromisoformat(row["era5_resolved_available_at"])
+        late = stamp >= before
+        if late and cutoff(int(year), int(week)) > before:
+            continue
+        restored[slot] = {
+            **row,
+            "era5_resolved_available_at": stamp,
+            "climate_late_capture": late,
+        }
+    return restored
+
+
+def _store_filled_rows(filled: dict, cache: Path) -> None:
+    rows = {}
+    for (ubigeo, year, week), row in filled.items():
+        if row.get("climate_stage") != "reanalisis":
+            continue
+        stamp = row["era5_resolved_available_at"]
+        rows[f"{ubigeo}|{year}|{week}"] = {
+            **row,
+            "era5_resolved_available_at": stamp.isoformat() if isinstance(stamp, datetime) else stamp,
+        }
+    cache.mkdir(parents=True, exist_ok=True)
+    path = _rows_path(cache)
+    tmp = path.with_suffix(".part")
+    tmp.write_text(json.dumps({"rules": CLIMATE_RULES, "rows": rows}, sort_keys=True) + "\n")
+    tmp.replace(path)
+
+
 def fill_recent(
     climate_rows: dict,
     roster: set[str],
@@ -536,6 +583,7 @@ def fill_recent(
         return climate_rows
     CIRCUIT.reset()
     filled = dict(climate_rows)
+    filled = _restore_filled_rows(filled, cache, before)
     horizon = before.date() - timedelta(days=RECENT_DAYS)
     needed = []
     for year in range(2026, before.year + 1):
@@ -610,4 +658,5 @@ def fill_recent(
         start=start.isoformat(),
         end=end.isoformat(),
     )
+    _store_filled_rows(filled, cache)
     return filled

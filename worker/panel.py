@@ -68,13 +68,55 @@ def shadow_mode() -> bool:
 
 
 def capture_available_at(value) -> datetime:
-    """Daily captures store available_at as ISO text. Archive captures keep a datetime."""
+    """Daily captures store timestamps as ISO text. Archive captures keep a datetime."""
     if isinstance(value, datetime):
         return value if value.tzinfo else value.replace(tzinfo=UTC)
     if isinstance(value, str) and value:
         parsed = datetime.fromisoformat(value)
         return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
-    raise ValueError(f"Capture available_at is missing or invalid: {value!r}")
+    raise ValueError(f"Capture timestamp is missing or invalid: {value!r}")
+
+
+def source_available_at(actualizacion: str) -> datetime:
+    """The Observatorio cut is dated by the source update, not by our capture clock."""
+    if not actualizacion:
+        raise ValueError("Observatorio actualizacion is missing")
+    parsed = datetime.fromisoformat(actualizacion)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed
+
+
+def capture_digest(live: dict) -> str:
+    """Use the capture digest when present. A daily Observatorio record may omit it."""
+    digest = live.get("digest")
+    if isinstance(digest, str) and len(digest) == 64:
+        return digest
+    identity = {
+        "source": live.get("source") or "observatorio",
+        "id": live.get("id"),
+        "cut": list(live["cut"]) if live.get("cut") else None,
+        "fecha_corte": live.get("fecha_corte"),
+        "actualizacion": live.get("actualizacion"),
+        "captured_at": live.get("captured_at").isoformat()
+        if isinstance(live.get("captured_at"), datetime)
+        else live.get("captured_at"),
+    }
+    if not identity["id"] and not live.get("values"):
+        raise ValueError("Observatorio capture has no digest and no capture identity")
+    return hashlib.sha256(json_bytes(identity)).hexdigest()
+
+
+def normalize_live_capture(live: dict) -> dict:
+    live = dict(live)
+    captured = live.get("captured_at") or live.get("available_at")
+    live["captured_at"] = capture_available_at(captured)
+    if live.get("actualizacion"):
+        live["available_at"] = source_available_at(str(live["actualizacion"]))
+    else:
+        live["available_at"] = live["captured_at"]
+    live["digest"] = capture_digest(live)
+    return live
 
 
 def issue_at(instant: datetime) -> str:
@@ -199,8 +241,7 @@ def export(
             live.setdefault("has_case_class", True)
             live.setdefault("cut_at", live.get("fecha_corte"))
     if live is not None:
-        live = dict(live)
-        live["available_at"] = capture_available_at(live.get("available_at"))
+        live = normalize_live_capture(live)
     if live and live.get("actualizacion"):
         published = datetime.fromisoformat(live["actualizacion"]).date()
         age = gate.astimezone(UTC).date() - published
@@ -210,7 +251,8 @@ def export(
                 actualizacion=live["actualizacion"],
                 fecha_corte=live.get("fecha_corte"),
                 cut=live["cut"],
-                available_at=live["available_at"].isoformat(),
+                available_at=live["available_at"].date().isoformat(),
+                captured_at=live["captured_at"].isoformat(),
                 age_days=age.days,
             )
     retained = {}
@@ -427,7 +469,7 @@ def export(
     evidence = {
         "version": VERSION,
         "issue_week": issue_week,
-        "observatorio": live["digest"] if live else {"unchanged_from": base.pin},
+        "observatorio": capture_digest(live) if live else {"unchanged_from": base.pin},
         "cases_source": None if not live else live.get("source") or "observatorio",
         "cases_fallback": None if not live else live.get("fallback_reasons"),
         "historical_checkpoint": CHECKPOINT_SHA,
@@ -475,7 +517,8 @@ def export(
         cut=live["cut"] if live else None,
         weather_rows=count,
         districts=len(roster),
-        available_at=live["available_at"].isoformat() if live else None,
+        available_at=live["available_at"].date().isoformat() if live else None,
+        captured_at=live["captured_at"].isoformat() if live else None,
         forecast_ready=ready,
     )
     return panel_pin
