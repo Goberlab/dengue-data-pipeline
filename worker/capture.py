@@ -121,6 +121,7 @@ def capture_sala(page, raw: Path, roster: dict) -> dict:
     national_body = _sala_download(page, sid, "casos_sem")
     _write(raw, "casos_sem.xlsx", national_body)
     matrices = {}
+    department_errors = {}
     for department in NATIONAL_DEPARTMENTS:
         try:
             set_select(page, "tab-sel_dep", department)
@@ -136,6 +137,7 @@ def capture_sala(page, raw: Path, roster: dict) -> dict:
             _write(raw, f"casos_sem-{slug}.xlsx", body)
             matrices[department] = parse_casos_sem(body, department=department)
         except Exception as exc:  # noqa: BLE001 - Moquegua/Tacna can return HTTP 500
+            department_errors[department] = f"{type(exc).__name__}: {exc}"
             event(
                 "sala-department-failed",
                 department=department,
@@ -152,6 +154,7 @@ def capture_sala(page, raw: Path, roster: dict) -> dict:
         cut_at=cut["cut_at"],
         fecha_corte=cut["fecha_corte"],
         cut_week=max(national["weeks"]),
+        department_errors=department_errors,
     )
     advance["available_at"] = datetime.now(UTC).isoformat()
     advance["id"] = _stamp()
@@ -209,6 +212,8 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
                     "cut_at": sala["cut_at"],
                     "national_total": sala["national_total"],
                     "unmatched": len(sala["unmatched"]),
+                    "sin_reporte_dia": sala.get("sin_reporte_dia") or [],
+                    "keep_last_confirmed": sala.get("keep_last_confirmed") or [],
                     "department_totals": sala["department_totals"],
                 }
                 report["corte"] = sala["cut_at"]

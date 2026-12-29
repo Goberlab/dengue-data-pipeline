@@ -199,6 +199,77 @@ def test_sala_28_dec_alias_table_raises_match_rate():
     assert aliases[("LA LIBERTAD", "TRUJILLO", "ALTO TRUJILLO")] == "130112"
 
 
+def test_moquegua_and_tacna_http_500_stay_sin_reporte_dia():
+    from worker.inei_roster import attach_aliases, load_roster_json
+    from worker.quality import failures
+    from worker.sala_live import build_daily_advance, parse_casos_sem, parse_tbl_dep, parse_tbl_dis
+
+    roster = attach_aliases(
+        load_roster_json(Path(__file__).parent / "fixtures" / "daily" / "inei_roster.json")
+    )
+    tbl_dep = parse_tbl_dep((LIVE / "sala-tbl_dep.xlsx").read_bytes())
+    tbl_dis = parse_tbl_dis((LIVE / "sala-tbl_dis.xlsx").read_bytes())
+    national = parse_casos_sem((LIVE / "sala-casos_sem.xlsx").read_bytes())
+    matrices = {}
+    for path in sorted((LIVE / "sala-deps").glob("*.xlsx")):
+        department = path.stem.replace("-", " ").upper()
+        matrices[department] = parse_casos_sem(path.read_bytes(), department=department)
+    assert "MOQUEGUA" not in matrices
+    assert "TACNA" not in matrices
+    assert "MOQUEGUA" not in tbl_dep["departments"]
+    assert "TACNA" not in tbl_dep["departments"]
+    assert sum(tbl_dep["departments"].values()) == tbl_dep["national"]
+    advance = build_daily_advance(
+        tbl_dep=tbl_dep,
+        tbl_dis=tbl_dis,
+        national_matrix=national,
+        department_matrices=matrices,
+        roster=roster,
+        cut_at="2026-12-28T08:00:00-05:00",
+        fecha_corte="2026-12-28",
+        cut_week=52,
+        department_errors={"MOQUEGUA": "HTTP 500", "TACNA": "HTTP 500"},
+    )
+    for department in ("MOQUEGUA", "TACNA"):
+        assert advance["department_status"][department] == "sin_reporte_dia"
+        assert advance["department_values"][department] is None
+        assert advance["department_values"][department] != 0
+    assert advance["sin_reporte_dia"] == ["MOQUEGUA", "TACNA"]
+    assert advance["keep_last_confirmed"] == ["MOQUEGUA", "TACNA"]
+    assert advance["quality_ok"] is True
+    assert failures(advance) == []
+    assert advance["department_values"]["PIURA"] == 30083
+
+
+def test_explicit_sala_zero_stays_zero():
+    from worker.sala_live import build_daily_advance
+
+    tbl_dep = {"departments": {"PIURA": 0}, "national": 0}
+    matrix = {
+        "records": [{"name": "PIURA", "weeks": {1: 0}, "total": 0}],
+        "total": 0,
+        "weeks": [1],
+    }
+    roster = {
+        "index": {("PIURA", "PIURA", "PIURA"): ["200101"], ("PIURA", "PIURA"): ["200101"]},
+        "aliases": {},
+    }
+    advance = build_daily_advance(
+        tbl_dep=tbl_dep,
+        tbl_dis=[{"department": "PIURA", "province": "PIURA", "district": "PIURA", "cases": 0}],
+        national_matrix={"weeks": [1]},
+        department_matrices={"PIURA": matrix},
+        roster=roster,
+        cut_at="2026-12-28T08:00:00-05:00",
+        fecha_corte="2026-12-28",
+        cut_week=1,
+    )
+    assert advance["department_status"]["PIURA"] == "reportado"
+    assert advance["department_values"]["PIURA"] == 0
+    assert advance["department_status"]["TACNA"] == "sin_reporte_dia"
+    assert advance["department_values"]["TACNA"] is None
+
+
 def test_name_match_uses_department_province_district():
     roster = load_roster_json(ROSTER)
     assert match_district(roster, "PIURA", "TAMBO GRANDE", "PIURA") == "200114"
