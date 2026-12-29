@@ -1,17 +1,21 @@
 """Fill recent null climate weeks from public reanalysis APIs.
 
 Open-Meteo archive (ERA5) is the first fill. NASA POWER is the fallback.
-Responses are cached on the panel volume so a repeated export does not refetch.
+Daily values are cached per district and date on the panel volume. A fill
+keeps the capture time of those cached days. A capture at or after the issue
+cutoff stays out of that issue week, matching ERA5-Land eligibility.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import UTC, date, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -25,10 +29,14 @@ UA = "Goberlab-dengue-data-pipeline/1"
 OPEN_METEO = "https://archive-api.open-meteo.com/v1/archive"
 POWER = "https://power.larc.nasa.gov/api/temporal/daily/point"
 BATCH = 40
+# Free Open-Meteo limits are 600 calls/minute. Each coordinate can count as a
+# call, so stay under 400 locations per minute and honour Retry-After.
+LOCATIONS_PER_MINUTE = 400
 PAUSE = 0.35
-RETRIES = 4
+RETRIES = 6
 TIMEOUT = 45
 RECENT_DAYS = 70
+MAX_SLEEP = 120
 
 
 def centroids_from_weights(path: Path) -> dict[str, tuple[float, float]]:
@@ -54,91 +62,310 @@ def centroids_from_weights(path: Path) -> dict[str, tuple[float, float]]:
     }
 
 
-def _get(url: str) -> dict | list:
+class _Pacer:
+    def __init__(self):
+        self.started = time.monotonic()
+        self.locations = 0
+
+    def wait(self, locations: int) -> None:
+        self.locations += locations
+        elapsed = time.monotonic() - self.started
+        budget = self.locations / LOCATIONS_PER_MINUTE * 60
+        if budget > elapsed:
+            time.sleep(budget - elapsed)
+        if elapsed >= 60:
+            self.started = time.monotonic()
+            self.locations = 0
+
+
+PACER = _Pacer()
+
+
+def _retry_after_seconds(header: str | None, attempt: int) -> float:
+    if header:
+        try:
+            return min(MAX_SLEEP, max(PAUSE, float(header)))
+        except ValueError:
+            try:
+                when = parsedate_to_datetime(header)
+                if when.tzinfo is None:
+                    when = when.replace(tzinfo=UTC)
+                delay = (when - datetime.now(UTC)).total_seconds()
+                return min(MAX_SLEEP, max(PAUSE, delay))
+            except (TypeError, ValueError, OverflowError):
+                pass
+    return min(MAX_SLEEP, PAUSE * (2 ** (attempt + 3)))
+
+
+def _get(url: str, *, locations: int = 1) -> dict | list:
     last = None
     for attempt in range(RETRIES):
+        PACER.wait(locations)
         try:
             request = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
                 return json.loads(response.read().decode())
+        except urllib.error.HTTPError as exc:
+            last = exc
+            if exc.code not in {429, 500, 502, 503, 504}:
+                raise RuntimeError(f"climate fill HTTP {exc.code}") from exc
+            time.sleep(_retry_after_seconds(exc.headers.get("Retry-After"), attempt))
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             last = exc
-            time.sleep(PAUSE * (2**attempt))
+            time.sleep(_retry_after_seconds(None, attempt))
     raise RuntimeError(f"climate fill request failed: {last}")
 
 
-def _cache_path(root: Path, source: str, ubigeo: str, start: date, end: date) -> Path:
+def _day_path(root: Path, source: str, ubigeo: str, day: date) -> Path:
+    return root / source / ubigeo / f"{day.isoformat()}.json"
+
+
+def _window_path(root: Path, source: str, ubigeo: str, start: date, end: date) -> Path:
     return root / source / ubigeo / f"{start.isoformat()}_{end.isoformat()}.json"
 
 
-def _read_cache(path: Path):
+def _read_json(path: Path):
     if path.is_file():
         return json.loads(path.read_text())
     return None
 
 
-def _write_cache(path: Path, payload) -> None:
+def _write_json(path: Path, payload) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".part")
     tmp.write_text(json.dumps(payload))
     tmp.replace(path)
 
 
+def _stamp_of(payload, path: Path) -> datetime:
+    raw = payload.get("captured_at") if isinstance(payload, dict) else None
+    if raw:
+        when = datetime.fromisoformat(raw)
+        return when if when.tzinfo else when.replace(tzinfo=UTC)
+    return datetime.fromtimestamp(path.stat().st_mtime, UTC)
+
+
+def _days(start: date, end: date) -> list[date]:
+    return [start + timedelta(days=i) for i in range((end - start).days + 1)]
+
+
+def _missing_span(have: set[date], start: date, end: date) -> tuple[date, date] | None:
+    missing = [day for day in _days(start, end) if day not in have]
+    if not missing:
+        return None
+    return missing[0], missing[-1]
+
+
+def _legacy_open_meteo(cache: Path, ubigeo: str, day: date):
+    folder = cache / "open-meteo" / ubigeo
+    if not folder.is_dir():
+        return None
+    for path in folder.glob("*_*.json"):
+        payload = _read_json(path)
+        if not isinstance(payload, dict):
+            continue
+        times = payload.get("time") or []
+        if day.isoformat() not in times:
+            continue
+        index = times.index(day.isoformat())
+        values = {
+            key: (payload.get(key) or [None] * len(times))[index]
+            for key in (
+                "temperature_2m_mean",
+                "temperature_2m_max",
+                "temperature_2m_min",
+                "precipitation_sum",
+                "relative_humidity_2m_mean",
+            )
+        }
+        return {"captured_at": _stamp_of(payload, path).isoformat(), **values}
+    return None
+
+
+def _legacy_power(cache: Path, ubigeo: str, day: date):
+    folder = cache / "power" / ubigeo
+    if not folder.is_dir():
+        return None
+    key = day.strftime("%Y%m%d")
+    for path in folder.glob("*_*.json"):
+        payload = _read_json(path)
+        if not isinstance(payload, dict):
+            continue
+        values = {}
+        for name in ("T2M", "T2M_MAX", "T2M_MIN", "RH2M", "PRECTOTCORR"):
+            series = payload.get(name) or {}
+            if key not in series:
+                values = None
+                break
+            values[name] = series[key]
+        if values is None:
+            continue
+        return {"captured_at": _stamp_of(payload, path).isoformat(), **values}
+    return None
+
+
+def _read_open_meteo_day(cache: Path, ubigeo: str, day: date):
+    path = _day_path(cache, "open-meteo", ubigeo, day)
+    payload = _read_json(path)
+    if payload is not None:
+        return payload, path
+    legacy = _legacy_open_meteo(cache, ubigeo, day)
+    if legacy is None:
+        return None, path
+    _write_json(path, legacy)
+    return legacy, path
+
+
+def _read_power_day(cache: Path, ubigeo: str, day: date):
+    path = _day_path(cache, "power", ubigeo, day)
+    payload = _read_json(path)
+    if payload is not None:
+        return payload, path
+    legacy = _legacy_power(cache, ubigeo, day)
+    if legacy is None:
+        return None, path
+    _write_json(path, legacy)
+    return legacy, path
+
+
+def _open_meteo_daily(cache: Path, ubigeo: str, start: date, end: date) -> tuple[dict, datetime | None]:
+    daily = {
+        "time": [],
+        "temperature_2m_mean": [],
+        "temperature_2m_max": [],
+        "temperature_2m_min": [],
+        "precipitation_sum": [],
+        "relative_humidity_2m_mean": [],
+    }
+    stamps = []
+    for day in _days(start, end):
+        payload, path = _read_open_meteo_day(cache, ubigeo, day)
+        if payload is None:
+            return {}, None
+        daily["time"].append(day.isoformat())
+        for key, values in daily.items():
+            if key == "time":
+                continue
+            values.append(payload.get(key))
+        stamps.append(_stamp_of(payload, path))
+    return daily, max(stamps) if stamps else None
+
+
+def _power_params(cache: Path, ubigeo: str, start: date, end: date) -> tuple[dict, datetime | None]:
+    params = {name: {} for name in ("T2M", "T2M_MAX", "T2M_MIN", "RH2M", "PRECTOTCORR")}
+    stamps = []
+    for day in _days(start, end):
+        payload, path = _read_power_day(cache, ubigeo, day)
+        if payload is None:
+            return {}, None
+        key = day.strftime("%Y%m%d")
+        for name, series in params.items():
+            series[key] = payload.get(name)
+        stamps.append(_stamp_of(payload, path))
+    return params, max(stamps) if stamps else None
+
+
 def fetch_open_meteo(points: list[tuple[str, float, float]], start: date, end: date, cache: Path) -> dict:
     found = {}
     missing = []
     for ubigeo, lat, lon in points:
-        cached = _read_cache(_cache_path(cache, "open-meteo", ubigeo, start, end))
-        if cached is not None:
-            found[ubigeo] = cached
+        have = {
+            day
+            for day in _days(start, end)
+            if _read_open_meteo_day(cache, ubigeo, day)[0] is not None
+        }
+        span = _missing_span(have, start, end)
+        if span is None:
+            daily, _stamp = _open_meteo_daily(cache, ubigeo, start, end)
+            found[ubigeo] = daily
         else:
-            missing.append((ubigeo, lat, lon))
+            missing.append((ubigeo, lat, lon, span[0], span[1]))
+    captured_at = datetime.now(UTC).isoformat()
     for offset in range(0, len(missing), BATCH):
         chunk = missing[offset : offset + BATCH]
+        begin = min(item[3] for item in chunk)
+        stop = max(item[4] for item in chunk)
         query = urllib.parse.urlencode(
             {
-                "latitude": ",".join(f"{lat:.4f}" for _, lat, _ in chunk),
-                "longitude": ",".join(f"{lon:.4f}" for _, _, lon in chunk),
-                "start_date": start.isoformat(),
-                "end_date": end.isoformat(),
+                "latitude": ",".join(f"{lat:.4f}" for _, lat, _, _, _ in chunk),
+                "longitude": ",".join(f"{lon:.4f}" for _, _, lon, _, _ in chunk),
+                "start_date": begin.isoformat(),
+                "end_date": stop.isoformat(),
                 "daily": "temperature_2m_mean,temperature_2m_max,temperature_2m_min,precipitation_sum,relative_humidity_2m_mean",
                 "timezone": "America/Lima",
             }
         )
-        payload = _get(f"{OPEN_METEO}?{query}")
+        payload = _get(f"{OPEN_METEO}?{query}", locations=len(chunk))
         rows = payload if isinstance(payload, list) else [payload]
-        for (ubigeo, _, _), row in zip(chunk, rows, strict=True):
+        for (ubigeo, _, _, _, _), row in zip(chunk, rows, strict=True):
             daily = row.get("daily") or {}
-            _write_cache(_cache_path(cache, "open-meteo", ubigeo, start, end), daily)
-            found[ubigeo] = daily
+            times = daily.get("time") or []
+            for index, stamp in enumerate(times):
+                day = date.fromisoformat(stamp)
+                record = {"captured_at": captured_at}
+                for key in (
+                    "temperature_2m_mean",
+                    "temperature_2m_max",
+                    "temperature_2m_min",
+                    "precipitation_sum",
+                    "relative_humidity_2m_mean",
+                ):
+                    values = daily.get(key) or []
+                    record[key] = values[index] if index < len(values) else None
+                _write_json(_day_path(cache, "open-meteo", ubigeo, day), record)
+            assembled, _stamp = _open_meteo_daily(cache, ubigeo, start, end)
+            found[ubigeo] = assembled
         time.sleep(PAUSE)
+    for ubigeo, _, _ in points:
+        if ubigeo not in found:
+            daily, _stamp = _open_meteo_daily(cache, ubigeo, start, end)
+            found[ubigeo] = daily
     return found
 
 
 def fetch_power(ubigeo: str, lat: float, lon: float, start: date, end: date, cache: Path) -> dict | None:
-    path = _cache_path(cache, "power", ubigeo, start, end)
-    cached = _read_cache(path)
-    if cached is not None:
-        return cached
-    query = urllib.parse.urlencode(
-        {
-            "parameters": "T2M,T2M_MAX,T2M_MIN,RH2M,PRECTOTCORR",
-            "community": "AG",
-            "longitude": f"{lon:.4f}",
-            "latitude": f"{lat:.4f}",
-            "start": start.strftime("%Y%m%d"),
-            "end": end.strftime("%Y%m%d"),
-            "format": "JSON",
-        }
-    )
-    try:
-        payload = _get(f"{POWER}?{query}")
-    except RuntimeError:
-        return None
-    params = ((payload or {}).get("properties") or {}).get("parameter") or {}
-    _write_cache(path, params)
-    time.sleep(PAUSE)
-    return params
+    have = {
+        day for day in _days(start, end) if _read_power_day(cache, ubigeo, day)[0] is not None
+    }
+    span = _missing_span(have, start, end)
+    if span is not None:
+        query = urllib.parse.urlencode(
+            {
+                "parameters": "T2M,T2M_MAX,T2M_MIN,RH2M,PRECTOTCORR",
+                "community": "AG",
+                "longitude": f"{lon:.4f}",
+                "latitude": f"{lat:.4f}",
+                "start": span[0].strftime("%Y%m%d"),
+                "end": span[1].strftime("%Y%m%d"),
+                "format": "JSON",
+            }
+        )
+        try:
+            payload = _get(f"{POWER}?{query}")
+        except RuntimeError:
+            params, _stamp = _power_params(cache, ubigeo, start, end)
+            return params or None
+        series = ((payload or {}).get("properties") or {}).get("parameter") or {}
+        captured_at = datetime.now(UTC).isoformat()
+        days = set()
+        for name in ("T2M", "T2M_MAX", "T2M_MIN", "RH2M", "PRECTOTCORR"):
+            days.update((series.get(name) or {}).keys())
+        for key in days:
+            day = datetime.strptime(key, "%Y%m%d").date()
+            _write_json(
+                _day_path(cache, "power", ubigeo, day),
+                {
+                    "captured_at": captured_at,
+                    "T2M": (series.get("T2M") or {}).get(key),
+                    "T2M_MAX": (series.get("T2M_MAX") or {}).get(key),
+                    "T2M_MIN": (series.get("T2M_MIN") or {}).get(key),
+                    "RH2M": (series.get("RH2M") or {}).get(key),
+                    "PRECTOTCORR": (series.get("PRECTOTCORR") or {}).get(key),
+                },
+            )
+        time.sleep(PAUSE)
+    params, _stamp = _power_params(cache, ubigeo, start, end)
+    return params or None
 
 
 def _week_bounds(year: int, week: int) -> tuple[date, date]:
@@ -162,7 +389,7 @@ def _sum(values):
 
 
 def week_from_open_meteo(daily: dict, year: int, week: int) -> dict | None:
-    start, end = _week_bounds(year, week)
+    start, _end = _week_bounds(year, week)
     days = [start + timedelta(days=i) for i in range(7)]
     index = {day: i for i, day in enumerate(daily.get("time") or [])}
     if any(day.isoformat() not in index for day in days):
@@ -204,6 +431,34 @@ def week_from_power(params: dict, year: int, week: int) -> dict | None:
     }
 
 
+def _usable(measures: dict) -> bool:
+    tmean, tmin, tmax, humr, rain = (
+        measures["tmean"],
+        measures["tmin"],
+        measures["tmax"],
+        measures["humr"],
+        measures["ptot_era5"],
+    )
+    return (
+        tmin <= tmean <= tmax
+        and 0 <= humr <= 100
+        and rain >= 0
+        and all(math.isfinite(value) for value in (tmean, tmin, tmax, humr, rain))
+    )
+
+
+def _week_stamp(cache: Path, source: str, ubigeo: str, year: int, week: int) -> datetime | None:
+    start, end = _week_bounds(year, week)
+    stamps = []
+    reader = _read_open_meteo_day if source == "open-meteo" else _read_power_day
+    for day in _days(start, end):
+        payload, path = reader(cache, ubigeo, day)
+        if payload is None:
+            return None
+        stamps.append(_stamp_of(payload, path))
+    return max(stamps) if stamps else None
+
+
 def fill_recent(
     climate_rows: dict,
     roster: set[str],
@@ -213,8 +468,13 @@ def fill_recent(
     *,
     fetch_meteo=fetch_open_meteo,
     fetch_backup=fetch_power,
+    captured_at: datetime | None = None,
 ) -> dict:
-    """Return climate rows with recent null weeks filled. Existing values stay."""
+    """Return climate rows with recent null weeks filled. Existing values stay.
+
+    A filled week is eligible only when its capture time is strictly before
+    ``before``, the issue cutoff. Late captures stay cached for the next issue.
+    """
     if weights_path is None or not weights_path.is_file() or not roster:
         return climate_rows
     try:
@@ -243,17 +503,28 @@ def fill_recent(
         meteo = fetch_meteo(points, start, end, cache)
     except Exception as exc:  # noqa: BLE001 - leave the week null if the public API fails
         event("climate-fill-open-meteo-failed", error=type(exc).__name__, message=str(exc))
-    stamp = datetime.now(UTC)
+    fallback_stamp = captured_at or datetime.now(UTC)
     filled_n = 0
+    skipped_late = 0
+    skipped_range = 0
+    sources = {"open-meteo": 0, "nasa-power": 0}
     for ubigeo, year, week in needed:
         measures = week_from_open_meteo(meteo.get(ubigeo) or {}, year, week)
         source = "open-meteo"
+        stamp = _week_stamp(cache, "open-meteo", ubigeo, year, week) or fallback_stamp
         if measures is None and ubigeo in centroids:
             lat, lon = centroids[ubigeo]
             backup = fetch_backup(ubigeo, lat, lon, start, end, cache)
             measures = week_from_power(backup or {}, year, week)
             source = "nasa-power"
+            stamp = _week_stamp(cache, "power", ubigeo, year, week) or fallback_stamp
         if measures is None:
+            continue
+        if not _usable(measures):
+            skipped_range += 1
+            continue
+        if stamp >= before:
+            skipped_late += 1
             continue
         filled[ubigeo, year, week] = {
             **measures,
@@ -263,5 +534,16 @@ def fill_recent(
             "climate_fill_source": source,
         }
         filled_n += 1
-    event("climate-fill", requested=len(needed), filled=filled_n, start=start.isoformat(), end=end.isoformat())
+        sources[source] += 1
+    event(
+        "climate-fill",
+        requested=len(needed),
+        filled=filled_n,
+        open_meteo=sources["open-meteo"],
+        nasa_power=sources["nasa-power"],
+        skipped_late=skipped_late,
+        skipped_range=skipped_range,
+        start=start.isoformat(),
+        end=end.isoformat(),
+    )
     return filled

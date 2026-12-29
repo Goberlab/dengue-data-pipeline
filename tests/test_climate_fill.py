@@ -1,12 +1,19 @@
 """Recent climate fill uses mocked public API responses."""
 
+import json
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from urllib.error import HTTPError
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+import pytest
 
-from worker.fill import fill_recent, week_from_open_meteo, week_from_power
+from dengue_panel import FeedError
+from dengue_panel.manifest import issue_cutoff
+from dengue_panel.publisher import publish
+from worker import fill
+from worker.fill import fetch_open_meteo, fill_recent, week_from_open_meteo, week_from_power
 from worker.panel import _forecast_weeks
 from worker.precip import locate_day
 
@@ -58,12 +65,22 @@ def test_open_meteo_week_and_power_fallback(tmp_path):
         }
 
     before = datetime(2026, 12, 28, tzinfo=UTC)
-    filled = fill_recent({}, {"010101", "200101"}, weights, tmp_path / "cache", before, fetch_meteo=meteo, fetch_backup=power)
+    filled = fill_recent(
+        {},
+        {"010101", "200101"},
+        weights,
+        tmp_path / "cache",
+        before,
+        fetch_meteo=meteo,
+        fetch_backup=power,
+        captured_at=datetime(2026, 12, 26, 12, tzinfo=UTC),
+    )
     assert filled["010101", 2026, 51]["tmean"] == 20.0
     assert filled["010101", 2026, 51]["climate_stage"] == "reanalisis"
     assert filled["010101", 2026, 51]["climate_fill_source"] == "open-meteo"
     assert filled["200101", 2026, 51]["climate_fill_source"] == "nasa-power"
     assert filled["200101", 2026, 51]["ptot_era5"] == 14.0
+    assert filled["010101", 2026, 51]["era5_resolved_available_at"] < before
     assert week_from_open_meteo(daily, 2026, 51)["humr"] == 80.0
     assert week_from_power(power("200101", 0, 0, start, start, tmp_path), 2026, 51)["tmean"] == 19.0
 
@@ -89,8 +106,59 @@ def test_existing_era5_is_not_replaced(tmp_path):
         datetime(2026, 12, 28, tzinfo=UTC),
         fetch_meteo=meteo,
         fetch_backup=lambda *args: None,
+        captured_at=datetime(2026, 12, 26, 12, tzinfo=UTC),
     )
     assert filled["010101", 2026, 51]["tmean"] == 18.0
+
+
+def test_late_fill_stays_out_of_the_current_issue(tmp_path):
+    weights = tmp_path / "weights.parquet"
+    _weights(weights)
+    start = date(2026, 12, 20)
+    daily = _daily(start)
+    gate = issue_cutoff("2026-W51")
+
+    def meteo(points, begin, end, cache):
+        return {"010101": daily}
+
+    filled = fill_recent(
+        {},
+        {"010101"},
+        weights,
+        tmp_path / "cache",
+        gate,
+        fetch_meteo=meteo,
+        fetch_backup=lambda *args: None,
+        captured_at=datetime(2026, 12, 29, 20, 23, tzinfo=UTC),
+    )
+    assert ("010101", 2026, 51) not in filled
+
+
+def test_filled_row_after_issue_cutoff_fails_publication(stage):
+    original = publish(stage())
+    late = issue_cutoff("2026-W48")
+
+    def stamp_late(tables):
+        tables["forecast_inputs"][0]["era5_resolved_available_at"] = late
+        tables["forecast_inputs"][0]["climate_stage"] = "reanalisis"
+
+    with pytest.raises(FeedError, match="Invalid value"):
+        publish(stage(2, transform=stamp_late))
+    assert original.pin
+
+
+def test_filled_row_before_issue_cutoff_publishes(stage):
+    def fill_week(tables):
+        row = tables["forecast_inputs"][0]
+        row["cases_total"] = None
+        row["cases_status"] = "not_covered"
+        row["cases_resolved_snapshot_id"] = None
+        row["cases_resolved_available_at"] = None
+        row["climate_stage"] = "reanalisis"
+        row["era5_resolved_available_at"] = issue_cutoff("2026-W48") - timedelta(hours=1)
+
+    published = publish(stage(transform=fill_week))
+    assert published.pin
 
 
 def test_forecast_week_accepts_filled_coverage():
@@ -113,3 +181,117 @@ def test_locate_day_uses_preliminary_when_final_is_absent(tmp_path):
     path, info = locate_day(tmp_path, day)
     assert path == folder / "abc.tif"
     assert info["stage"] == "prelim/sat"
+
+
+def test_open_meteo_retries_retry_after(monkeypatch):
+    sleeps = []
+    calls = {"n": 0}
+
+    class _Headers(dict):
+        def get(self, key, default=None):
+            return super().get(key, default)
+
+    def fake_urlopen(request, timeout=0):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise HTTPError(
+                request.full_url,
+                429,
+                "Too Many Requests",
+                _Headers({"Retry-After": "7"}),
+                None,
+            )
+
+        class _Response:
+            def read(self):
+                return b'{"ok": true}'
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        return _Response()
+
+    monkeypatch.setattr(fill.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(fill.time, "sleep", lambda seconds: sleeps.append(seconds))
+    monkeypatch.setattr(fill.PACER, "wait", lambda locations: None)
+    assert fill._get("https://example.test", locations=2) == {"ok": True}
+    assert calls["n"] == 2
+    assert 7 in sleeps
+
+
+def test_open_meteo_requests_only_missing_dates(tmp_path, monkeypatch):
+    cache = tmp_path / "cache"
+    start = date(2026, 12, 20)
+    end = date(2026, 12, 26)
+    for day in (start + timedelta(days=i) for i in range(6)):
+        path = cache / "open-meteo" / "010101" / f"{day.isoformat()}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps(
+                {
+                    "captured_at": "2026-12-26T12:00:00+00:00",
+                    "temperature_2m_mean": 20.0,
+                    "temperature_2m_max": 24.0,
+                    "temperature_2m_min": 16.0,
+                    "precipitation_sum": 1.5,
+                    "relative_humidity_2m_mean": 80.0,
+                }
+            )
+        )
+    seen = {}
+
+    def fake_get(url, locations=1):
+        seen["url"] = url
+        seen["locations"] = locations
+        return {
+            "daily": {
+                "time": ["2026-12-26"],
+                "temperature_2m_mean": [21.0],
+                "temperature_2m_max": [25.0],
+                "temperature_2m_min": [17.0],
+                "precipitation_sum": [0.4],
+                "relative_humidity_2m_mean": [77.0],
+            }
+        }
+
+    monkeypatch.setattr(fill, "_get", fake_get)
+    monkeypatch.setattr(fill.time, "sleep", lambda seconds: None)
+    found = fetch_open_meteo([("010101", -6.2, -77.8)], start, end, cache)
+    assert "start_date=2026-12-26" in seen["url"]
+    assert "end_date=2026-12-26" in seen["url"]
+    assert found["010101"]["temperature_2m_mean"][-1] == 21.0
+    assert (cache / "open-meteo" / "010101" / "2026-12-26.json").is_file()
+
+
+def test_open_meteo_batches_coordinates(tmp_path, monkeypatch):
+    cache = tmp_path / "cache"
+    start = date(2026, 12, 20)
+    end = date(2026, 12, 20)
+    seen = {}
+
+    def fake_get(url, locations=1):
+        seen["url"] = url
+        seen["locations"] = locations
+        daily = {
+            "time": ["2026-12-20"],
+            "temperature_2m_mean": [20.0],
+            "temperature_2m_max": [24.0],
+            "temperature_2m_min": [16.0],
+            "precipitation_sum": [1.5],
+            "relative_humidity_2m_mean": [80.0],
+        }
+        return [{"daily": daily}, {"daily": daily}]
+
+    monkeypatch.setattr(fill, "_get", fake_get)
+    monkeypatch.setattr(fill.time, "sleep", lambda seconds: None)
+    fetch_open_meteo(
+        [("010101", -6.2, -77.8), ("200101", -5.2, -80.6)],
+        start,
+        end,
+        cache,
+    )
+    assert seen["locations"] == 2
+    assert "latitude=-6.2000%2C-5.2000" in seen["url"] or "latitude=-6.2000,-5.2000" in seen["url"]
