@@ -105,6 +105,8 @@ def observations(weights_path: Path, directory: Path, before: datetime, roster):
             if not complete:
                 continue
             stamp = max(available)
+            # A week stays preliminary until every day has a final capture.
+            # locate_day already prefers final and falls back to preliminary.
             stage = "prelim/sat" if any(s.startswith("prelim") for s in stages) else "final/sat"
             for ubigeo in weights:
                 series = [day[ubigeo] for day in daily]

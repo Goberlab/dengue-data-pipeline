@@ -40,6 +40,7 @@ from .history import CLOSED_AT, CLOSED_ID, national_closed_positives
 from .population import coverage as population_coverage
 from .population import issue_rows, load_districts
 from .population import locate as locate_population
+from .fill import fill_recent
 from .precip import observations as chirps_observations
 from .weather import event, sha
 from .cache_files import clean_orphan_parts
@@ -78,6 +79,11 @@ def _week_label(year, week):
 
 
 def _forecast_weeks(issue_week, live, climate_rows, weather_roster):
+    """Pick the cases week and the latest week whose tmean covers the weather roster.
+
+    A filled reanalysis week counts. The last week with cases does not need a
+    complete CDS ERA5-Land month when that fill already covers the roster.
+    """
     year, week = int(issue_week[:4]), int(issue_week[-2:])
     if live:
         cut_year, cut_week = min(live["cut"], (year, week))
@@ -217,9 +223,28 @@ def export(
         climate_rows, climate_stamps = national_observations(
             weights_path, national_dir, gate, roster
         )
-        weather_roster = {u for u, _, _ in climate_rows} or pilot_roster
+        weather_roster = {u for u, _, _ in climate_rows} or set(roster) or pilot_roster
     else:
         climate_rows, climate_stamps = observations(checkpoint, climate, gate, pilot_roster)
+    fill_cache = Path(os.environ.get("DENGUE_STATE", "/data/panel")) / "climate-fill"
+    before_fill = sum(1 for key in climate_rows if live and key[1:] == tuple(live["cut"]))
+    climate_rows = fill_recent(
+        climate_rows,
+        roster,
+        weights_path,
+        fill_cache,
+        gate,
+    )
+    after_fill = sum(1 for key in climate_rows if live and key[1:] == tuple(live["cut"]))
+    if live:
+        event(
+            "climate-fill-coverage",
+            cut=live["cut"],
+            before=before_fill,
+            after=after_fill,
+            roster=len(roster),
+        )
+        weather_roster = {u for u, _, _ in climate_rows} or weather_roster
     chirps_rows = {}
     chirps_root = chirps or Path(os.environ.get("DENGUE_CHIRPS", "/data/chirps"))
     chirps_weight_path = chirps_weights or locate_weights(
@@ -281,6 +306,8 @@ def export(
                     kept = dict(retained[k])
                     kept.setdefault("ptot_chirps", None)
                     kept.setdefault("chirps_resolved_available_at", None)
+                    kept.setdefault("climate_stage", None)
+                    kept.setdefault("rain_stage", None)
                     for field in (
                         "cases_confirmed",
                         "cases_probable",
@@ -324,7 +351,25 @@ def export(
                         "epi_week": w,
                         **case,
                         **(wx or dict.fromkeys(WEATHER)),
-                        "ptot_chirps": None if rain is None else rain["ptot_chirps"],
+                        "climate_stage": None
+                        if wx is None
+                        else wx.get("climate_stage") or "final",
+                        "ptot_chirps": (
+                            rain["ptot_chirps"]
+                            if rain is not None
+                            else wx.get("ptot_era5")
+                            if wx is not None and wx.get("climate_stage") == "reanalisis"
+                            else None
+                        ),
+                        "rain_stage": (
+                            "preliminar"
+                            if rain is not None and str(rain.get("chirps_stage", "")).startswith("prelim")
+                            else "final"
+                            if rain is not None
+                            else "reanalisis"
+                            if wx is not None and wx.get("climate_stage") == "reanalisis"
+                            else None
+                        ),
                         "chirps_resolved_available_at": None
                         if rain is None
                         else rain["chirps_resolved_available_at"],
@@ -348,6 +393,8 @@ def export(
                 era5_source_hashes=pa.list_(pa.string()),
                 cases_coverage_review=pa.string(),
                 ptot_chirps=pa.float64(),
+                climate_stage=pa.string(),
+                rain_stage=pa.string(),
                 chirps_resolved_available_at=pa.timestamp("us", tz="UTC"),
                 cases_confirmed=pa.int32(),
                 cases_probable=pa.int32(),
