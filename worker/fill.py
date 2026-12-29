@@ -82,6 +82,23 @@ class _Pacer:
 PACER = _Pacer()
 
 
+class _OpenMeteoCircuit:
+    def __init__(self):
+        self.open = False
+
+    def reset(self) -> None:
+        self.open = False
+
+    def trip(self) -> None:
+        if self.open:
+            return
+        self.open = True
+        event("climate-fill-open-meteo-circuit", source="nasa-power")
+
+
+CIRCUIT = _OpenMeteoCircuit()
+
+
 def _retry_after_seconds(header: str | None, attempt: int) -> float:
     if header:
         try:
@@ -98,8 +115,11 @@ def _retry_after_seconds(header: str | None, attempt: int) -> float:
     return min(MAX_SLEEP, PAUSE * (2 ** (attempt + 3)))
 
 
-def _get(url: str, *, locations: int = 1) -> dict | list:
+def _get(url: str, *, locations: int = 1, meteo: bool = False) -> dict | list:
+    if meteo and CIRCUIT.open:
+        raise RuntimeError("open-meteo circuit open")
     last = None
+    saw_429 = False
     for attempt in range(RETRIES):
         PACER.wait(locations)
         try:
@@ -108,12 +128,16 @@ def _get(url: str, *, locations: int = 1) -> dict | list:
                 return json.loads(response.read().decode())
         except urllib.error.HTTPError as exc:
             last = exc
+            if exc.code == 429:
+                saw_429 = True
             if exc.code not in {429, 500, 502, 503, 504}:
                 raise RuntimeError(f"climate fill HTTP {exc.code}") from exc
             time.sleep(_retry_after_seconds(exc.headers.get("Retry-After"), attempt))
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             last = exc
             time.sleep(_retry_after_seconds(None, attempt))
+    if meteo and saw_429:
+        CIRCUIT.trip()
     raise RuntimeError(f"climate fill request failed: {last}")
 
 
@@ -283,6 +307,8 @@ def fetch_open_meteo(points: list[tuple[str, float, float]], start: date, end: d
             missing.append((ubigeo, lat, lon, span[0], span[1]))
     captured_at = datetime.now(UTC).isoformat()
     for offset in range(0, len(missing), BATCH):
+        if CIRCUIT.open:
+            break
         chunk = missing[offset : offset + BATCH]
         begin = min(item[3] for item in chunk)
         stop = max(item[4] for item in chunk)
@@ -296,7 +322,12 @@ def fetch_open_meteo(points: list[tuple[str, float, float]], start: date, end: d
                 "timezone": "America/Lima",
             }
         )
-        payload = _get(f"{OPEN_METEO}?{query}", locations=len(chunk))
+        try:
+            payload = _get(f"{OPEN_METEO}?{query}", locations=len(chunk), meteo=True)
+        except RuntimeError:
+            if CIRCUIT.open:
+                break
+            raise
         rows = payload if isinstance(payload, list) else [payload]
         for (ubigeo, _, _, _, _), row in zip(chunk, rows, strict=True):
             daily = row.get("daily") or {}
@@ -501,6 +532,7 @@ def fill_recent(
     except Exception as exc:  # noqa: BLE001 - a missing weight table leaves climate unchanged
         event("climate-fill-centroids-failed", error=type(exc).__name__)
         return climate_rows
+    CIRCUIT.reset()
     filled = dict(climate_rows)
     horizon = before.date() - timedelta(days=RECENT_DAYS)
     needed = []
