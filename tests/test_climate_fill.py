@@ -292,7 +292,64 @@ def test_open_meteo_retries_retry_after(monkeypatch):
     monkeypatch.setattr(fill.PACER, "wait", lambda locations: None)
     assert fill._get("https://example.test", locations=2) == {"ok": True}
     assert calls["n"] == 2
-    assert 7 in sleeps
+    assert sleeps == [7]
+
+
+def test_retry_after_honours_http_date_and_caps_wait(monkeypatch):
+    now = datetime(2026, 12, 29, 21, 5, tzinfo=UTC)
+
+    class _Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+
+    monkeypatch.setattr(fill, "datetime", _Clock)
+    assert fill._retry_after_seconds("7", 0) == 7
+    assert fill._retry_after_seconds("Tue, 29 Dec 2026 21:05:30 GMT", 0) == 30
+    assert fill._retry_after_seconds("999", 0) == fill.MAX_SLEEP
+    assert fill._retry_after_seconds("Tue, 29 Dec 2026 22:05:00 GMT", 0) == fill.MAX_SLEEP
+
+
+def test_open_meteo_circuit_falls_back_to_power_for_the_rest_of_the_run(tmp_path, monkeypatch, capsys):
+    weights = tmp_path / "weights.parquet"
+    _weights(weights)
+    calls = {"meteo": 0}
+
+    def always_429(request, timeout=0):
+        calls["meteo"] += 1
+        raise HTTPError(request.full_url, 429, "Too Many Requests", {"Retry-After": "1"}, None)
+
+    def power(ubigeo, lat, lon, begin, end, cache):
+        days = [(date(2026, 12, 13) + timedelta(days=i)).strftime("%Y%m%d") for i in range(7)]
+        return {
+            "T2M": {day: 19.0 for day in days},
+            "T2M_MAX": {day: 23.0 for day in days},
+            "T2M_MIN": {day: 15.0 for day in days},
+            "RH2M": {day: 70.0 for day in days},
+            "PRECTOTCORR": {day: 2.0 for day in days},
+        }
+
+    monkeypatch.setattr(fill, "BATCH", 1)
+    monkeypatch.setattr(fill, "RETRIES", 2)
+    monkeypatch.setattr(fill.urllib.request, "urlopen", always_429)
+    monkeypatch.setattr(fill.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(fill.PACER, "wait", lambda locations: None)
+    filled = fill_recent(
+        {},
+        {"010101", "200101"},
+        weights,
+        tmp_path / "cache",
+        issue_cutoff("2026-W51"),
+        fetch_backup=power,
+        captured_at=datetime(2026, 12, 26, 12, tzinfo=UTC),
+    )
+    assert calls["meteo"] == 2
+    assert filled["010101", 2026, 50]["climate_fill_source"] == "nasa-power"
+    assert filled["200101", 2026, 50]["climate_fill_source"] == "nasa-power"
+    log = capsys.readouterr().out
+    assert "climate-fill-open-meteo-circuit" in log
+    assert '"source": "nasa-power"' in log
+    assert '"nasa_power":' in log
 
 
 def test_open_meteo_requests_only_missing_dates(tmp_path, monkeypatch):
@@ -316,7 +373,7 @@ def test_open_meteo_requests_only_missing_dates(tmp_path, monkeypatch):
         )
     seen = {}
 
-    def fake_get(url, locations=1):
+    def fake_get(url, locations=1, meteo=False):
         seen["url"] = url
         seen["locations"] = locations
         return {
@@ -330,6 +387,7 @@ def test_open_meteo_requests_only_missing_dates(tmp_path, monkeypatch):
             }
         }
 
+    fill.CIRCUIT.reset()
     monkeypatch.setattr(fill, "_get", fake_get)
     monkeypatch.setattr(fill.time, "sleep", lambda seconds: None)
     found = fetch_open_meteo([("010101", -6.2, -77.8)], start, end, cache)
@@ -345,7 +403,7 @@ def test_open_meteo_batches_coordinates(tmp_path, monkeypatch):
     end = date(2026, 12, 20)
     seen = {}
 
-    def fake_get(url, locations=1):
+    def fake_get(url, locations=1, meteo=False):
         seen["url"] = url
         seen["locations"] = locations
         daily = {
@@ -358,6 +416,7 @@ def test_open_meteo_batches_coordinates(tmp_path, monkeypatch):
         }
         return [{"daily": daily}, {"daily": daily}]
 
+    fill.CIRCUIT.reset()
     monkeypatch.setattr(fill, "_get", fake_get)
     monkeypatch.setattr(fill.time, "sleep", lambda seconds: None)
     fetch_open_meteo(
