@@ -19,6 +19,13 @@ def failures(capture: dict, *, previous: dict | None = None) -> list[str]:
     source = capture.get("source")
     if source not in SOURCES:
         problems.append(f"unknown source {source!r}")
+    if capture.get("layer") == "daily_advance":
+        problems.extend(capture.get("quality_problems") or [])
+        if capture.get("unreported_departments"):
+            problems.append(
+                "sin reporte del día: " + ", ".join(capture["unreported_departments"])
+            )
+        return problems
     values = capture.get("values") or {}
     if not values:
         problems.append("capture has no district-week cells")

@@ -66,7 +66,11 @@ def test_fallback_uses_observatorio_when_daily_sources_fail(tmp_path, monkeypatc
     chosen = select_live_capture(object(), datetime(2026, 12, 28, tzinfo=UTC), root=tmp_path)
     assert chosen["source"] == "observatorio"
     assert chosen["cut"] == (2026, 49)
-    assert {item["source"] for item in chosen["fallback_reasons"]} == {"sala_diaria", "metaxenicas"}
+    assert {item["source"] for item in chosen["fallback_reasons"]} == {
+        "observatorio",
+        "sala_diaria",
+        "metaxenicas",
+    }
     zeros = [
         pair
         for (ubigeo, year, week), pair in chosen["values"].items()

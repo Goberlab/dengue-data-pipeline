@@ -1,0 +1,9 @@
+[
+  {"department": "PIURA", "province": "PIURA", "district": "TAMBO GRANDE", "ubigeo": "200114"},
+  {"department": "PIURA", "province": "SULLANA", "district": "SULLANA", "ubigeo": "200601"},
+  {"department": "PIURA", "province": "PIURA", "district": "CASTILLA", "ubigeo": "200104"},
+  {"department": "PIURA", "province": "PIURA", "district": "VEINTISEIS DE OCTUBRE", "ubigeo": "200115"},
+  {"department": "PIURA", "province": "MORROPON", "district": "CHULUCANAS", "ubigeo": "200401"},
+  {"department": "AMAZONAS", "province": "BAGUA", "district": "ARAMANGO", "ubigeo": "010202"},
+  {"department": "HUANCAVELICA", "province": "HUANCAVELICA", "district": "CUENCA", "ubigeo": "090105"}
+]

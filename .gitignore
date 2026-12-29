@@ -2,6 +2,7 @@
 data/
 *.csv
 *.xlsx
+!tests/fixtures/**/*.xlsx
 *.parquet
 *.nc
 *.tif
