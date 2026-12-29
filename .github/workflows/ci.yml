@@ -43,3 +43,23 @@ jobs:
         run: |
           docker run --rm --entrypoint /app/.venv/bin/python dengue-worker:ci \
             -c 'from worker.weights import smoke_cog_window; print(smoke_cog_window())'
+
+  capture-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.capture
+          load: true
+          tags: dengue-capture:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke-test capture imports without network
+        run: |
+          docker run --rm --network none --entrypoint /app/.venv/bin/python dengue-capture:ci \
+            -c 'import dengue_panel, worker.capture'
+          docker run --rm --network none dengue-capture:ci worker.capture --help
+          docker run --rm --network none --entrypoint /usr/bin/id dengue-capture:ci -u | grep -qx 10001
