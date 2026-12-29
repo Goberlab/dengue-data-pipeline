@@ -41,7 +41,7 @@ A live Playwright session still opens the Observatorio and the official `Descarg
 
 ## Daily run
 
-Infra schedules the browser capture. The panel worker does not start Chromium. If the capture service exits, the panel process stays up.
+Infra schedules the browser capture. The panel worker does not start Chromium. If the capture service exits, the panel process stays up. The capture image installs the `dengue_panel` package the same way as the worker image, then runs as user `10001`. CI builds that image and runs `python -m worker.capture --help` with the network disabled.
 
 ```sh
 docker compose run --rm capture
