@@ -1,4 +1,4 @@
-"""Choose the live case source: Sala Diaria, then Metaxénicas, then Observatorio."""
+"""Choose the live district source. Sala Diaria is recorded as daily advance only."""
 
 from __future__ import annotations
 
@@ -31,15 +31,31 @@ def select_live_capture(archive, before, *, previous=None, root: Path | None = N
     root = daily_root() if root is None else root
     reasons = []
     chosen = None
-    for source in ("sala_diaria", "metaxenicas"):
-        capture = latest_accepted(root, source) if root else None
-        usable, problems = _usable(capture, previous)
-        if usable is None:
-            reasons.append({"source": source, "problems": problems})
-            event("live-source-rejected", source=source, problems=problems)
-            continue
+    # Sala Diaria is the daily advance layer. It does not replace Observatorio
+    # in the district panel used for training.
+    daily_observatorio = latest_accepted(root, "observatorio") if root else None
+    usable, problems = _usable(daily_observatorio, previous)
+    if usable is not None:
         chosen = usable
-        break
+    else:
+        if daily_observatorio is not None or root:
+            reasons.append({"source": "observatorio", "problems": problems})
+            event("live-source-rejected", source="observatorio", problems=problems)
+        for source in ("sala_diaria", "metaxenicas"):
+            capture = latest_accepted(root, source) if root else None
+            reasons.append(
+                {
+                    "source": source,
+                    "problems": ["daily advance layer; not a panel district source"],
+                    "quality_ok": bool(capture and capture.get("quality_ok")),
+                }
+            )
+            event(
+                "daily-advance-recorded",
+                source=source,
+                available=capture is not None,
+                quality_ok=bool(capture and capture.get("quality_ok")),
+            )
     if chosen is None:
         observatorio = latest_capture(archive, before) if archive else None
         if observatorio is None:

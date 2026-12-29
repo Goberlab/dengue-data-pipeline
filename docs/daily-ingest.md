@@ -35,18 +35,28 @@ These two departments were empty in the published panel. The sources do not show
 
 The empty panel series came from the live export rule that wrote a covered zero as `cases_status = held` and `cases_total = null`. A covered Observatorio zero is now published as a recorded zero. A missing cell stays null.
 
+## Observatorio download on 29 December 2026
+
+A live Playwright session still opens the Observatorio and the official `Descargar base` control still returns an `.xlsx`. The workbook no longer contains the `Distrito` sheet. After selecting a department, province and district lists stay empty, the department selection often resets to `NACIONAL`, and the file contains only the national `Pais` sheet. The capture treats that as `formato cambiado` and does not invent district cells.
+
 ## Daily run
 
-The panel worker schedules the job itself. Dokploy does not need a separate cron. The clock is `America/Lima` through `zoneinfo`, not the container UTC clock. Default slot: 09:00 Lima (`DENGUE_DAILY_AT`).
+Infra schedules the browser capture. The panel worker does not start Chromium. If the capture service exits, the panel process stays up.
 
 ```sh
+docker compose run --rm capture
+uv run --locked --extra worker python -m worker.capture --archive data/daily-archive
 uv run --locked --extra worker python -m worker.daily --live --archive data/daily-archive
 uv run --locked --extra worker python -m worker.daily \
   --from-fixtures tests/fixtures/daily \
   --archive data/daily-archive
 ```
 
-A production capture reads each public Shiny page, records the printed cut, and writes `sala-diaria-YYYY-MM-DD/<stamp>/meta.json`, `metaxenicas-YYYY-MM-DD/<stamp>/meta.json` and `observatorio-YYYY-MM-DD/<stamp>/meta.json`. A stamp directory is never overwritten. Later revisions of the same cut get a new stamp. Each meta records source, cut and digest. District matrices still come from a quality-passing UBIGEO export; until then Observatorio archive captures remain the published district source.
+Schedule `docker compose run --rm capture` at 08:30 and 13:00 America/Lima. Each run logs `capture-success` or `capture-failed`.
+
+Sala district names are matched to the pinned INEI roster. Names that the roster writes with footnote markers, or that Sala spells differently, resolve through the hand-reviewed alias table `worker/sala_aliases.csv` (version `2026-12-28`). An ambiguous name stays unmatched.
+
+A production capture writes raw workbooks under `raw-<stamp>/` and parsed `meta.json` files. A stamp directory is never overwritten. Sala Diaria is stored as the daily advance layer. Observatorio remains the district source for the panel when a `Distrito` export passes quality.
 
 Point the panel worker at that archive with `DENGUE_DAILY_CAPTURES` (Compose defaults to `/data/panel/daily-archive`). After a daily run the panel publishes a new pin only when the live datum changed. A capture that fails quality is stored and skipped. Publication uses the next source that passes. If all three sources fail, the worker logs `daily-sources-failed` and keeps the previous pin. The process stays up and retries with backoff.
 

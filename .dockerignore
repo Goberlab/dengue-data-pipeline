@@ -1,5 +1,6 @@
 *
 !Dockerfile
+!Dockerfile.capture
 !README.md
 !pyproject.toml
 !uv.lock

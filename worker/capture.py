@@ -1,0 +1,268 @@
+"""Download live Observatorio and Sala Diaria workbooks into the shared archive.
+
+    python -m worker.capture --archive /data/panel/daily-archive
+
+Infra schedules this command at 08:30 and 13:00 America/Lima. The panel worker
+does not start a browser. A capture failure is logged and exits non-zero; the
+panel process stays up.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from datetime import UTC, datetime
+from pathlib import Path
+
+from .archive import CLASSES, NATIONAL_DEPARTMENTS
+from .daily_archive import archive_capture
+from .formato import FormatoCambiado
+from .inei_roster import attach_aliases, load_roster
+from .population import download as download_population
+from .live_download import OBS_URL, SALA_URL, parse_observatorio, parse_sala
+from .observatorio_live import parse_workbook
+from .sala_live import build_daily_advance, parse_casos_sem, parse_tbl_dep, parse_tbl_dis
+from .shiny_session import UA, connect, download, set_select, wait_idle
+from .weather import event
+
+ROOT_SALA = "https://app7.dge.gob.pe/maps2/shiny_sala_diaria_web/"
+
+
+def _stamp() -> str:
+    return datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+def _write(folder: Path, name: str, body: bytes) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / name
+    path.write_bytes(body)
+    return path
+
+
+def capture_observatorio(page, raw: Path) -> dict:
+    cut = parse_observatorio(page.content())
+    page.evaluate("document.querySelector('a[data-value=\"tendencias\"]').click()")
+    wait_idle(page)
+    slider = page.evaluate(
+        "[...['data-min','data-max']].map(a => +document.getElementById('tendencias-sel_ano').getAttribute(a))"
+    )
+    page.evaluate(
+        """([from, to]) => {
+            $('#tendencias-sel_ano').data('ionRangeSlider').update({from, to});
+            $('#tendencias-sel_ano').trigger('change');
+        }""",
+        slider,
+    )
+    wait_idle(page)
+    sid = page.evaluate("Shiny.shinyapp.config.sessionId")
+    url = f"{OBS_URL}session/{sid}/download/tendencias-down_climasalud?w="
+    saved = []
+    values = {}
+    roster = set()
+    year = int(cut["fecha_corte"][:4])
+    week = int(cut["semana_corte"])
+    for department in NATIONAL_DEPARTMENTS:
+        pair = {}
+        for klass in CLASSES:
+            set_select(page, "tendencias-sel_enfermedad", "dengue")
+            set_select(page, "tendencias-sel_tipodx", klass)
+            set_select(page, "tendencias-sel_depa", department)
+            page.evaluate("document.getElementById('tendencias-btn_zona').click()")
+            wait_idle(page, settle=2.5)
+            body = download(page, url)
+            slug = department.lower().replace(" ", "-")
+            path = _write(raw, f"{slug}_{klass.lower()}.xlsx", body)
+            saved.append(path.name)
+            parsed = parse_workbook(body, department=department, case_class=klass, cut=(year, week))
+            pair[klass] = parsed["values"]
+            roster.update(parsed["districts"])
+        if pair["CONFIRMADO"].keys() != pair["PROBABLE"].keys():
+            raise FormatoCambiado("observatorio", f"{department}: confirmed and probable keys differ")
+        for key, confirmed in pair["CONFIRMADO"].items():
+            values[key] = (confirmed, pair["PROBABLE"][key])
+    return {
+        **cut,
+        "cut": (year, week),
+        "values": values,
+        "roster": sorted(roster),
+        "has_case_class": True,
+        "files": saved,
+        "defects": [],
+        "available_at": datetime.now(UTC).isoformat(),
+        "id": _stamp(),
+    }
+
+
+def _sala_download(page, sid: str, name: str) -> bytes:
+    href = page.evaluate(
+        f"() => {{ const a = document.querySelector('#tab-dl_{name}'); return a ? a.href : null }}"
+    )
+    url = href if href and "/download/" in href else f"{ROOT_SALA}session/{sid}/download/tab-dl_{name}?w="
+    return download(page, url)
+
+
+def capture_sala(page, raw: Path, roster: dict) -> dict:
+    cut = parse_sala(page.content())
+    sid = page.evaluate("Shiny.shinyapp.config.sessionId")
+    set_select(page, "tab-sel_dep", "TODOS")
+    page.evaluate("document.querySelector('a[data-value=\"Indicadores\"]').click()")
+    wait_idle(page)
+    tbl_dep_body = _sala_download(page, sid, "tbl_dep")
+    _write(raw, "tbl_dep.xlsx", tbl_dep_body)
+    page.evaluate("document.querySelector('a[data-value=\"Por distrito\"]').click()")
+    wait_idle(page)
+    tbl_dis_body = _sala_download(page, sid, "tbl_dis")
+    _write(raw, "tbl_dis.xlsx", tbl_dis_body)
+    page.evaluate("document.querySelector('a[data-value=\"Matrices semanales\"]').click()")
+    wait_idle(page)
+    page.evaluate("document.querySelector('a[data-value=\"casos_sem\"]').click()")
+    wait_idle(page)
+    national_body = _sala_download(page, sid, "casos_sem")
+    _write(raw, "casos_sem.xlsx", national_body)
+    matrices = {}
+    for department in NATIONAL_DEPARTMENTS:
+        try:
+            set_select(page, "tab-sel_dep", department)
+            if page.locator("#tab-run").count():
+                page.evaluate("document.getElementById('tab-run').click()")
+                wait_idle(page, settle=2)
+            page.evaluate("document.querySelector('a[data-value=\"Matrices semanales\"]').click()")
+            wait_idle(page)
+            page.evaluate("document.querySelector('a[data-value=\"casos_sem\"]').click()")
+            wait_idle(page)
+            body = _sala_download(page, sid, "casos_sem")
+            slug = department.lower().replace(" ", "-")
+            _write(raw, f"casos_sem-{slug}.xlsx", body)
+            matrices[department] = parse_casos_sem(body, department=department)
+        except Exception as exc:  # noqa: BLE001 - Moquegua/Tacna can return HTTP 500
+            event(
+                "sala-department-failed",
+                department=department,
+                error=type(exc).__name__,
+                message=str(exc),
+            )
+    national = parse_casos_sem(national_body)
+    advance = build_daily_advance(
+        tbl_dep=parse_tbl_dep(tbl_dep_body),
+        tbl_dis=parse_tbl_dis(tbl_dis_body),
+        national_matrix=national,
+        department_matrices=matrices,
+        roster=roster,
+        cut_at=cut["cut_at"],
+        fecha_corte=cut["fecha_corte"],
+        cut_week=max(national["weeks"]),
+    )
+    advance["available_at"] = datetime.now(UTC).isoformat()
+    advance["id"] = _stamp()
+    advance["files"] = sorted(path.name for path in raw.glob("*.xlsx"))
+    return advance
+
+
+def run_capture(archive: Path, roster_path: Path) -> dict:
+    from playwright.sync_api import sync_playwright
+
+    stamp = _stamp()
+    raw = archive / f"raw-{stamp}"
+    raw.mkdir(parents=True, exist_ok=False)
+    if not roster_path.is_file():
+        roster_path.parent.mkdir(parents=True, exist_ok=True)
+        download_population(roster_path)
+    roster = attach_aliases(load_roster(roster_path))
+    report = {
+        "stamp": stamp,
+        "status": "ok",
+        "sources": {},
+        "corte": None,
+        "fuente": None,
+        "provisional": None,
+    }
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(user_agent=UA)
+        try:
+            connect(page, OBS_URL)
+            try:
+                observatorio = capture_observatorio(page, raw / "observatorio")
+                observatorio["quality_ok"] = True
+                archive_capture(archive, "observatorio", observatorio["fecha_corte"], stamp, observatorio)
+                report["sources"]["observatorio"] = {"status": "ok", "cut": observatorio["cut"]}
+            except Exception as exc:  # noqa: BLE001
+                report["status"] = "failed"
+                report["sources"]["observatorio"] = {
+                    "status": "failed",
+                    "error": type(exc).__name__,
+                    "message": str(exc),
+                }
+                event(
+                    "capture-source-failed",
+                    source="observatorio",
+                    error=type(exc).__name__,
+                    message=str(exc),
+                )
+            connect(page, SALA_URL)
+            try:
+                sala = capture_sala(page, raw / "sala_diaria", roster)
+                archive_capture(archive, "sala-diaria", sala["fecha_corte"], stamp, sala)
+                report["sources"]["sala_diaria"] = {
+                    "status": "ok" if sala["quality_ok"] else "quality_hold",
+                    "cut_at": sala["cut_at"],
+                    "national_total": sala["national_total"],
+                    "unmatched": len(sala["unmatched"]),
+                    "department_totals": sala["department_totals"],
+                }
+                report["corte"] = sala["cut_at"]
+                report["fuente"] = "sala_diaria"
+                report["provisional"] = sala["provisional_week"]
+            except Exception as exc:  # noqa: BLE001
+                report["sources"]["sala_diaria"] = {
+                    "status": "failed",
+                    "error": type(exc).__name__,
+                    "message": str(exc),
+                }
+                event(
+                    "capture-source-failed",
+                    source="sala_diaria",
+                    error=type(exc).__name__,
+                    message=str(exc),
+                )
+                if report["sources"].get("observatorio", {}).get("status") != "ok":
+                    report["status"] = "failed"
+                    report["fuente"] = "metaxenicas"
+        finally:
+            browser.close()
+    (archive / f"capture-report-{stamp}.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--archive",
+        type=Path,
+        default=Path(os.environ.get("DENGUE_DAILY_CAPTURES", "data/daily-archive")),
+    )
+    parser.add_argument(
+        "--roster",
+        type=Path,
+        default=Path(os.environ.get("DENGUE_INEI_WORKBOOK", "/data/panel/national/inei-population.xlsx")),
+    )
+    args = parser.parse_args(argv)
+    args.archive.mkdir(parents=True, exist_ok=True)
+    event("capture-start", archive=str(args.archive))
+    try:
+        report = run_capture(args.archive, args.roster)
+    except Exception as exc:  # noqa: BLE001
+        event("capture-failed", error=type(exc).__name__, message=str(exc))
+        print(json.dumps({"status": "failed", "error": type(exc).__name__, "message": str(exc)}))
+        return 1
+    if report["status"] == "ok":
+        event("capture-success", sources=report["sources"], corte=report.get("corte"))
+    else:
+        event("capture-failed", sources=report["sources"])
+    print(json.dumps(report, indent=2, default=str))
+    return 0 if report["status"] == "ok" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

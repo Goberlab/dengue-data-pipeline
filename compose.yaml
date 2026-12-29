@@ -36,6 +36,22 @@ services:
     mem_limit: 4g
     read_only: true
     tmpfs: [/tmp:size=256m]
+  capture:
+    build:
+      context: .
+      dockerfile: Dockerfile.capture
+    command: ["worker.capture", "--archive", "/data/panel/daily-archive", "--roster", "/data/panel/national/inei-population.xlsx"]
+    restart: "no"
+    environment:
+      DENGUE_DAILY_CAPTURES: /data/panel/daily-archive
+      DENGUE_INEI_WORKBOOK: /data/panel/national/inei-population.xlsx
+    volumes:
+      - panel:/data/panel
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cpus: 1
+    mem_limit: 1536m
+    user: "10001:10001"
   chirps:
     build:
       context: .

@@ -1,0 +1,17 @@
+FROM mcr.microsoft.com/playwright/python:v1.49.1-noble@sha256:42e251ec3238672c931be6c3565ff279690ae072c3e22058128d0412494f6866
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+WORKDIR /app
+RUN useradd -u 10001 --create-home capture && \
+    mkdir -p /data/panel/daily-archive /data/panel/national && \
+    chown -R capture:capture /data /app
+COPY pyproject.toml uv.lock README.md ./
+COPY src/ src/
+COPY worker/ worker/
+RUN python -m pip install --no-cache-dir uv==0.12.10 && \
+    uv sync --locked --no-dev --no-install-project --extra worker && \
+    uv pip install --python .venv/bin/python 'playwright==1.49.1' && \
+    .venv/bin/python -c 'import playwright, python_calamine'
+USER 10001:10001
+ENTRYPOINT ["/app/.venv/bin/python", "-m"]
+CMD ["worker.capture", "--archive", "/data/panel/daily-archive"]
