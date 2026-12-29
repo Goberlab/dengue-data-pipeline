@@ -162,17 +162,18 @@ def _validate(con, release: Release, root: Path) -> None:
         present = " AND ".join(f"isfinite({w})" for w in WEATHER)
         if table == "forecast_inputs":
             issue_gate = f"{gate} = {end}"
-            # Live issue only: a closed observation week may carry a late
-            # reanalysis capture. The stamp stays the real capture time.
+            # Live issue only: a completed observation week, including the
+            # issued week, may carry a late reanalysis capture. The stamp stays
+            # the real capture time. A week after the issue cutoff stays out.
             if "climate_late_capture" in schema.names:
                 check(
                     "climate_stage" in schema.names,
                     "forecast_inputs.climate_stage is required with climate_late_capture",
                 )
-                closed_week = f"cutoff(epi_year,epi_week) <= {gate} - INTERVAL 7 DAY"
+                completed_week = f"cutoff(epi_year,epi_week) <= {gate}"
                 late_ok = (
                     f"climate_late_capture IS TRUE AND era5_resolved_available_at IS NOT NULL"
-                    f" AND era5_resolved_available_at >= {gate} AND {closed_week}"
+                    f" AND era5_resolved_available_at >= {gate} AND {completed_week}"
                     f" AND climate_stage = 'reanalisis' AND {present}"
                 )
                 weather_gate = (

@@ -3,8 +3,8 @@
 Open-Meteo archive (ERA5) is the first fill. NASA POWER is the fallback.
 Daily values are cached per district and date on the panel volume. A fill
 keeps the capture time of those cached days. On the live issue, a capture at
-or after the cutoff may fill a week whose dates precede the issued week; that
-row keeps the real stamp and sets climate_late_capture.
+or after the cutoff may still fill a completed observation week, including the
+issued week; that row keeps the real stamp and sets climate_late_capture.
 """
 
 from __future__ import annotations
@@ -369,6 +369,21 @@ def fetch_power(ubigeo: str, lat: float, lon: float, start: date, end: date, cac
     return params or None
 
 
+def _week_labels(weeks_seen: set[tuple[int, int]]) -> list[dict]:
+    labels = []
+    for year, week in sorted(weeks_seen):
+        start, end = _week_bounds(year, week)
+        labels.append(
+            {
+                "epi_year": year,
+                "epi_week": week,
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+            }
+        )
+    return labels
+
+
 def _week_bounds(year: int, week: int) -> tuple[date, date]:
     stop = cutoff(year, week).date()
     start = stop - timedelta(days=7)
@@ -474,9 +489,10 @@ def fill_recent(
     """Return climate rows with recent null weeks filled. Existing values stay.
 
     ``before`` is the issue cutoff. A capture before that instant is a normal
-    fill. A later capture may fill only a closed week, meaning every data date
-    is before the issued week starts. That row keeps the real capture time and
-    sets ``climate_late_capture``. The issued week's own late capture stays out.
+    fill. On this live export, a later capture may still fill any observation
+    week whose cutoff is at or before ``before``, including the issued week.
+    That row keeps the real capture time and sets ``climate_late_capture``.
+    A week whose cutoff is after ``before`` is never requested.
     """
     if weights_path is None or not weights_path.is_file() or not roster:
         return climate_rows
@@ -507,11 +523,12 @@ def fill_recent(
     except Exception as exc:  # noqa: BLE001 - leave the week null if the public API fails
         event("climate-fill-open-meteo-failed", error=type(exc).__name__, message=str(exc))
     fallback_stamp = captured_at or datetime.now(UTC)
-    issued_start = before - timedelta(days=7)
     filled_n = 0
     late_n = 0
     skipped_late = 0
     skipped_range = 0
+    skipped_late_weeks = set()
+    skipped_range_weeks = set()
     sources = {"open-meteo": 0, "nasa-power": 0}
     for ubigeo, year, week in needed:
         measures = week_from_open_meteo(meteo.get(ubigeo) or {}, year, week)
@@ -527,10 +544,12 @@ def fill_recent(
             continue
         if not _usable(measures):
             skipped_range += 1
+            skipped_range_weeks.add((year, week))
             continue
         late = stamp >= before
-        if late and cutoff(year, week) > issued_start:
+        if late and cutoff(year, week) > before:
             skipped_late += 1
+            skipped_late_weeks.add((year, week))
             continue
         filled[ubigeo, year, week] = {
             **measures,
@@ -552,6 +571,8 @@ def fill_recent(
         nasa_power=sources["nasa-power"],
         skipped_late=skipped_late,
         skipped_range=skipped_range,
+        skipped_late_weeks=_week_labels(skipped_late_weeks),
+        skipped_range_weeks=_week_labels(skipped_range_weeks),
         start=start.isoformat(),
         end=end.isoformat(),
     )
