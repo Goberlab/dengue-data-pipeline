@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .daily_archive import archive_attempt, archive_capture, has_quality_capture
-from .live_download import capture_page
+from .live_download import PageParseError, capture_page
 from .metaxenicas import capture_from_fixture as metaxenicas_capture
 from .quality import failures, source_label
 from .sala_diaria import capture_from_fixture as sala_capture
@@ -39,9 +39,14 @@ def evaluate(capture: dict) -> dict:
 def _page_only(capture: dict) -> bool:
     return (
         capture.get("source") == "sala_diaria"
-        and capture.get("national_total") is None
-        and not (capture.get("values") or {})
         and capture.get("layer") != "daily_advance"
+        and (
+            capture.get("layer") == "page_cut"
+            or (
+                capture.get("national_total") is None
+                and not (capture.get("values") or {})
+            )
+        )
     )
 
 
@@ -65,6 +70,10 @@ def _store(archive_root: Path, capture: dict, stamp: str, report: dict) -> None:
         "source_label": capture["source_label"],
         "fecha_corte": capture.get("fecha_corte"),
         "digest": capture.get("digest"),
+        "status": capture.get("http_status"),
+        "bytes": capture.get("page_bytes"),
+        "selector": (capture.get("selectors") or {}).get("kpi")
+        or ("#tab-kpi_row" if capture.get("layer") == "page_cut" else None),
     }
     event(
         "daily-capture",
@@ -72,6 +81,11 @@ def _store(archive_root: Path, capture: dict, stamp: str, report: dict) -> None:
         quality_ok=capture["quality_ok"],
         problems=capture["quality_problems"],
         fecha_corte=capture.get("fecha_corte"),
+        status=capture.get("http_status"),
+        bytes=capture.get("page_bytes"),
+        selector=(capture.get("selectors") or {}).get("kpi")
+        or ("#tab-kpi_row" if capture.get("layer") == "page_cut" else None),
+        national_total=capture.get("national_total"),
     )
 
 
@@ -122,12 +136,24 @@ def run_live(archive_root: Path, *, pages: dict[str, str] | None = None) -> dict
             _store(archive_root, capture, stamp, report)
         except Exception as exc:  # noqa: BLE001 - keep the other sources running
             failures_seen.append(source)
+            diagnostic = getattr(exc, "diagnostic", {}) if isinstance(exc, PageParseError) else {}
             report["sources"][source] = {
                 "quality_ok": False,
                 "problems": [type(exc).__name__, str(exc)],
                 "cut": None,
+                "status": diagnostic.get("status"),
+                "bytes": diagnostic.get("bytes"),
+                "selector": diagnostic.get("selector"),
             }
-            event("daily-capture-failed", source=source, error=type(exc).__name__)
+            event(
+                "daily-capture-failed",
+                source=source,
+                error=type(exc).__name__,
+                message=str(exc),
+                status=diagnostic.get("status"),
+                bytes=diagnostic.get("bytes"),
+                selector=diagnostic.get("selector"),
+            )
     if len(failures_seen) == 3:
         event("daily-sources-failed", sources=report["sources"])
     elif not any(report["sources"].get(name, {}).get("quality_ok") for name in ("sala_diaria", "metaxenicas", "observatorio")):

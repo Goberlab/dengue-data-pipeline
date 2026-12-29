@@ -117,6 +117,10 @@ def test_page_capture_does_not_replace_quality_sala_record(tmp_path):
     assert kept["national_total"] == 25
     assert (tmp_path / "sala-diaria-2026-12-28" / "attempts").is_dir()
     assert report["sources"]["sala_diaria"]["quality_ok"] is False
+    assert any("page cut only" in item for item in report["sources"]["sala_diaria"]["problems"])
+    assert not any(
+        "national total must be > 0" in item for item in report["sources"]["sala_diaria"]["problems"]
+    )
 
 
 def test_metaxenicas_fixture_is_not_a_district_matrix():

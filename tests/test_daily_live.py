@@ -1,7 +1,11 @@
 """Live daily capture with mocked pages. No network."""
 
+from pathlib import Path
+
 from worker.daily import run_live
-from worker.live_download import parse_metaxenicas, parse_observatorio, parse_sala
+from worker.live_download import PageParseError, capture_page, parse_metaxenicas, parse_observatorio, parse_sala
+
+PAGES = Path(__file__).parent / "fixtures" / "daily"
 
 
 SALA = """
@@ -19,6 +23,51 @@ OBS = """
 <small>Actualización:</small>
 <div>16-12-2026</div>
 """
+
+
+def test_current_sala_shell_reads_cut_and_records_empty_kpi():
+    html = (PAGES / "sala-page-2026-12-28.html").read_text()
+    sala = parse_sala(html)
+    assert sala["fecha_corte"] == "2026-12-28"
+    assert sala["cut_at"].startswith("2026-12-28T08:00:00")
+    assert sala["national_total"] is None
+    assert sala["selectors"]["kpi_empty"] is True
+    capture = capture_page("sala_diaria", html)
+    assert capture["layer"] == "page_cut"
+    assert capture["page_bytes"] == len(html.encode())
+
+
+def test_rendered_sala_kpi_reads_national_total():
+    html = (PAGES / "sala-page-kpi.html").read_text()
+    sala = parse_sala(html)
+    assert sala["fecha_corte"] == "2026-12-29"
+    assert sala["cut_at"].startswith("2026-12-29T08:00:00")
+    assert sala["national_total"] == 211492
+    assert sala["confirmed"] == 134471
+    assert sala["probable"] == 77021
+    assert sala["page_only"] is False
+
+
+def test_empty_sala_page_records_status_bytes_and_selector():
+    try:
+        capture_page("sala_diaria", "   ")
+    except PageParseError as exc:
+        assert exc.diagnostic["bytes"] == 3
+        assert exc.diagnostic["selector"] == "body"
+    else:
+        raise AssertionError("empty page must fail")
+
+
+def test_live_run_logs_empty_sala_diagnostic(tmp_path, capsys):
+    report = run_live(
+        tmp_path,
+        pages={"sala_diaria": "", "metaxenicas": METAX, "observatorio": OBS},
+    )
+    assert report["sources"]["sala_diaria"]["quality_ok"] is False
+    assert report["sources"]["sala_diaria"]["selector"] == "body"
+    assert report["sources"]["sala_diaria"]["bytes"] == 0
+    events = [line for line in capsys.readouterr().out.splitlines() if "daily-capture-failed" in line]
+    assert events and '"selector": "body"' in events[0]
 
 
 def test_live_parsers_read_cut_labels():

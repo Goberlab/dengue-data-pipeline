@@ -26,6 +26,7 @@ services:
       DENGUE_DAILY_CAPTURES: ${DENGUE_DAILY_CAPTURES:-/data/panel/daily-archive}
       DENGUE_DAILY_AT: ${DENGUE_DAILY_AT:-09:00}
       DENGUE_DAILY_TZ: America/Lima
+      DENGUE_FORCE_ISSUE: ${DENGUE_FORCE_ISSUE:-}
     volumes:
       - weather:/data/weather:ro
       - chirps:/data/chirps:ro
