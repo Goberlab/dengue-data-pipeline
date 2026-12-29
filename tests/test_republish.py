@@ -3,7 +3,13 @@
 from types import SimpleNamespace
 
 from worker.fill import CLIMATE_RULES
-from worker.panel import climate_fingerprint, climate_needs_republish, force_issue_pending
+from worker.panel import (
+    climate_fingerprint,
+    climate_needs_republish,
+    fingerprint_unchanged,
+    force_republish,
+    write_climate_fingerprint,
+)
 
 
 class _Batch:
@@ -44,9 +50,7 @@ def test_omitted_issue_week_needs_republish_until_current_rules_ran(tmp_path):
     assert fingerprint["weeks"]["2026-W51"]["skipped_late"] == 1
     assert "2026-W51" in fingerprint["omitted_weeks"]
     assert climate_needs_republish(tmp_path, base, "2026-W51") is True
-    (tmp_path / "climate-fingerprint.json").write_text(
-        '{"pin": "old-pin", "rules": "%s", "issue": "2026-W51"}\n' % CLIMATE_RULES
-    )
+    write_climate_fingerprint(tmp_path, base, "2026-W51", base.pin)
     assert climate_needs_republish(tmp_path, base, "2026-W51") is False
 
 
@@ -61,13 +65,24 @@ def test_rule_change_republishes_even_when_rows_are_filled(tmp_path):
     assert climate_needs_republish(tmp_path, base, "2026-W51") is True
 
 
-def test_force_issue_runs_once(tmp_path):
-    assert force_issue_pending(tmp_path, "2026-W51", "2026-W51") is True
-    (tmp_path / "force-issue.json").write_text(
-        '{"token": "2026-W51", "consumed": true, "pin": "new"}\n'
-    )
-    assert force_issue_pending(tmp_path, "2026-W51", "2026-W51") is False
-    assert force_issue_pending(tmp_path, "2026-W51", "2026-W51@2") is True
+def test_force_issue_skips_when_fingerprint_is_unchanged(tmp_path, capsys):
+    base = _Base([_row(51, 23.5, late=True)])
+    write_climate_fingerprint(tmp_path, base, "2026-W51", base.pin)
+    assert fingerprint_unchanged(tmp_path, base, "2026-W51") is True
+    assert force_republish(tmp_path, base, "2026-W51", "2026-W51") is False
+    assert "force-skipped: fingerprint unchanged" in capsys.readouterr().out
+    # A restart with the variable still set must not publish another pin.
+    assert force_republish(tmp_path, base, "2026-W51", "2026-W51") is False
+
+
+def test_force_issue_publishes_when_fingerprint_changed(tmp_path):
+    base = _Base([_row(51, None)])
+    assert fingerprint_unchanged(tmp_path, base, "2026-W51") is False
+    assert force_republish(tmp_path, base, "2026-W51", "2026-W51") is True
+    assert climate_needs_republish(tmp_path, base, "2026-W51") is True
+    filled = _Base([_row(51, 23.5, late=True)], pin="new-pin")
+    write_climate_fingerprint(tmp_path, filled, "2026-W51", filled.pin)
+    assert fingerprint_unchanged(tmp_path, filled, "2026-W51") is True
 
 
 def test_fingerprint_ignores_weeks_outside_the_fill_horizon():

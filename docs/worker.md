@@ -23,7 +23,7 @@ Use the existing private Dokploy project. [Compose](../compose.yaml) defines the
 - `DENGUE_SHADOW_MODE=1` keeps `forecast_ready` false. Leave it unset for national live releases.
 - `DENGUE_DAILY_CAPTURES` defaults to `/data/panel/daily-archive`.
 - `DENGUE_DAILY_AT` defaults to `09:00` in `America/Lima`.
-- `DENGUE_FORCE_ISSUE` re-exports that issue week once, for example `2026-W51`. The same request is also `--force-issue 2026-W51`. Leave the volume in place. After the forced pin is published, the token is marked consumed. Use a new token such as `2026-W51@2` to force again.
+- `DENGUE_FORCE_ISSUE` asks to re-export that issue week, for example `2026-W51`. The same request is also `--force-issue 2026-W51`. Leave the volume in place. If the published pin already matches the current climate fingerprint, the worker logs `force-skipped: fingerprint unchanged` and does not publish. Leaving the variable set across a restart does not create another pin.
 
 Redeploy the Compose stack after a reviewed pipeline commit. Keep the existing Compose project name and the `weather`, `panel` and `chirps` volumes. Do not recreate those volumes. Confirm `DENGUE_PANEL_TOKEN`, `DENGUE_ARCHIVE_TOKEN` and, if operators need a hold, `DENGUE_SHADOW_MODE`. After the new container starts, look for `national-reference-ready` or `national-reference-current`, then `live-checked` and `published` in the panel logs, then run `dengue sync --require forecast` from a consumer machine. If the current issue was published under older climate rules, or a completed week still has omitted climate rows, the worker logs `republish` and writes a new pin. The earlier pin remains readable.
 

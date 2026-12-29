@@ -522,14 +522,25 @@ def _read_json(path: Path) -> dict | None:
     return json.loads(path.read_text())
 
 
+def fingerprint_unchanged(root: Path, base, issue: str) -> bool:
+    """True when the published pin already records the current climate inputs."""
+    stored = _read_json(root / "climate-fingerprint.json")
+    if not stored or stored.get("pin") != base.pin or stored.get("rules") != CLIMATE_RULES:
+        return False
+    published = climate_fingerprint(base, issue)
+    return stored.get("weeks") == published["weeks"] and stored.get("issue") == issue
+
+
 def climate_needs_republish(root: Path, base, issue: str) -> bool:
     """Republish when current rules can fill weeks the published pin omitted."""
+    if fingerprint_unchanged(root, base, issue):
+        return False
     published = climate_fingerprint(base, issue)
     stored = _read_json(root / "climate-fingerprint.json")
-    if stored and stored.get("pin") == base.pin and stored.get("rules") == CLIMATE_RULES:
-        return False
     if stored and stored.get("rules") != CLIMATE_RULES:
         return True
+    if stored and stored.get("pin") == base.pin and stored.get("rules") == CLIMATE_RULES:
+        return stored.get("weeks") != published["weeks"]
     return bool(published["omitted_weeks"])
 
 
@@ -546,23 +557,24 @@ def force_issue_token(cli_issue: str | None = None) -> str | None:
     return raw.strip()
 
 
-def force_issue_pending(root: Path, issue: str, token: str | None) -> bool:
+def force_issue_requested(issue: str, token: str | None) -> bool:
     if not token:
         return False
     requested = token.split("@", 1)[0]
     if requested != issue:
         event("force-issue-ignored", requested=requested, issue=issue)
         return False
-    stored = _read_json(root / "force-issue.json") or {}
-    if stored.get("token") == token and stored.get("consumed"):
-        return False
     return True
 
 
-def consume_force_issue(root: Path, token: str, pin: str) -> None:
-    (root / "force-issue.json").write_text(
-        json.dumps({"token": token, "consumed": True, "pin": pin}, indent=2) + "\n"
-    )
+def force_republish(root: Path, base, issue: str, token: str | None) -> bool:
+    """Force a new pin only when the published climate fingerprint changed."""
+    if not force_issue_requested(issue, token):
+        return False
+    if fingerprint_unchanged(root, base, issue):
+        event("force-skipped: fingerprint unchanged", issue=issue, pin=base.pin)
+        return False
+    return True
 
 
 def refresh(root: Path, climate: Path, now: datetime, *, force_issue: str | None = None):
@@ -632,8 +644,8 @@ def refresh(root: Path, climate: Path, now: datetime, *, force_issue: str | None
             report = json.loads(latest.read_text())
             needs_daily = report.get("primary_if_published") not in (None, "none")
     token = force_issue_token(force_issue)
-    forced = force_issue_pending(root, issue, token)
     needs_climate = climate_needs_republish(root, base, issue)
+    forced = force_republish(root, base, issue, token)
     if (
         base.issue_week == issue
         and training_weather is None
@@ -667,8 +679,6 @@ def refresh(root: Path, climate: Path, now: datetime, *, force_issue: str | None
     check(installed.pin == pin, "New release not visible to independent fetch")
     event("published", issue=issue, pin=pin, ready_for=installed.receipt()["ready_for"])
     write_climate_fingerprint(root, installed, issue, pin)
-    if forced and token:
-        consume_force_issue(root, token, pin)
     daily = daily_root()
     if daily and daily.is_dir():
         reports = sorted(daily.glob("daily-report-*.json"))
@@ -715,7 +725,7 @@ def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description="Publish the national live panel.")
     parser.add_argument(
         "--force-issue",
-        help="Re-export this issue week once, for example 2026-W51. Also accepted as DENGUE_FORCE_ISSUE.",
+        help="Re-export this issue week when its climate fingerprint changed. Also accepted as DENGUE_FORCE_ISSUE.",
     )
     args = parser.parse_args(argv)
     root = Path(os.environ.get("DENGUE_STATE", "/data/panel"))
