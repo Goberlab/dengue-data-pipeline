@@ -112,7 +112,7 @@ def test_existing_era5_is_not_replaced(tmp_path):
     assert filled["010101", 2026, 51]["tmean"] == 18.0
 
 
-def test_late_fill_of_the_issued_week_stays_out(tmp_path):
+def test_late_fill_of_the_issued_week_enters_live_marked(tmp_path):
     weights = tmp_path / "weights.parquet"
     _weights(weights)
     start = date(2026, 12, 20)
@@ -133,7 +133,10 @@ def test_late_fill_of_the_issued_week_stays_out(tmp_path):
         fetch_backup=lambda *args: None,
         captured_at=captured,
     )
-    assert ("010101", 2026, 51) not in filled
+    row = filled["010101", 2026, 51]
+    assert row["tmean"] == 20.0
+    assert row["climate_late_capture"] is True
+    assert row["era5_resolved_available_at"] == captured
 
 
 def test_late_fill_of_a_closed_week_keeps_the_real_stamp(tmp_path):
@@ -192,7 +195,7 @@ def test_live_late_capture_of_a_closed_week_publishes(stage):
     assert published.pin
 
 
-def test_live_late_capture_of_the_issued_week_fails(stage):
+def test_live_late_capture_of_the_issued_week_publishes(stage):
     late = issue_cutoff("2026-W48") + timedelta(days=2)
 
     def mark_issued_week(tables):
@@ -203,8 +206,62 @@ def test_live_late_capture_of_the_issued_week_fails(stage):
         row["climate_late_capture"] = True
         row["era5_resolved_available_at"] = late
 
+    published = publish(stage(transform=mark_issued_week))
+    assert published.pin
+
+
+def test_live_late_capture_of_a_future_week_fails(stage):
+    late = issue_cutoff("2026-W48") + timedelta(days=2)
+
+    def mark_future_week(tables):
+        row = tables["forecast_inputs"][0]
+        row["epi_year"] = 2026
+        row["epi_week"] = 49
+        row["climate_stage"] = "reanalisis"
+        row["climate_late_capture"] = True
+        row["era5_resolved_available_at"] = late
+
     with pytest.raises(FeedError, match="Invalid value"):
-        publish(stage(transform=mark_issued_week))
+        publish(stage(transform=mark_future_week))
+
+
+def test_climate_fill_event_lists_skipped_weeks(tmp_path, monkeypatch):
+    weights = tmp_path / "weights.parquet"
+    _weights(weights)
+    events = []
+    monkeypatch.setattr("worker.fill.event", lambda state, **details: events.append((state, details)))
+
+    def meteo(points, begin, end, cache):
+        return {}
+
+    def power(ubigeo, lat, lon, begin, end, cache):
+        days = [(date(2026, 12, 20) + timedelta(days=i)).strftime("%Y%m%d") for i in range(7)]
+        return {
+            "T2M": {day: 22.0 for day in days},
+            "T2M_MAX": {day: 21.0 for day in days},
+            "T2M_MIN": {day: 15.0 for day in days},
+            "RH2M": {day: 70.0 for day in days},
+            "PRECTOTCORR": {day: 2.0 for day in days},
+        }
+
+    fill_recent(
+        {},
+        {"010101"},
+        weights,
+        tmp_path / "cache",
+        issue_cutoff("2026-W51"),
+        fetch_meteo=meteo,
+        fetch_backup=power,
+        captured_at=datetime(2026, 12, 29, 20, 23, tzinfo=UTC),
+    )
+    detail = next(item[1] for item in events if item[0] == "climate-fill")
+    assert detail["skipped_late_weeks"] == []
+    assert {
+        "epi_year": 2026,
+        "epi_week": 51,
+        "start": "2026-12-20",
+        "end": "2026-12-26",
+    } in detail["skipped_range_weeks"]
 
 
 def test_training_inputs_reject_late_capture(stage):
