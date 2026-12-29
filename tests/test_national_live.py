@@ -693,7 +693,8 @@ def test_stale_archive_capture_emits_warning_without_new_timestamp(
     events = [json.loads(line.split(" ", 1)[1]) for line in capsys.readouterr().out.splitlines() if line.startswith("DENGUE_EVENT")]
     stale = next(event for event in events if event["state"] == "observatorio-archive-stale")
     assert stale["actualizacion"] == "2026-12-01"
-    assert stale["available_at"] == _stamp().isoformat()
+    assert stale["available_at"] == "2026-12-01"
+    assert stale["captured_at"] == _stamp().isoformat()
     meta = json.loads((staging / "release.json").read_bytes())
     assert meta["forecast_ready"] is True
 
@@ -735,8 +736,10 @@ def test_republish_without_fingerprint_reaches_published(
         has_case_class=True,
         fecha_corte="2026-12-12",
         available_at=_stamp().isoformat(),
+        captured_at=_stamp().isoformat(),
         roster=NATIONAL,
     )
+    capture.pop("digest", None)
     archive_capture(daily, "observatorio", "2026-12-12", "20261216T120000Z", capture)
     monkeypatch.setenv("DENGUE_PANEL_TOKEN", "test")
     monkeypatch.setenv("DENGUE_ARCHIVE_TOKEN", "test")
@@ -777,6 +780,22 @@ def test_republish_without_fingerprint_reaches_published(
     fingerprint = json.loads((tmp_path / "panel-state" / "climate-fingerprint.json").read_text())
     assert fingerprint["rules"] == CLIMATE_RULES
     assert issue_cutoff(issue)
+
+
+def test_daily_observatorio_without_digest_still_exports(tmp_path, paths, worker_mocks, monkeypatch):
+    base = publish_base(tmp_path)
+    capture = live_capture(actualizacion="2026-12-16")
+    capture.pop("digest")
+    capture["available_at"] = _stamp().isoformat()
+    capture["source"] = "observatorio"
+    monkeypatch.setattr(panel, "latest_capture", lambda archive, gate: capture)
+    staging = tmp_path / "no-digest"
+    staging.mkdir()
+    panel.export(
+        staging, base, archive=object(), checkpoint=worker_mocks, climate=tmp_path, issue_week=_issue()
+    )
+    meta = json.loads((staging / "release.json").read_bytes())
+    assert meta["forecast_ready"] is True
 
 
 def test_publication_held_records_message_and_module(capsys):

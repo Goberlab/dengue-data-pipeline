@@ -86,6 +86,66 @@ def test_open_meteo_week_and_power_fallback(tmp_path):
     assert week_from_power(power("200101", 0, 0, start, start, tmp_path), 2026, 51)["tmean"] == 19.0
 
 
+def test_filled_rows_are_reused_after_a_failed_publish(tmp_path):
+    weights = tmp_path / "weights.parquet"
+    _weights(weights)
+    cache = tmp_path / "cache"
+    calls = {"n": 0}
+
+    def meteo(points, begin, end, cache_path):
+        calls["n"] += 1
+        days = []
+        day = begin
+        while day <= end:
+            days.append(day.isoformat())
+            day += timedelta(days=1)
+        daily = {
+            "time": days,
+            "temperature_2m_mean": [20.0] * len(days),
+            "temperature_2m_max": [24.0] * len(days),
+            "temperature_2m_min": [16.0] * len(days),
+            "relative_humidity_2m_mean": [80.0] * len(days),
+            "precipitation_sum": [1.5] * len(days),
+        }
+        return {ubigeo: daily for ubigeo, _, _ in points}
+
+    before = datetime(2026, 12, 28, tzinfo=UTC)
+    first = fill_recent(
+        {},
+        {"010101"},
+        weights,
+        cache,
+        before,
+        fetch_meteo=meteo,
+        fetch_backup=lambda *args: None,
+        captured_at=datetime(2026, 12, 27, 12, tzinfo=UTC),
+    )
+    filled_keys = [key for key in first if key[0] == "010101"]
+    assert filled_keys
+    sample = filled_keys[0]
+    assert first[sample]["climate_stage"] == "reanalisis"
+    assert (cache / "filled-rows.json").is_file()
+    assert calls["n"] == 1
+
+    def boom(*args, **kwargs):
+        raise AssertionError("cached fill rows must not be requested again")
+
+    second = fill_recent(
+        {},
+        {"010101"},
+        weights,
+        cache,
+        before,
+        fetch_meteo=boom,
+        fetch_backup=boom,
+        captured_at=datetime(2026, 12, 29, 12, tzinfo=UTC),
+    )
+    row = second[sample]
+    assert row["tmean"] == first[sample]["tmean"]
+    assert row["climate_late_capture"] == first[sample]["climate_late_capture"]
+    assert row["era5_resolved_available_at"] == first[sample]["era5_resolved_available_at"]
+
+
 def test_existing_era5_is_not_replaced(tmp_path):
     weights = tmp_path / "weights.parquet"
     _weights(weights)

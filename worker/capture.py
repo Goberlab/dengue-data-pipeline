@@ -10,6 +10,7 @@ panel process stays up.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from datetime import UTC, datetime
@@ -81,7 +82,7 @@ def capture_observatorio(page, raw: Path) -> dict:
             raise FormatoCambiado("observatorio", f"{department}: confirmed and probable keys differ")
         for key, confirmed in pair["CONFIRMADO"].items():
             values[key] = (confirmed, pair["PROBABLE"][key])
-    return {
+    payload = {
         **cut,
         "cut": (year, week),
         "values": values,
@@ -89,9 +90,23 @@ def capture_observatorio(page, raw: Path) -> dict:
         "has_case_class": True,
         "files": saved,
         "defects": [],
-        "available_at": datetime.now(UTC).isoformat(),
+        "available_at": cut.get("actualizacion") or cut["fecha_corte"],
+        "captured_at": datetime.now(UTC).isoformat(),
         "id": _stamp(),
     }
+    payload["digest"] = hashlib.sha256(
+        json.dumps(
+            {
+                "source": "observatorio",
+                "id": payload["id"],
+                "cut": [year, week],
+                "fecha_corte": cut["fecha_corte"],
+                "actualizacion": cut.get("actualizacion"),
+            },
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+    return payload
 
 
 def _sala_download(page, sid: str, name: str) -> bytes:

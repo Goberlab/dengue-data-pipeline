@@ -75,6 +75,16 @@ def test_force_issue_skips_when_fingerprint_is_unchanged(tmp_path, capsys):
     assert force_republish(tmp_path, base, "2026-W51", "2026-W51") is False
 
 
+def test_force_skip_requires_a_published_fingerprint(tmp_path):
+    base = _Base([_row(51, None)])
+    (tmp_path / "climate-fill").mkdir()
+    (tmp_path / "climate-fill" / "filled-rows.json").write_text(
+        '{"rules": "live-late-fill-v2", "rows": {}}\n'
+    )
+    assert fingerprint_unchanged(tmp_path, base, "2026-W51") is False
+    assert force_republish(tmp_path, base, "2026-W51", "2026-W51") is True
+
+
 def test_force_issue_publishes_when_fingerprint_changed(tmp_path):
     base = _Base([_row(51, None)])
     assert fingerprint_unchanged(tmp_path, base, "2026-W51") is False
