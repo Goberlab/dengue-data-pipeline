@@ -21,10 +21,12 @@ def failures(capture: dict, *, previous: dict | None = None) -> list[str]:
         problems.append(f"unknown source {source!r}")
     if capture.get("layer") == "daily_advance":
         problems.extend(capture.get("quality_problems") or [])
-        if capture.get("unreported_departments"):
-            problems.append(
-                "sin reporte del día: " + ", ".join(capture["unreported_departments"])
-            )
+        for department, value in (capture.get("department_values") or {}).items():
+            status = (capture.get("department_status") or {}).get(department)
+            if status == "sin_reporte_dia" and value == 0:
+                problems.append(f"{department}: sin_reporte_dia cannot publish 0")
+            if status == "sin_reporte_dia" and value is not None:
+                problems.append(f"{department}: sin_reporte_dia must stay NULL")
         return problems
     values = capture.get("values") or {}
     if not values:

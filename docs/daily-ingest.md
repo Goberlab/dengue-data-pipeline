@@ -56,6 +56,8 @@ Schedule `docker compose run --rm capture` at 08:30 and 13:00 America/Lima. Each
 
 Sala district names are matched to the pinned INEI roster. Names that the roster writes with footnote markers, or that Sala spells differently, resolve through the hand-reviewed alias table `worker/sala_aliases.csv` (version `2026-12-28`). An ambiguous name stays unmatched.
 
+If a department download fails, including HTTP 500 for Moquegua or Tacna, that department is stored as `sin_reporte_dia` with `NULL` values. The national total can still square without it. That square does not turn the missing department into zero. The capture manifest lists `sin_reporte_dia` and `keep_last_confirmed` so the page keeps the last confirmed datum. A published `0` requires an explicit Sala zero.
+
 A production capture writes raw workbooks under `raw-<stamp>/` and parsed `meta.json` files. A stamp directory is never overwritten. Sala Diaria is stored as the daily advance layer. Observatorio remains the district source for the panel when a `Distrito` export passes quality.
 
 Point the panel worker at that archive with `DENGUE_DAILY_CAPTURES` (Compose defaults to `/data/panel/daily-archive`). After a daily run the panel publishes a new pin only when the live datum changed. A capture that fails quality is stored and skipped. Publication uses the next source that passes. If all three sources fail, the worker logs `daily-sources-failed` and keeps the previous pin. The process stays up and retries with backoff.

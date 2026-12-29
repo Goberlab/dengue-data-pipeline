@@ -166,19 +166,27 @@ def build_daily_advance(
     cut_at: str,
     fecha_corte: str,
     cut_week: int,
+    department_errors: dict[str, str] | None = None,
 ) -> dict:
     unmatched = []
-    district_totals = {name: 0 for name in NATIONAL_DEPARTMENTS}
+    district_totals = {}
+    department_status = {}
+    department_values = {}
     mapped = {}
     province_of = {}
+    errors = department_errors or {}
     for row in tbl_dis:
         province_of[(fold(row["department"]), fold(row["district"]))] = row["province"]
-    missing_departments = []
     for department in NATIONAL_DEPARTMENTS:
         matrix = department_matrices.get(department)
-        if matrix is None:
-            missing_departments.append(department)
+        # A failed or absent download is not a zero. Only an explicit Sala 0 is a zero.
+        if matrix is None or department in errors:
+            department_status[department] = "sin_reporte_dia"
+            department_values[department] = None
+            district_totals[department] = None
             continue
+        department_status[department] = "reportado"
+        district_totals[department] = 0
         for record in matrix["records"]:
             province = province_of.get((fold(department), fold(record["name"])))
             ubigeo = match_district(roster, department, record["name"], province)
@@ -194,25 +202,25 @@ def build_daily_advance(
                 continue
             mapped[ubigeo] = record
             district_totals[department] += record["total"]
-    absent_zero = []
-    unreported = []
-    present_sum = sum(tbl_dep["departments"].values())
-    for department in missing_departments:
-        if present_sum == tbl_dep["national"] and department not in tbl_dep["departments"]:
-            absent_zero.append(department)
-            district_totals[department] = 0
-        else:
-            unreported.append(department)
+        explicit = tbl_dep["departments"].get(department)
+        if explicit is None:
+            explicit = matrix.get("total")
+        department_values[department] = explicit
     problems = []
     if sum(tbl_dep["departments"].values()) != tbl_dep["national"]:
         problems.append("department totals do not equal the national tbl_dep total")
     for department, total in tbl_dep["departments"].items():
-        mapped_sum = district_totals.get(department, 0)
+        if department_status.get(department) == "sin_reporte_dia":
+            continue
+        mapped_sum = district_totals.get(department) or 0
         unmatched_sum = sum(row["cases"] for row in unmatched if row["department"] == department)
         if mapped_sum + unmatched_sum != total:
             problems.append(
                 f"{department}: district sum {mapped_sum} plus unmatched {unmatched_sum} != tbl_dep {total}"
             )
+    sin_reporte = sorted(
+        department for department, status in department_status.items() if status == "sin_reporte_dia"
+    )
     return {
         "source": SOURCE,
         "layer": "daily_advance",
@@ -222,11 +230,13 @@ def build_daily_advance(
         "provisional_week": cut_week,
         "national_total": tbl_dep["national"],
         "department_totals": tbl_dep["departments"],
+        "department_status": department_status,
+        "department_values": department_values,
+        "sin_reporte_dia": sin_reporte,
+        "keep_last_confirmed": sin_reporte,
         "mapped_districts": len(mapped),
         "unmatched": unmatched,
-        "absent_departments_zero": absent_zero,
-        "unreported_departments": unreported,
-        "quality_ok": not problems and not unreported,
+        "quality_ok": not problems,
         "quality_problems": problems,
         "values": {},
         "has_case_class": False,
