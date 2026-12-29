@@ -18,7 +18,7 @@ from pathlib import Path
 from .archive import CLASSES, NATIONAL_DEPARTMENTS
 from .daily_archive import archive_capture
 from .formato import FormatoCambiado
-from .inei_roster import load_roster
+from .inei_roster import attach_aliases, load_roster
 from .population import download as download_population
 from .live_download import OBS_URL, SALA_URL, parse_observatorio, parse_sala
 from .observatorio_live import parse_workbook
@@ -168,7 +168,7 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
     if not roster_path.is_file():
         roster_path.parent.mkdir(parents=True, exist_ok=True)
         download_population(roster_path)
-    roster = load_roster(roster_path)
+    roster = attach_aliases(load_roster(roster_path))
     report = {
         "stamp": stamp,
         "status": "ok",

@@ -7,7 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import pytest
 
 from worker.formato import FormatoCambiado
-from worker.inei_roster import load_roster_json, match_district
+from worker.inei_roster import attach_aliases, load_aliases, load_roster_json, match_district
 from worker.observatorio_live import inspect_workbook, parse_workbook
 from worker.sala_live import parse_casos_sem, parse_tbl_dep, parse_tbl_dis
 
@@ -139,6 +139,64 @@ def test_live_sala_downloads_match_pinned_headers():
 def test_sala_schema_change_is_explicit():
     with pytest.raises(FormatoCambiado, match="formato cambiado: sala_diaria"):
         parse_tbl_dep(_xlsx({"Sheet1": [["N°", "Departamento"], [1, "PIURA"]]}))
+
+
+def _match_rate(roster, matrices, tbl_dis):
+    from worker.inei_roster import fold
+    from worker.sala_live import parse_casos_sem
+
+    province = {(fold(row["department"]), fold(row["district"])): row["province"] for row in tbl_dis}
+    rows = matched = cases = matched_cases = 0
+    unmatched = []
+    for department, path in matrices:
+        parsed = parse_casos_sem(path.read_bytes(), department=department)
+        for record in parsed["records"]:
+            rows += 1
+            cases += record["total"]
+            ubigeo = match_district(
+                roster,
+                department,
+                record["name"],
+                province.get((fold(department), fold(record["name"]))),
+            )
+            if ubigeo:
+                matched += 1
+                matched_cases += record["total"]
+            else:
+                unmatched.append((department, record["name"], record["total"]))
+    return {
+        "districts": matched / rows,
+        "cases": matched_cases / cases,
+        "matched_districts": matched,
+        "district_rows": rows,
+        "matched_cases": matched_cases,
+        "cases_total": cases,
+        "unmatched": unmatched,
+    }
+
+
+def test_sala_28_dec_alias_table_raises_match_rate():
+    from worker.sala_live import parse_tbl_dis
+
+    roster = load_roster_json(Path(__file__).parent / "fixtures" / "daily" / "inei_roster.json")
+    tbl_dis = parse_tbl_dis((LIVE / "sala-tbl_dis.xlsx").read_bytes())
+    matrices = []
+    for path in sorted((LIVE / "sala-deps").glob("*.xlsx")):
+        department = path.stem.replace("-", " ").upper()
+        matrices.append((department, path))
+    before = _match_rate(roster, matrices, tbl_dis)
+    after = _match_rate(attach_aliases(roster), matrices, tbl_dis)
+    assert before["matched_districts"] == 618
+    assert before["district_rows"] == 646
+    assert before["matched_cases"] == 182727
+    assert before["cases_total"] == 207064
+    assert after["cases"] >= 0.98
+    assert after["matched_cases"] == 207064
+    assert after["matched_districts"] == 646
+    assert after["unmatched"] == []
+    aliases = load_aliases()
+    assert len(aliases) == 28
+    assert aliases[("LA LIBERTAD", "TRUJILLO", "ALTO TRUJILLO")] == "130112"
 
 
 def test_name_match_uses_department_province_district():

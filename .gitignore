@@ -1,6 +1,7 @@
 # Raw and derived data never go in git. Code, docs and the map only.
 data/
 *.csv
+!worker/sala_aliases.csv
 *.xlsx
 !tests/fixtures/**/*.xlsx
 *.parquet

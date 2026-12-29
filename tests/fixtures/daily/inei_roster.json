@@ -1,0 +1,11354 @@
+[
+{
+"ubigeo": "010101",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "CHACHAPOYAS"
+},
+{
+"ubigeo": "010102",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "ASUNCION"
+},
+{
+"ubigeo": "010103",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "BALSAS"
+},
+{
+"ubigeo": "010104",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "CHETO"
+},
+{
+"ubigeo": "010105",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "CHILIQUIN"
+},
+{
+"ubigeo": "010106",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "CHUQUIBAMBA"
+},
+{
+"ubigeo": "010107",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "GRANADA"
+},
+{
+"ubigeo": "010108",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "HUANCAS"
+},
+{
+"ubigeo": "010109",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "LA JALCA"
+},
+{
+"ubigeo": "010110",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "LEIMEBAMBA"
+},
+{
+"ubigeo": "010111",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "LEVANTO"
+},
+{
+"ubigeo": "010112",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "MAGDALENA"
+},
+{
+"ubigeo": "010113",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "MARISCAL CASTILLA"
+},
+{
+"ubigeo": "010114",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "MOLINOPAMPA"
+},
+{
+"ubigeo": "010115",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "MONTEVIDEO"
+},
+{
+"ubigeo": "010116",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "OLLEROS"
+},
+{
+"ubigeo": "010117",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "QUINJALCA"
+},
+{
+"ubigeo": "010118",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "SAN FRANCISCO DE DAGUAS"
+},
+{
+"ubigeo": "010119",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "SAN ISIDRO DE MAINO"
+},
+{
+"ubigeo": "010120",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "SOLOCO"
+},
+{
+"ubigeo": "010121",
+"department": "AMAZONAS",
+"province": "CHACHAPOYAS",
+"district": "SONCHE"
+},
+{
+"ubigeo": "010201",
+"department": "AMAZONAS",
+"province": "BAGUA",
+"district": "BAGUA"
+},
+{
+"ubigeo": "010202",
+"department": "AMAZONAS",
+"province": "BAGUA",
+"district": "ARAMANGO"
+},
+{
+"ubigeo": "010203",
+"department": "AMAZONAS",
+"province": "BAGUA",
+"district": "COPALLIN"
+},
+{
+"ubigeo": "010204",
+"department": "AMAZONAS",
+"province": "BAGUA",
+"district": "EL PARCO"
+},
+{
+"ubigeo": "010205",
+"department": "AMAZONAS",
+"province": "BAGUA",
+"district": "IMAZA"
+},
+{
+"ubigeo": "010206",
+"department": "AMAZONAS",
+"province": "BAGUA",
+"district": "LA PECA"
+},
+{
+"ubigeo": "010301",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "JUMBILLA"
+},
+{
+"ubigeo": "010302",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "CHISQUILLA"
+},
+{
+"ubigeo": "010303",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "CHURUJA"
+},
+{
+"ubigeo": "010304",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "COROSHA"
+},
+{
+"ubigeo": "010305",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "CUISPES"
+},
+{
+"ubigeo": "010306",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "FLORIDA"
+},
+{
+"ubigeo": "010307",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "JAZAN"
+},
+{
+"ubigeo": "010308",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "RECTA"
+},
+{
+"ubigeo": "010309",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "SAN CARLOS"
+},
+{
+"ubigeo": "010310",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "SHIPASBAMBA"
+},
+{
+"ubigeo": "010311",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "VALERA"
+},
+{
+"ubigeo": "010312",
+"department": "AMAZONAS",
+"province": "BONGARA",
+"district": "YAMBRASBAMBA"
+},
+{
+"ubigeo": "010401",
+"department": "AMAZONAS",
+"province": "CONDORCANQUI",
+"district": "NIEVA"
+},
+{
+"ubigeo": "010402",
+"department": "AMAZONAS",
+"province": "CONDORCANQUI",
+"district": "EL CENEPA"
+},
+{
+"ubigeo": "010403",
+"department": "AMAZONAS",
+"province": "CONDORCANQUI",
+"district": "RIO SANTIAGO"
+},
+{
+"ubigeo": "010501",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "LAMUD"
+},
+{
+"ubigeo": "010502",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "CAMPORREDONDO"
+},
+{
+"ubigeo": "010503",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "COCABAMBA"
+},
+{
+"ubigeo": "010504",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "COLCAMAR"
+},
+{
+"ubigeo": "010505",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "CONILA"
+},
+{
+"ubigeo": "010506",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "INGUILPATA"
+},
+{
+"ubigeo": "010507",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "LONGUITA"
+},
+{
+"ubigeo": "010508",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "LONYA CHICO"
+},
+{
+"ubigeo": "010509",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "LUYA"
+},
+{
+"ubigeo": "010510",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "LUYA VIEJO"
+},
+{
+"ubigeo": "010511",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "MARIA"
+},
+{
+"ubigeo": "010512",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "OCALLI"
+},
+{
+"ubigeo": "010513",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "OCUMAL"
+},
+{
+"ubigeo": "010514",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "PISUQUIA"
+},
+{
+"ubigeo": "010515",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "PROVIDENCIA"
+},
+{
+"ubigeo": "010516",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "SAN CRISTOBAL"
+},
+{
+"ubigeo": "010517",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "SAN FRANCISCO DEL YESO"
+},
+{
+"ubigeo": "010518",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "SAN JERONIMO"
+},
+{
+"ubigeo": "010519",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "SAN JUAN DE LOPECANCHA"
+},
+{
+"ubigeo": "010520",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "SANTA CATALINA"
+},
+{
+"ubigeo": "010521",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "SANTO TOMAS"
+},
+{
+"ubigeo": "010522",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "TINGO"
+},
+{
+"ubigeo": "010523",
+"department": "AMAZONAS",
+"province": "LUYA",
+"district": "TRITA"
+},
+{
+"ubigeo": "010601",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "SAN NICOLAS"
+},
+{
+"ubigeo": "010602",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "CHIRIMOTO"
+},
+{
+"ubigeo": "010603",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "COCHAMAL"
+},
+{
+"ubigeo": "010604",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "HUAMBO"
+},
+{
+"ubigeo": "010605",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "LIMABAMBA"
+},
+{
+"ubigeo": "010606",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "LONGAR"
+},
+{
+"ubigeo": "010607",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "MARISCAL BENAVIDES"
+},
+{
+"ubigeo": "010608",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "MILPUC"
+},
+{
+"ubigeo": "010609",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "OMIA"
+},
+{
+"ubigeo": "010610",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "SANTA ROSA"
+},
+{
+"ubigeo": "010611",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "TOTORA"
+},
+{
+"ubigeo": "010612",
+"department": "AMAZONAS",
+"province": "RODRIGUEZ DE MENDOZA",
+"district": "VISTA ALEGRE"
+},
+{
+"ubigeo": "010701",
+"department": "AMAZONAS",
+"province": "UTCUBAMBA",
+"district": "BAGUA GRANDE"
+},
+{
+"ubigeo": "010702",
+"department": "AMAZONAS",
+"province": "UTCUBAMBA",
+"district": "CAJARURO"
+},
+{
+"ubigeo": "010703",
+"department": "AMAZONAS",
+"province": "UTCUBAMBA",
+"district": "CUMBA"
+},
+{
+"ubigeo": "010704",
+"department": "AMAZONAS",
+"province": "UTCUBAMBA",
+"district": "EL MILAGRO"
+},
+{
+"ubigeo": "010705",
+"department": "AMAZONAS",
+"province": "UTCUBAMBA",
+"district": "JAMALCA"
+},
+{
+"ubigeo": "010706",
+"department": "AMAZONAS",
+"province": "UTCUBAMBA",
+"district": "LONYA GRANDE"
+},
+{
+"ubigeo": "010707",
+"department": "AMAZONAS",
+"province": "UTCUBAMBA",
+"district": "YAMON"
+},
+{
+"ubigeo": "020101",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "HUARAZ"
+},
+{
+"ubigeo": "020102",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "COCHABAMBA"
+},
+{
+"ubigeo": "020103",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "COLCABAMBA"
+},
+{
+"ubigeo": "020104",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "HUANCHAY"
+},
+{
+"ubigeo": "020105",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "INDEPENDENCIA"
+},
+{
+"ubigeo": "020106",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "JANGAS"
+},
+{
+"ubigeo": "020107",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "LA LIBERTAD"
+},
+{
+"ubigeo": "020108",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "OLLEROS"
+},
+{
+"ubigeo": "020109",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "PAMPAS GRANDE"
+},
+{
+"ubigeo": "020110",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "PARIACOTO"
+},
+{
+"ubigeo": "020111",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "PIRA"
+},
+{
+"ubigeo": "020112",
+"department": "ÁNCASH",
+"province": "HUARAZ",
+"district": "TARICA"
+},
+{
+"ubigeo": "020201",
+"department": "ÁNCASH",
+"province": "AIJA",
+"district": "AIJA"
+},
+{
+"ubigeo": "020202",
+"department": "ÁNCASH",
+"province": "AIJA",
+"district": "CORIS"
+},
+{
+"ubigeo": "020203",
+"department": "ÁNCASH",
+"province": "AIJA",
+"district": "HUACLLAN"
+},
+{
+"ubigeo": "020204",
+"department": "ÁNCASH",
+"province": "AIJA",
+"district": "LA MERCED"
+},
+{
+"ubigeo": "020205",
+"department": "ÁNCASH",
+"province": "AIJA",
+"district": "SUCCHA"
+},
+{
+"ubigeo": "020301",
+"department": "ÁNCASH",
+"province": "ANTONIO RAYMONDI",
+"district": "LLAMELLIN"
+},
+{
+"ubigeo": "020302",
+"department": "ÁNCASH",
+"province": "ANTONIO RAYMONDI",
+"district": "ACZO"
+},
+{
+"ubigeo": "020303",
+"department": "ÁNCASH",
+"province": "ANTONIO RAYMONDI",
+"district": "CHACCHO"
+},
+{
+"ubigeo": "020304",
+"department": "ÁNCASH",
+"province": "ANTONIO RAYMONDI",
+"district": "CHINGAS"
+},
+{
+"ubigeo": "020305",
+"department": "ÁNCASH",
+"province": "ANTONIO RAYMONDI",
+"district": "MIRGAS"
+},
+{
+"ubigeo": "020306",
+"department": "ÁNCASH",
+"province": "ANTONIO RAYMONDI",
+"district": "SAN JUAN DE RONTOY"
+},
+{
+"ubigeo": "020401",
+"department": "ÁNCASH",
+"province": "ASUNCIÓN",
+"district": "CHACAS"
+},
+{
+"ubigeo": "020402",
+"department": "ÁNCASH",
+"province": "ASUNCIÓN",
+"district": "ACOCHACA"
+},
+{
+"ubigeo": "020501",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "CHIQUIAN"
+},
+{
+"ubigeo": "020502",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "ABELARDO PARDO LEZAMETA"
+},
+{
+"ubigeo": "020503",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "ANTONIO RAYMONDI"
+},
+{
+"ubigeo": "020504",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "AQUIA"
+},
+{
+"ubigeo": "020505",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "CAJACAY"
+},
+{
+"ubigeo": "020506",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "CANIS"
+},
+{
+"ubigeo": "020507",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "COLQUIOC"
+},
+{
+"ubigeo": "020508",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "HUALLANCA"
+},
+{
+"ubigeo": "020509",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "HUASTA"
+},
+{
+"ubigeo": "020510",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "HUAYLLACAYAN"
+},
+{
+"ubigeo": "020511",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "LA PRIMAVERA"
+},
+{
+"ubigeo": "020512",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "MANGAS"
+},
+{
+"ubigeo": "020513",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "PACLLON"
+},
+{
+"ubigeo": "020514",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "SAN MIGUEL DE CORPANQUI"
+},
+{
+"ubigeo": "020515",
+"department": "ÁNCASH",
+"province": "BOLOGNESI",
+"district": "TICLLOS"
+},
+{
+"ubigeo": "020601",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "CARHUAZ"
+},
+{
+"ubigeo": "020602",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "ACOPAMPA"
+},
+{
+"ubigeo": "020603",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "AMASHCA"
+},
+{
+"ubigeo": "020604",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "ANTA"
+},
+{
+"ubigeo": "020605",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "ATAQUERO"
+},
+{
+"ubigeo": "020606",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "MARCARA"
+},
+{
+"ubigeo": "020607",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "PARIAHUANCA"
+},
+{
+"ubigeo": "020608",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "SAN MIGUEL DE ACO"
+},
+{
+"ubigeo": "020609",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "SHILLA"
+},
+{
+"ubigeo": "020610",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "TINCO"
+},
+{
+"ubigeo": "020611",
+"department": "ÁNCASH",
+"province": "CARHUAZ",
+"district": "YUNGAR"
+},
+{
+"ubigeo": "020701",
+"department": "ÁNCASH",
+"province": "CARLOS F. FITZCARRALD",
+"district": "SAN LUIS"
+},
+{
+"ubigeo": "020702",
+"department": "ÁNCASH",
+"province": "CARLOS F. FITZCARRALD",
+"district": "SAN NICOLAS"
+},
+{
+"ubigeo": "020703",
+"department": "ÁNCASH",
+"province": "CARLOS F. FITZCARRALD",
+"district": "YAUYA"
+},
+{
+"ubigeo": "020801",
+"department": "ÁNCASH",
+"province": "CASMA",
+"district": "CASMA"
+},
+{
+"ubigeo": "020802",
+"department": "ÁNCASH",
+"province": "CASMA",
+"district": "BUENA VISTA ALTA"
+},
+{
+"ubigeo": "020803",
+"department": "ÁNCASH",
+"province": "CASMA",
+"district": "COMANDANTE NOEL"
+},
+{
+"ubigeo": "020804",
+"department": "ÁNCASH",
+"province": "CASMA",
+"district": "YAUTAN"
+},
+{
+"ubigeo": "020901",
+"department": "ÁNCASH",
+"province": "CORONGO",
+"district": "CORONGO"
+},
+{
+"ubigeo": "020902",
+"department": "ÁNCASH",
+"province": "CORONGO",
+"district": "ACO"
+},
+{
+"ubigeo": "020903",
+"department": "ÁNCASH",
+"province": "CORONGO",
+"district": "BAMBAS"
+},
+{
+"ubigeo": "020904",
+"department": "ÁNCASH",
+"province": "CORONGO",
+"district": "CUSCA"
+},
+{
+"ubigeo": "020905",
+"department": "ÁNCASH",
+"province": "CORONGO",
+"district": "LA PAMPA"
+},
+{
+"ubigeo": "020906",
+"department": "ÁNCASH",
+"province": "CORONGO",
+"district": "YANAC"
+},
+{
+"ubigeo": "020907",
+"department": "ÁNCASH",
+"province": "CORONGO",
+"district": "YUPAN"
+},
+{
+"ubigeo": "021001",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "HUARI"
+},
+{
+"ubigeo": "021002",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "ANRA"
+},
+{
+"ubigeo": "021003",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "CAJAY"
+},
+{
+"ubigeo": "021004",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "CHAVIN DE HUANTAR"
+},
+{
+"ubigeo": "021005",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "HUACACHI"
+},
+{
+"ubigeo": "021006",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "HUACCHIS"
+},
+{
+"ubigeo": "021007",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "HUACHIS"
+},
+{
+"ubigeo": "021008",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "HUANTAR"
+},
+{
+"ubigeo": "021009",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "MASIN"
+},
+{
+"ubigeo": "021010",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "PAUCAS"
+},
+{
+"ubigeo": "021011",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "PONTO"
+},
+{
+"ubigeo": "021012",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "RAHUAPAMPA"
+},
+{
+"ubigeo": "021013",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "RAPAYAN"
+},
+{
+"ubigeo": "021014",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "SAN MARCOS"
+},
+{
+"ubigeo": "021015",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "SAN PEDRO DE CHANA"
+},
+{
+"ubigeo": "021016",
+"department": "ÁNCASH",
+"province": "HUARI",
+"district": "UCO"
+},
+{
+"ubigeo": "021101",
+"department": "ÁNCASH",
+"province": "HUARMEY",
+"district": "HUARMEY"
+},
+{
+"ubigeo": "021102",
+"department": "ÁNCASH",
+"province": "HUARMEY",
+"district": "COCHAPETI"
+},
+{
+"ubigeo": "021103",
+"department": "ÁNCASH",
+"province": "HUARMEY",
+"district": "CULEBRAS"
+},
+{
+"ubigeo": "021104",
+"department": "ÁNCASH",
+"province": "HUARMEY",
+"district": "HUAYAN"
+},
+{
+"ubigeo": "021105",
+"department": "ÁNCASH",
+"province": "HUARMEY",
+"district": "MALVAS"
+},
+{
+"ubigeo": "021201",
+"department": "ÁNCASH",
+"province": "HUAYLAS",
+"district": "CARAZ"
+},
+{
+"ubigeo": "021202",
+"department": "ÁNCASH",
+"province": "HUAYLAS",
+"district": "HUALLANCA"
+},
+{
+"ubigeo": "021203",
+"department": "ÁNCASH",
+"province": "HUAYLAS",
+"district": "HUATA"
+},
+{
+"ubigeo": "021204",
+"department": "ÁNCASH",
+"province": "HUAYLAS",
+"district": "HUAYLAS"
+},
+{
+"ubigeo": "021205",
+"department": "ÁNCASH",
+"province": "HUAYLAS",
+"district": "MATO"
+},
+{
+"ubigeo": "021206",
+"department": "ÁNCASH",
+"province": "HUAYLAS",
+"district": "PAMPAROMAS"
+},
+{
+"ubigeo": "021207",
+"department": "ÁNCASH",
+"province": "HUAYLAS",
+"district": "PUEBLO LIBRE"
+},
+{
+"ubigeo": "021208",
+"department": "ÁNCASH",
+"province": "HUAYLAS",
+"district": "SANTA CRUZ"
+},
+{
+"ubigeo": "021209",
+"department": "ÁNCASH",
+"province": "HUAYLAS",
+"district": "SANTO TORIBIO"
+},
+{
+"ubigeo": "021210",
+"department": "ÁNCASH",
+"province": "HUAYLAS",
+"district": "YURACMARCA"
+},
+{
+"ubigeo": "021301",
+"department": "ÁNCASH",
+"province": "MARISCAL LUZURIAGA",
+"district": "PISCOBAMBA"
+},
+{
+"ubigeo": "021302",
+"department": "ÁNCASH",
+"province": "MARISCAL LUZURIAGA",
+"district": "CASCA"
+},
+{
+"ubigeo": "021303",
+"department": "ÁNCASH",
+"province": "MARISCAL LUZURIAGA",
+"district": "ELEAZAR GUZMAN BARRON"
+},
+{
+"ubigeo": "021304",
+"department": "ÁNCASH",
+"province": "MARISCAL LUZURIAGA",
+"district": "FIDEL OLIVAS ESCUDERO"
+},
+{
+"ubigeo": "021305",
+"department": "ÁNCASH",
+"province": "MARISCAL LUZURIAGA",
+"district": "LLAMA"
+},
+{
+"ubigeo": "021306",
+"department": "ÁNCASH",
+"province": "MARISCAL LUZURIAGA",
+"district": "LLUMPA"
+},
+{
+"ubigeo": "021307",
+"department": "ÁNCASH",
+"province": "MARISCAL LUZURIAGA",
+"district": "LUCMA"
+},
+{
+"ubigeo": "021308",
+"department": "ÁNCASH",
+"province": "MARISCAL LUZURIAGA",
+"district": "MUSGA"
+},
+{
+"ubigeo": "021401",
+"department": "ÁNCASH",
+"province": "OCROS",
+"district": "OCROS"
+},
+{
+"ubigeo": "021402",
+"department": "ÁNCASH",
+"province": "OCROS",
+"district": "ACAS"
+},
+{
+"ubigeo": "021403",
+"department": "ÁNCASH",
+"province": "OCROS",
+"district": "CAJAMARQUILLA"
+},
+{
+"ubigeo": "021404",
+"department": "ÁNCASH",
+"province": "OCROS",
+"district": "CARHUAPAMPA"
+},
+{
+"ubigeo": "021405",
+"department": "ÁNCASH",
+"province": "OCROS",
+"district": "COCHAS"
+},
+{
+"ubigeo": "021406",
+"department": "ÁNCASH",
+"province": "OCROS",
+"district": "CONGAS"
+},
+{
+"ubigeo": "021407",
+"department": "ÁNCASH",
+"province": "OCROS",
+"district": "LLIPA"
+},
+{
+"ubigeo": "021408",
+"department": "ÁNCASH",
+"province": "OCROS",
+"district": "SAN CRISTOBAL DE RAJAN"
+},
+{
+"ubigeo": "021409",
+"department": "ÁNCASH",
+"province": "OCROS",
+"district": "SAN PEDRO"
+},
+{
+"ubigeo": "021410",
+"department": "ÁNCASH",
+"province": "OCROS",
+"district": "SANTIAGO DE CHILCAS"
+},
+{
+"ubigeo": "021501",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "CABANA"
+},
+{
+"ubigeo": "021502",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "BOLOGNESI"
+},
+{
+"ubigeo": "021503",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "CONCHUCOS"
+},
+{
+"ubigeo": "021504",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "HUACASCHUQUE"
+},
+{
+"ubigeo": "021505",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "HUANDOVAL"
+},
+{
+"ubigeo": "021506",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "LACABAMBA"
+},
+{
+"ubigeo": "021507",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "LLAPO"
+},
+{
+"ubigeo": "021508",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "PALLASCA"
+},
+{
+"ubigeo": "021509",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "PAMPAS"
+},
+{
+"ubigeo": "021510",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "SANTA ROSA"
+},
+{
+"ubigeo": "021511",
+"department": "ÁNCASH",
+"province": "PALLASCA",
+"district": "TAUCA"
+},
+{
+"ubigeo": "021601",
+"department": "ÁNCASH",
+"province": "POMABAMBA",
+"district": "POMABAMBA"
+},
+{
+"ubigeo": "021602",
+"department": "ÁNCASH",
+"province": "POMABAMBA",
+"district": "HUAYLLAN"
+},
+{
+"ubigeo": "021603",
+"department": "ÁNCASH",
+"province": "POMABAMBA",
+"district": "PAROBAMBA"
+},
+{
+"ubigeo": "021604",
+"department": "ÁNCASH",
+"province": "POMABAMBA",
+"district": "QUINUABAMBA"
+},
+{
+"ubigeo": "021701",
+"department": "ÁNCASH",
+"province": "RECUAY",
+"district": "RECUAY"
+},
+{
+"ubigeo": "021702",
+"department": "ÁNCASH",
+"province": "RECUAY",
+"district": "CATAC"
+},
+{
+"ubigeo": "021703",
+"department": "ÁNCASH",
+"province": "RECUAY",
+"district": "COTAPARACO"
+},
+{
+"ubigeo": "021704",
+"department": "ÁNCASH",
+"province": "RECUAY",
+"district": "HUAYLLAPAMPA"
+},
+{
+"ubigeo": "021705",
+"department": "ÁNCASH",
+"province": "RECUAY",
+"district": "LLACLLIN"
+},
+{
+"ubigeo": "021706",
+"department": "ÁNCASH",
+"province": "RECUAY",
+"district": "MARCA"
+},
+{
+"ubigeo": "021707",
+"department": "ÁNCASH",
+"province": "RECUAY",
+"district": "PAMPAS CHICO"
+},
+{
+"ubigeo": "021708",
+"department": "ÁNCASH",
+"province": "RECUAY",
+"district": "PARARIN"
+},
+{
+"ubigeo": "021709",
+"department": "ÁNCASH",
+"province": "RECUAY",
+"district": "TAPACOCHA"
+},
+{
+"ubigeo": "021710",
+"department": "ÁNCASH",
+"province": "RECUAY",
+"district": "TICAPAMPA"
+},
+{
+"ubigeo": "021801",
+"department": "ÁNCASH",
+"province": "SANTA",
+"district": "CHIMBOTE"
+},
+{
+"ubigeo": "021802",
+"department": "ÁNCASH",
+"province": "SANTA",
+"district": "CACERES DEL PERU"
+},
+{
+"ubigeo": "021803",
+"department": "ÁNCASH",
+"province": "SANTA",
+"district": "COISHCO"
+},
+{
+"ubigeo": "021804",
+"department": "ÁNCASH",
+"province": "SANTA",
+"district": "MACATE"
+},
+{
+"ubigeo": "021805",
+"department": "ÁNCASH",
+"province": "SANTA",
+"district": "MORO"
+},
+{
+"ubigeo": "021806",
+"department": "ÁNCASH",
+"province": "SANTA",
+"district": "NEPEÑA"
+},
+{
+"ubigeo": "021807",
+"department": "ÁNCASH",
+"province": "SANTA",
+"district": "SAMANCO"
+},
+{
+"ubigeo": "021808",
+"department": "ÁNCASH",
+"province": "SANTA",
+"district": "SANTA"
+},
+{
+"ubigeo": "021809",
+"department": "ÁNCASH",
+"province": "SANTA",
+"district": "NUEVO CHIMBOTE"
+},
+{
+"ubigeo": "021901",
+"department": "ÁNCASH",
+"province": "SIHUAS",
+"district": "SIHUAS"
+},
+{
+"ubigeo": "021902",
+"department": "ÁNCASH",
+"province": "SIHUAS",
+"district": "ACOBAMBA"
+},
+{
+"ubigeo": "021903",
+"department": "ÁNCASH",
+"province": "SIHUAS",
+"district": "ALFONSO UGARTE"
+},
+{
+"ubigeo": "021904",
+"department": "ÁNCASH",
+"province": "SIHUAS",
+"district": "CASHAPAMPA"
+},
+{
+"ubigeo": "021905",
+"department": "ÁNCASH",
+"province": "SIHUAS",
+"district": "CHINGALPO"
+},
+{
+"ubigeo": "021906",
+"department": "ÁNCASH",
+"province": "SIHUAS",
+"district": "HUAYLLABAMBA"
+},
+{
+"ubigeo": "021907",
+"department": "ÁNCASH",
+"province": "SIHUAS",
+"district": "QUICHES"
+},
+{
+"ubigeo": "021908",
+"department": "ÁNCASH",
+"province": "SIHUAS",
+"district": "RAGASH"
+},
+{
+"ubigeo": "021909",
+"department": "ÁNCASH",
+"province": "SIHUAS",
+"district": "SAN JUAN"
+},
+{
+"ubigeo": "021910",
+"department": "ÁNCASH",
+"province": "SIHUAS",
+"district": "SICSIBAMBA"
+},
+{
+"ubigeo": "022001",
+"department": "ÁNCASH",
+"province": "YUNGAY",
+"district": "YUNGAY"
+},
+{
+"ubigeo": "022002",
+"department": "ÁNCASH",
+"province": "YUNGAY",
+"district": "CASCAPARA"
+},
+{
+"ubigeo": "022003",
+"department": "ÁNCASH",
+"province": "YUNGAY",
+"district": "MANCOS"
+},
+{
+"ubigeo": "022004",
+"department": "ÁNCASH",
+"province": "YUNGAY",
+"district": "MATACOTO"
+},
+{
+"ubigeo": "022005",
+"department": "ÁNCASH",
+"province": "YUNGAY",
+"district": "QUILLO"
+},
+{
+"ubigeo": "022006",
+"department": "ÁNCASH",
+"province": "YUNGAY",
+"district": "RANRAHIRCA"
+},
+{
+"ubigeo": "022007",
+"department": "ÁNCASH",
+"province": "YUNGAY",
+"district": "SHUPLUY"
+},
+{
+"ubigeo": "022008",
+"department": "ÁNCASH",
+"province": "YUNGAY",
+"district": "YANAMA"
+},
+{
+"ubigeo": "030101",
+"department": "APURÍMAC",
+"province": "ABANCAY",
+"district": "ABANCAY"
+},
+{
+"ubigeo": "030102",
+"department": "APURÍMAC",
+"province": "ABANCAY",
+"district": "CHACOCHE"
+},
+{
+"ubigeo": "030103",
+"department": "APURÍMAC",
+"province": "ABANCAY",
+"district": "CIRCA"
+},
+{
+"ubigeo": "030104",
+"department": "APURÍMAC",
+"province": "ABANCAY",
+"district": "CURAHUASI"
+},
+{
+"ubigeo": "030105",
+"department": "APURÍMAC",
+"province": "ABANCAY",
+"district": "HUANIPACA"
+},
+{
+"ubigeo": "030106",
+"department": "APURÍMAC",
+"province": "ABANCAY",
+"district": "LAMBRAMA"
+},
+{
+"ubigeo": "030107",
+"department": "APURÍMAC",
+"province": "ABANCAY",
+"district": "PICHIRHUA"
+},
+{
+"ubigeo": "030108",
+"department": "APURÍMAC",
+"province": "ABANCAY",
+"district": "SAN PEDRO DE CACHORA"
+},
+{
+"ubigeo": "030109",
+"department": "APURÍMAC",
+"province": "ABANCAY",
+"district": "TAMBURCO"
+},
+{
+"ubigeo": "030201",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "ANDAHUAYLAS"
+},
+{
+"ubigeo": "030202",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "ANDARAPA"
+},
+{
+"ubigeo": "030203",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "CHIARA"
+},
+{
+"ubigeo": "030204",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "HUANCARAMA"
+},
+{
+"ubigeo": "030205",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "HUANCARAY"
+},
+{
+"ubigeo": "030206",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "HUAYANA"
+},
+{
+"ubigeo": "030207",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "KISHUARA"
+},
+{
+"ubigeo": "030208",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "PACOBAMBA"
+},
+{
+"ubigeo": "030209",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "PACUCHA"
+},
+{
+"ubigeo": "030210",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "PAMPACHIRI"
+},
+{
+"ubigeo": "030211",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "POMACOCHA"
+},
+{
+"ubigeo": "030212",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "SAN ANTONIO DE CACHI"
+},
+{
+"ubigeo": "030213",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "SAN JERONIMO"
+},
+{
+"ubigeo": "030214",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "SAN MIGUEL DE CHACCRAMPA"
+},
+{
+"ubigeo": "030215",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "SANTA MARIA DE CHICMO"
+},
+{
+"ubigeo": "030216",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "TALAVERA"
+},
+{
+"ubigeo": "030217",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "TUMAY HUARACA"
+},
+{
+"ubigeo": "030218",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "TURPO"
+},
+{
+"ubigeo": "030219",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "KAQUIABAMBA"
+},
+{
+"ubigeo": "030220",
+"department": "APURÍMAC",
+"province": "ANDAHUAYLAS",
+"district": "JOSÉ MARÍA ARGUEDAS"
+},
+{
+"ubigeo": "030301",
+"department": "APURÍMAC",
+"province": "ANTABAMBA",
+"district": "ANTABAMBA"
+},
+{
+"ubigeo": "030302",
+"department": "APURÍMAC",
+"province": "ANTABAMBA",
+"district": "EL ORO"
+},
+{
+"ubigeo": "030303",
+"department": "APURÍMAC",
+"province": "ANTABAMBA",
+"district": "HUAQUIRCA"
+},
+{
+"ubigeo": "030304",
+"department": "APURÍMAC",
+"province": "ANTABAMBA",
+"district": "JUAN ESPINOZA MEDRANO"
+},
+{
+"ubigeo": "030305",
+"department": "APURÍMAC",
+"province": "ANTABAMBA",
+"district": "OROPESA"
+},
+{
+"ubigeo": "030306",
+"department": "APURÍMAC",
+"province": "ANTABAMBA",
+"district": "PACHACONAS"
+},
+{
+"ubigeo": "030307",
+"department": "APURÍMAC",
+"province": "ANTABAMBA",
+"district": "SABAINO"
+},
+{
+"ubigeo": "030401",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "CHALHUANCA"
+},
+{
+"ubigeo": "030402",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "CAPAYA"
+},
+{
+"ubigeo": "030403",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "CARAYBAMBA"
+},
+{
+"ubigeo": "030404",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "CHAPIMARCA"
+},
+{
+"ubigeo": "030405",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "COLCABAMBA"
+},
+{
+"ubigeo": "030406",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "COTARUSE"
+},
+{
+"ubigeo": "030407",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "IHUAYLLO"
+},
+{
+"ubigeo": "030408",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "JUSTO APU SAHUARAURA"
+},
+{
+"ubigeo": "030409",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "LUCRE"
+},
+{
+"ubigeo": "030410",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "POCOHUANCA"
+},
+{
+"ubigeo": "030411",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "SAN JUAN DE CHACÑA"
+},
+{
+"ubigeo": "030412",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "SAÑAYCA"
+},
+{
+"ubigeo": "030413",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "SORAYA"
+},
+{
+"ubigeo": "030414",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "TAPAIRIHUA"
+},
+{
+"ubigeo": "030415",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "TINTAY"
+},
+{
+"ubigeo": "030416",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "TORAYA"
+},
+{
+"ubigeo": "030417",
+"department": "APURÍMAC",
+"province": "AYMARAES",
+"district": "YANACA"
+},
+{
+"ubigeo": "030501",
+"department": "APURÍMAC",
+"province": "COTABAMBAS",
+"district": "TAMBOBAMBA"
+},
+{
+"ubigeo": "030502",
+"department": "APURÍMAC",
+"province": "COTABAMBAS",
+"district": "COTABAMBAS"
+},
+{
+"ubigeo": "030503",
+"department": "APURÍMAC",
+"province": "COTABAMBAS",
+"district": "COYLLURQUI"
+},
+{
+"ubigeo": "030504",
+"department": "APURÍMAC",
+"province": "COTABAMBAS",
+"district": "HAQUIRA"
+},
+{
+"ubigeo": "030505",
+"department": "APURÍMAC",
+"province": "COTABAMBAS",
+"district": "MARA"
+},
+{
+"ubigeo": "030506",
+"department": "APURÍMAC",
+"province": "COTABAMBAS",
+"district": "CHALLHUAHUACHO"
+},
+{
+"ubigeo": "030601",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "CHINCHEROS"
+},
+{
+"ubigeo": "030602",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "ANCO-HUALLO"
+},
+{
+"ubigeo": "030603",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "COCHARCAS"
+},
+{
+"ubigeo": "030604",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "HUACCANA 15/"
+},
+{
+"ubigeo": "030605",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "OCOBAMBA"
+},
+{
+"ubigeo": "030606",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "ONGOY"
+},
+{
+"ubigeo": "030607",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "URANMARCA"
+},
+{
+"ubigeo": "030608",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "RANRACANCHA"
+},
+{
+"ubigeo": "030609",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "ROCCHACC"
+},
+{
+"ubigeo": "030610",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "EL PORVENIR"
+},
+{
+"ubigeo": "030611",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "LOS CHANKAS"
+},
+{
+"ubigeo": "030612",
+"department": "APURÍMAC",
+"province": "CHINCHEROS",
+"district": "AHUAYRO 15/"
+},
+{
+"ubigeo": "030701",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "CHUQUIBAMBILLA"
+},
+{
+"ubigeo": "030702",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "CURPAHUASI"
+},
+{
+"ubigeo": "030703",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "GAMARRA"
+},
+{
+"ubigeo": "030704",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "HUAYLLATI"
+},
+{
+"ubigeo": "030705",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "MAMARA"
+},
+{
+"ubigeo": "030706",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "MICAELA BASTIDAS"
+},
+{
+"ubigeo": "030707",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "PATAYPAMPA"
+},
+{
+"ubigeo": "030708",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "PROGRESO"
+},
+{
+"ubigeo": "030709",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "SAN ANTONIO"
+},
+{
+"ubigeo": "030710",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "SANTA ROSA"
+},
+{
+"ubigeo": "030711",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "TURPAY"
+},
+{
+"ubigeo": "030712",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "VILCABAMBA"
+},
+{
+"ubigeo": "030713",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "VIRUNDO"
+},
+{
+"ubigeo": "030714",
+"department": "APURÍMAC",
+"province": "GRAU",
+"district": "CURASCO"
+},
+{
+"ubigeo": "040101",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "AREQUIPA"
+},
+{
+"ubigeo": "040102",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "ALTO SELVA ALEGRE"
+},
+{
+"ubigeo": "040103",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "CAYMA"
+},
+{
+"ubigeo": "040104",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "CERRO COLORADO"
+},
+{
+"ubigeo": "040105",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "CHARACATO"
+},
+{
+"ubigeo": "040106",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "CHIGUATA"
+},
+{
+"ubigeo": "040107",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "JACOBO HUNTER"
+},
+{
+"ubigeo": "040108",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "LA JOYA"
+},
+{
+"ubigeo": "040109",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "MARIANO MELGAR"
+},
+{
+"ubigeo": "040110",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "MIRAFLORES"
+},
+{
+"ubigeo": "040111",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "MOLLEBAYA"
+},
+{
+"ubigeo": "040112",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "PAUCARPATA"
+},
+{
+"ubigeo": "040113",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "POCSI"
+},
+{
+"ubigeo": "040114",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "POLOBAYA"
+},
+{
+"ubigeo": "040115",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "QUEQUEÑA"
+},
+{
+"ubigeo": "040116",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "SABANDIA"
+},
+{
+"ubigeo": "040117",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "SACHACA"
+},
+{
+"ubigeo": "040118",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "SAN JUAN DE SIGUAS"
+},
+{
+"ubigeo": "040119",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "SAN JUAN DE TARUCANI"
+},
+{
+"ubigeo": "040120",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "SANTA ISABEL DE SIGUAS"
+},
+{
+"ubigeo": "040121",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "SANTA RITA DE SIGUAS"
+},
+{
+"ubigeo": "040122",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "SOCABAYA"
+},
+{
+"ubigeo": "040123",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "TIABAYA"
+},
+{
+"ubigeo": "040124",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "UCHUMAYO"
+},
+{
+"ubigeo": "040125",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "VITOR"
+},
+{
+"ubigeo": "040126",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "YANAHUARA"
+},
+{
+"ubigeo": "040127",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "YARABAMBA"
+},
+{
+"ubigeo": "040128",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "YURA"
+},
+{
+"ubigeo": "040129",
+"department": "AREQUIPA",
+"province": "AREQUIPA",
+"district": "JOSE LUIS BUSTAMANTE Y RIVERO"
+},
+{
+"ubigeo": "040201",
+"department": "AREQUIPA",
+"province": "CAMANA",
+"district": "CAMANA"
+},
+{
+"ubigeo": "040202",
+"department": "AREQUIPA",
+"province": "CAMANA",
+"district": "JOSE MARIA QUIMPER"
+},
+{
+"ubigeo": "040203",
+"department": "AREQUIPA",
+"province": "CAMANA",
+"district": "MARIANO NICOLAS VALCARCEL"
+},
+{
+"ubigeo": "040204",
+"department": "AREQUIPA",
+"province": "CAMANA",
+"district": "MARISCAL CACERES"
+},
+{
+"ubigeo": "040205",
+"department": "AREQUIPA",
+"province": "CAMANA",
+"district": "NICOLAS DE PIEROLA"
+},
+{
+"ubigeo": "040206",
+"department": "AREQUIPA",
+"province": "CAMANA",
+"district": "OCOÑA"
+},
+{
+"ubigeo": "040207",
+"department": "AREQUIPA",
+"province": "CAMANA",
+"district": "QUILCA"
+},
+{
+"ubigeo": "040208",
+"department": "AREQUIPA",
+"province": "CAMANA",
+"district": "SAMUEL PASTOR"
+},
+{
+"ubigeo": "040301",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "CARAVELI"
+},
+{
+"ubigeo": "040302",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "ACARI  21/"
+},
+{
+"ubigeo": "040303",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "ATICO"
+},
+{
+"ubigeo": "040304",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "ATIQUIPA"
+},
+{
+"ubigeo": "040305",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "BELLA UNION  21/"
+},
+{
+"ubigeo": "040306",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "CAHUACHO"
+},
+{
+"ubigeo": "040307",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "CHALA"
+},
+{
+"ubigeo": "040308",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "CHAPARRA"
+},
+{
+"ubigeo": "040309",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "HUANUHUANU"
+},
+{
+"ubigeo": "040310",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "JAQUI"
+},
+{
+"ubigeo": "040311",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "LOMAS"
+},
+{
+"ubigeo": "040312",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "QUICACHA"
+},
+{
+"ubigeo": "040313",
+"department": "AREQUIPA",
+"province": "CARAVELI",
+"district": "YAUCA"
+},
+{
+"ubigeo": "040401",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "APLAO"
+},
+{
+"ubigeo": "040402",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "ANDAGUA"
+},
+{
+"ubigeo": "040403",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "AYO"
+},
+{
+"ubigeo": "040404",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "CHACHAS"
+},
+{
+"ubigeo": "040405",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "CHILCAYMARCA"
+},
+{
+"ubigeo": "040406",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "CHOCO"
+},
+{
+"ubigeo": "040407",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "HUANCARQUI"
+},
+{
+"ubigeo": "040408",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "MACHAGUAY"
+},
+{
+"ubigeo": "040409",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "ORCOPAMPA"
+},
+{
+"ubigeo": "040410",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "PAMPACOLCA"
+},
+{
+"ubigeo": "040411",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "TIPAN"
+},
+{
+"ubigeo": "040412",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "UÑON"
+},
+{
+"ubigeo": "040413",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "URACA"
+},
+{
+"ubigeo": "040414",
+"department": "AREQUIPA",
+"province": "CASTILLA",
+"district": "VIRACO"
+},
+{
+"ubigeo": "040501",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "CHIVAY"
+},
+{
+"ubigeo": "040502",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "ACHOMA"
+},
+{
+"ubigeo": "040503",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "CABANACONDE"
+},
+{
+"ubigeo": "040504",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "CALLALLI"
+},
+{
+"ubigeo": "040505",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "CAYLLOMA"
+},
+{
+"ubigeo": "040506",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "COPORAQUE"
+},
+{
+"ubigeo": "040507",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "HUAMBO"
+},
+{
+"ubigeo": "040508",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "HUANCA"
+},
+{
+"ubigeo": "040509",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "ICHUPAMPA"
+},
+{
+"ubigeo": "040510",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "LARI"
+},
+{
+"ubigeo": "040511",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "LLUTA"
+},
+{
+"ubigeo": "040512",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "MACA"
+},
+{
+"ubigeo": "040513",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "MADRIGAL"
+},
+{
+"ubigeo": "040514",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "SAN ANTONIO DE CHUCA"
+},
+{
+"ubigeo": "040515",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "SIBAYO"
+},
+{
+"ubigeo": "040516",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "TAPAY"
+},
+{
+"ubigeo": "040517",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "TISCO"
+},
+{
+"ubigeo": "040518",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "TUTI"
+},
+{
+"ubigeo": "040519",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "YANQUE"
+},
+{
+"ubigeo": "040520",
+"department": "AREQUIPA",
+"province": "CAYLLOMA",
+"district": "MAJES"
+},
+{
+"ubigeo": "040601",
+"department": "AREQUIPA",
+"province": "CONDESUYOS",
+"district": "CHUQUIBAMBA"
+},
+{
+"ubigeo": "040602",
+"department": "AREQUIPA",
+"province": "CONDESUYOS",
+"district": "ANDARAY"
+},
+{
+"ubigeo": "040603",
+"department": "AREQUIPA",
+"province": "CONDESUYOS",
+"district": "CAYARANI"
+},
+{
+"ubigeo": "040604",
+"department": "AREQUIPA",
+"province": "CONDESUYOS",
+"district": "CHICHAS"
+},
+{
+"ubigeo": "040605",
+"department": "AREQUIPA",
+"province": "CONDESUYOS",
+"district": "IRAY"
+},
+{
+"ubigeo": "040606",
+"department": "AREQUIPA",
+"province": "CONDESUYOS",
+"district": "RIO GRANDE"
+},
+{
+"ubigeo": "040607",
+"department": "AREQUIPA",
+"province": "CONDESUYOS",
+"district": "SALAMANCA"
+},
+{
+"ubigeo": "040608",
+"department": "AREQUIPA",
+"province": "CONDESUYOS",
+"district": "YANAQUIHUA"
+},
+{
+"ubigeo": "040701",
+"department": "AREQUIPA",
+"province": "ISLAY",
+"district": "MOLLENDO"
+},
+{
+"ubigeo": "040702",
+"department": "AREQUIPA",
+"province": "ISLAY",
+"district": "COCACHACRA"
+},
+{
+"ubigeo": "040703",
+"department": "AREQUIPA",
+"province": "ISLAY",
+"district": "DEAN VALDIVIA"
+},
+{
+"ubigeo": "040704",
+"department": "AREQUIPA",
+"province": "ISLAY",
+"district": "ISLAY"
+},
+{
+"ubigeo": "040705",
+"department": "AREQUIPA",
+"province": "ISLAY",
+"district": "MEJIA"
+},
+{
+"ubigeo": "040706",
+"department": "AREQUIPA",
+"province": "ISLAY",
+"district": "PUNTA DE BOMBON"
+},
+{
+"ubigeo": "040801",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "COTAHUASI"
+},
+{
+"ubigeo": "040802",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "ALCA"
+},
+{
+"ubigeo": "040803",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "CHARCANA"
+},
+{
+"ubigeo": "040804",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "HUAYNACOTAS"
+},
+{
+"ubigeo": "040805",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "PAMPAMARCA"
+},
+{
+"ubigeo": "040806",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "PUYCA"
+},
+{
+"ubigeo": "040807",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "QUECHUALLA"
+},
+{
+"ubigeo": "040808",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "SAYLA"
+},
+{
+"ubigeo": "040809",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "TAURIA"
+},
+{
+"ubigeo": "040810",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "TOMEPAMPA"
+},
+{
+"ubigeo": "040811",
+"department": "AREQUIPA",
+"province": "LA UNIÓN",
+"district": "TORO"
+},
+{
+"ubigeo": "050101",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "AYACUCHO"
+},
+{
+"ubigeo": "050102",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "ACOCRO"
+},
+{
+"ubigeo": "050103",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "ACOS VINCHOS"
+},
+{
+"ubigeo": "050104",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "CARMEN ALTO"
+},
+{
+"ubigeo": "050105",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "CHIARA"
+},
+{
+"ubigeo": "050106",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "OCROS"
+},
+{
+"ubigeo": "050107",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "PACAYCASA"
+},
+{
+"ubigeo": "050108",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "QUINUA"
+},
+{
+"ubigeo": "050109",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "SAN JOSE DE TICLLAS"
+},
+{
+"ubigeo": "050110",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "SAN JUAN BAUTISTA"
+},
+{
+"ubigeo": "050111",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "SANTIAGO DE PISCHA"
+},
+{
+"ubigeo": "050112",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "SOCOS"
+},
+{
+"ubigeo": "050113",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "TAMBILLO"
+},
+{
+"ubigeo": "050114",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "VINCHOS"
+},
+{
+"ubigeo": "050115",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "JESUS NAZARENO"
+},
+{
+"ubigeo": "050116",
+"department": "AYACUCHO",
+"province": "HUAMANGA",
+"district": "ANDRÉS AVELINO CÁCERES DORREGARAY"
+},
+{
+"ubigeo": "050201",
+"department": "AYACUCHO",
+"province": "CANGALLO",
+"district": "CANGALLO"
+},
+{
+"ubigeo": "050202",
+"department": "AYACUCHO",
+"province": "CANGALLO",
+"district": "CHUSCHI"
+},
+{
+"ubigeo": "050203",
+"department": "AYACUCHO",
+"province": "CANGALLO",
+"district": "LOS MOROCHUCOS"
+},
+{
+"ubigeo": "050204",
+"department": "AYACUCHO",
+"province": "CANGALLO",
+"district": "MARIA PARADO DE BELLIDO"
+},
+{
+"ubigeo": "050205",
+"department": "AYACUCHO",
+"province": "CANGALLO",
+"district": "PARAS"
+},
+{
+"ubigeo": "050206",
+"department": "AYACUCHO",
+"province": "CANGALLO",
+"district": "TOTOS"
+},
+{
+"ubigeo": "050301",
+"department": "AYACUCHO",
+"province": "HUANCA SANCOS",
+"district": "SANCOS"
+},
+{
+"ubigeo": "050302",
+"department": "AYACUCHO",
+"province": "HUANCA SANCOS",
+"district": "CARAPO"
+},
+{
+"ubigeo": "050303",
+"department": "AYACUCHO",
+"province": "HUANCA SANCOS",
+"district": "SACSAMARCA"
+},
+{
+"ubigeo": "050304",
+"department": "AYACUCHO",
+"province": "HUANCA SANCOS",
+"district": "SANTIAGO DE LUCANAMARCA"
+},
+{
+"ubigeo": "050401",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "HUANTA"
+},
+{
+"ubigeo": "050402",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "AYAHUANCO"
+},
+{
+"ubigeo": "050403",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "HUAMANGUILLA"
+},
+{
+"ubigeo": "050404",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "IGUAIN"
+},
+{
+"ubigeo": "050405",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "LURICOCHA"
+},
+{
+"ubigeo": "050406",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "SANTILLANA 7/"
+},
+{
+"ubigeo": "050407",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "SIVIA"
+},
+{
+"ubigeo": "050408",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "LLOCHEGUA"
+},
+{
+"ubigeo": "050409",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "CANAYRE"
+},
+{
+"ubigeo": "050410",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "UCHURACCAY"
+},
+{
+"ubigeo": "050411",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "PUCACOLPA"
+},
+{
+"ubigeo": "050412",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "CHACA"
+},
+{
+"ubigeo": "050413",
+"department": "AYACUCHO",
+"province": "HUANTA",
+"district": "PUTIS 7/"
+},
+{
+"ubigeo": "050501",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "SAN MIGUEL 9/ 10/"
+},
+{
+"ubigeo": "050502",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "ANCO 4/"
+},
+{
+"ubigeo": "050503",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "AYNA"
+},
+{
+"ubigeo": "050504",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "CHILCAS"
+},
+{
+"ubigeo": "050505",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "CHUNGUI"
+},
+{
+"ubigeo": "050506",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "LUIS CARRANZA"
+},
+{
+"ubigeo": "050507",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "SANTA ROSA"
+},
+{
+"ubigeo": "050508",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "TAMBO"
+},
+{
+"ubigeo": "050509",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "SAMUGARI  8/"
+},
+{
+"ubigeo": "050510",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "ANCHIHUAY"
+},
+{
+"ubigeo": "050511",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "ORONCCOY"
+},
+{
+"ubigeo": "050512",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "UNIÓN PROGRESO 4/"
+},
+{
+"ubigeo": "050513",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "RIO MAGDALENA 8/"
+},
+{
+"ubigeo": "050514",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "NINABAMBA 9/"
+},
+{
+"ubigeo": "050515",
+"department": "AYACUCHO",
+"province": "LA MAR",
+"district": "PATIBAMBA 10/"
+},
+{
+"ubigeo": "050601",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "PUQUIO"
+},
+{
+"ubigeo": "050602",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "AUCARA"
+},
+{
+"ubigeo": "050603",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "CABANA"
+},
+{
+"ubigeo": "050604",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "CARMEN SALCEDO"
+},
+{
+"ubigeo": "050605",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "CHAVIÑA"
+},
+{
+"ubigeo": "050606",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "CHIPAO"
+},
+{
+"ubigeo": "050607",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "HUAC-HUAS"
+},
+{
+"ubigeo": "050608",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "LARAMATE"
+},
+{
+"ubigeo": "050609",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "LEONCIO PRADO"
+},
+{
+"ubigeo": "050610",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "LLAUTA"
+},
+{
+"ubigeo": "050611",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "LUCANAS"
+},
+{
+"ubigeo": "050612",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "OCAÑA"
+},
+{
+"ubigeo": "050613",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "OTOCA"
+},
+{
+"ubigeo": "050614",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "SAISA"
+},
+{
+"ubigeo": "050615",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "SAN CRISTOBAL"
+},
+{
+"ubigeo": "050616",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "SAN JUAN"
+},
+{
+"ubigeo": "050617",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "SAN PEDRO"
+},
+{
+"ubigeo": "050618",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "SAN PEDRO DE PALCO"
+},
+{
+"ubigeo": "050619",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "SANCOS"
+},
+{
+"ubigeo": "050620",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "SANTA ANA DE HUAYCAHUACHO"
+},
+{
+"ubigeo": "050621",
+"department": "AYACUCHO",
+"province": "LUCANAS",
+"district": "SANTA LUCIA"
+},
+{
+"ubigeo": "050701",
+"department": "AYACUCHO",
+"province": "PARINACOCHAS",
+"district": "CORACORA"
+},
+{
+"ubigeo": "050702",
+"department": "AYACUCHO",
+"province": "PARINACOCHAS",
+"district": "CHUMPI"
+},
+{
+"ubigeo": "050703",
+"department": "AYACUCHO",
+"province": "PARINACOCHAS",
+"district": "CORONEL CASTAÑEDA"
+},
+{
+"ubigeo": "050704",
+"department": "AYACUCHO",
+"province": "PARINACOCHAS",
+"district": "PACAPAUSA"
+},
+{
+"ubigeo": "050705",
+"department": "AYACUCHO",
+"province": "PARINACOCHAS",
+"district": "PULLO"
+},
+{
+"ubigeo": "050706",
+"department": "AYACUCHO",
+"province": "PARINACOCHAS",
+"district": "PUYUSCA"
+},
+{
+"ubigeo": "050707",
+"department": "AYACUCHO",
+"province": "PARINACOCHAS",
+"district": "SAN FRANCISCO DE RAVACAYCO"
+},
+{
+"ubigeo": "050708",
+"department": "AYACUCHO",
+"province": "PARINACOCHAS",
+"district": "UPAHUACHO"
+},
+{
+"ubigeo": "050801",
+"department": "AYACUCHO",
+"province": "PAUCAR DEL SARA SARA",
+"district": "PAUSA"
+},
+{
+"ubigeo": "050802",
+"department": "AYACUCHO",
+"province": "PAUCAR DEL SARA SARA",
+"district": "COLTA"
+},
+{
+"ubigeo": "050803",
+"department": "AYACUCHO",
+"province": "PAUCAR DEL SARA SARA",
+"district": "CORCULLA"
+},
+{
+"ubigeo": "050804",
+"department": "AYACUCHO",
+"province": "PAUCAR DEL SARA SARA",
+"district": "LAMPA"
+},
+{
+"ubigeo": "050805",
+"department": "AYACUCHO",
+"province": "PAUCAR DEL SARA SARA",
+"district": "MARCABAMBA"
+},
+{
+"ubigeo": "050806",
+"department": "AYACUCHO",
+"province": "PAUCAR DEL SARA SARA",
+"district": "OYOLO"
+},
+{
+"ubigeo": "050807",
+"department": "AYACUCHO",
+"province": "PAUCAR DEL SARA SARA",
+"district": "PARARCA"
+},
+{
+"ubigeo": "050808",
+"department": "AYACUCHO",
+"province": "PAUCAR DEL SARA SARA",
+"district": "SAN JAVIER DE ALPABAMBA"
+},
+{
+"ubigeo": "050809",
+"department": "AYACUCHO",
+"province": "PAUCAR DEL SARA SARA",
+"district": "SAN JOSE DE USHUA"
+},
+{
+"ubigeo": "050810",
+"department": "AYACUCHO",
+"province": "PAUCAR DEL SARA SARA",
+"district": "SARA SARA"
+},
+{
+"ubigeo": "050901",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "QUEROBAMBA"
+},
+{
+"ubigeo": "050902",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "BELEN"
+},
+{
+"ubigeo": "050903",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "CHALCOS"
+},
+{
+"ubigeo": "050904",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "CHILCAYOC"
+},
+{
+"ubigeo": "050905",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "HUACAÑA"
+},
+{
+"ubigeo": "050906",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "MORCOLLA"
+},
+{
+"ubigeo": "050907",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "PAICO"
+},
+{
+"ubigeo": "050908",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "SAN PEDRO DE LARCAY"
+},
+{
+"ubigeo": "050909",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "SAN SALVADOR DE QUIJE"
+},
+{
+"ubigeo": "050910",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "SANTIAGO DE PAUCARAY"
+},
+{
+"ubigeo": "050911",
+"department": "AYACUCHO",
+"province": "SUCRE",
+"district": "SORAS"
+},
+{
+"ubigeo": "051001",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "HUANCAPI"
+},
+{
+"ubigeo": "051002",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "ALCAMENCA"
+},
+{
+"ubigeo": "051003",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "APONGO"
+},
+{
+"ubigeo": "051004",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "ASQUIPATA"
+},
+{
+"ubigeo": "051005",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "CANARIA"
+},
+{
+"ubigeo": "051006",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "CAYARA"
+},
+{
+"ubigeo": "051007",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "COLCA"
+},
+{
+"ubigeo": "051008",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "HUAMANQUIQUIA"
+},
+{
+"ubigeo": "051009",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "HUANCARAYLLA"
+},
+{
+"ubigeo": "051010",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "HUALLA"
+},
+{
+"ubigeo": "051011",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "SARHUA"
+},
+{
+"ubigeo": "051012",
+"department": "AYACUCHO",
+"province": "VICTOR FAJARDO",
+"district": "VILCANCHOS"
+},
+{
+"ubigeo": "051101",
+"department": "AYACUCHO",
+"province": "VILCAS HUAMAN",
+"district": "VILCAS HUAMAN"
+},
+{
+"ubigeo": "051102",
+"department": "AYACUCHO",
+"province": "VILCAS HUAMAN",
+"district": "ACCOMARCA"
+},
+{
+"ubigeo": "051103",
+"department": "AYACUCHO",
+"province": "VILCAS HUAMAN",
+"district": "CARHUANCA"
+},
+{
+"ubigeo": "051104",
+"department": "AYACUCHO",
+"province": "VILCAS HUAMAN",
+"district": "CONCEPCION"
+},
+{
+"ubigeo": "051105",
+"department": "AYACUCHO",
+"province": "VILCAS HUAMAN",
+"district": "HUAMBALPA"
+},
+{
+"ubigeo": "051106",
+"department": "AYACUCHO",
+"province": "VILCAS HUAMAN",
+"district": "INDEPENDENCIA"
+},
+{
+"ubigeo": "051107",
+"department": "AYACUCHO",
+"province": "VILCAS HUAMAN",
+"district": "SAURAMA"
+},
+{
+"ubigeo": "051108",
+"department": "AYACUCHO",
+"province": "VILCAS HUAMAN",
+"district": "VISCHONGO"
+},
+{
+"ubigeo": "060101",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "CAJAMARCA"
+},
+{
+"ubigeo": "060102",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "ASUNCION"
+},
+{
+"ubigeo": "060103",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "CHETILLA"
+},
+{
+"ubigeo": "060104",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "COSPAN"
+},
+{
+"ubigeo": "060105",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "ENCAÑADA"
+},
+{
+"ubigeo": "060106",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "JESUS"
+},
+{
+"ubigeo": "060107",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "LLACANORA"
+},
+{
+"ubigeo": "060108",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "LOS BAÑOS DEL INCA"
+},
+{
+"ubigeo": "060109",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "MAGDALENA"
+},
+{
+"ubigeo": "060110",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "MATARA"
+},
+{
+"ubigeo": "060111",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "NAMORA"
+},
+{
+"ubigeo": "060112",
+"department": "CAJAMARCA",
+"province": "CAJAMARCA",
+"district": "SAN JUAN"
+},
+{
+"ubigeo": "060201",
+"department": "CAJAMARCA",
+"province": "CAJABAMBA",
+"district": "CAJABAMBA"
+},
+{
+"ubigeo": "060202",
+"department": "CAJAMARCA",
+"province": "CAJABAMBA",
+"district": "CACHACHI"
+},
+{
+"ubigeo": "060203",
+"department": "CAJAMARCA",
+"province": "CAJABAMBA",
+"district": "CONDEBAMBA"
+},
+{
+"ubigeo": "060204",
+"department": "CAJAMARCA",
+"province": "CAJABAMBA",
+"district": "SITACOCHA"
+},
+{
+"ubigeo": "060301",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "CELENDIN"
+},
+{
+"ubigeo": "060302",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "CHUMUCH"
+},
+{
+"ubigeo": "060303",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "CORTEGANA"
+},
+{
+"ubigeo": "060304",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "HUASMIN"
+},
+{
+"ubigeo": "060305",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "JORGE CHAVEZ"
+},
+{
+"ubigeo": "060306",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "JOSE GALVEZ"
+},
+{
+"ubigeo": "060307",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "MIGUEL IGLESIAS"
+},
+{
+"ubigeo": "060308",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "OXAMARCA"
+},
+{
+"ubigeo": "060309",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "SOROCHUCO"
+},
+{
+"ubigeo": "060310",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "SUCRE"
+},
+{
+"ubigeo": "060311",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "UTCO"
+},
+{
+"ubigeo": "060312",
+"department": "CAJAMARCA",
+"province": "CELENDIN",
+"district": "LA LIBERTAD DE PALLAN"
+},
+{
+"ubigeo": "060401",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "CHOTA"
+},
+{
+"ubigeo": "060402",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "ANGUIA"
+},
+{
+"ubigeo": "060403",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "CHADIN"
+},
+{
+"ubigeo": "060404",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "CHIGUIRIP"
+},
+{
+"ubigeo": "060405",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "CHIMBAN"
+},
+{
+"ubigeo": "060406",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "CHOROPAMPA"
+},
+{
+"ubigeo": "060407",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "COCHABAMBA"
+},
+{
+"ubigeo": "060408",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "CONCHAN"
+},
+{
+"ubigeo": "060409",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "HUAMBOS"
+},
+{
+"ubigeo": "060410",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "LAJAS"
+},
+{
+"ubigeo": "060411",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "LLAMA"
+},
+{
+"ubigeo": "060412",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "MIRACOSTA"
+},
+{
+"ubigeo": "060413",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "PACCHA"
+},
+{
+"ubigeo": "060414",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "PION"
+},
+{
+"ubigeo": "060415",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "QUEROCOTO"
+},
+{
+"ubigeo": "060416",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "SAN JUAN DE LICUPIS"
+},
+{
+"ubigeo": "060417",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "TACABAMBA"
+},
+{
+"ubigeo": "060418",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "TOCMOCHE"
+},
+{
+"ubigeo": "060419",
+"department": "CAJAMARCA",
+"province": "CHOTA",
+"district": "CHALAMARCA"
+},
+{
+"ubigeo": "060501",
+"department": "CAJAMARCA",
+"province": "CONTUMAZA",
+"district": "CONTUMAZA"
+},
+{
+"ubigeo": "060502",
+"department": "CAJAMARCA",
+"province": "CONTUMAZA",
+"district": "CHILETE"
+},
+{
+"ubigeo": "060503",
+"department": "CAJAMARCA",
+"province": "CONTUMAZA",
+"district": "CUPISNIQUE"
+},
+{
+"ubigeo": "060504",
+"department": "CAJAMARCA",
+"province": "CONTUMAZA",
+"district": "GUZMANGO"
+},
+{
+"ubigeo": "060505",
+"department": "CAJAMARCA",
+"province": "CONTUMAZA",
+"district": "SAN BENITO"
+},
+{
+"ubigeo": "060506",
+"department": "CAJAMARCA",
+"province": "CONTUMAZA",
+"district": "SANTA CRUZ DE TOLEDO"
+},
+{
+"ubigeo": "060507",
+"department": "CAJAMARCA",
+"province": "CONTUMAZA",
+"district": "TANTARICA"
+},
+{
+"ubigeo": "060508",
+"department": "CAJAMARCA",
+"province": "CONTUMAZA",
+"district": "YONAN"
+},
+{
+"ubigeo": "060601",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "CUTERVO"
+},
+{
+"ubigeo": "060602",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "CALLAYUC"
+},
+{
+"ubigeo": "060603",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "CHOROS"
+},
+{
+"ubigeo": "060604",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "CUJILLO"
+},
+{
+"ubigeo": "060605",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "LA RAMADA"
+},
+{
+"ubigeo": "060606",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "PIMPINGOS"
+},
+{
+"ubigeo": "060607",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "QUEROCOTILLO"
+},
+{
+"ubigeo": "060608",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "SAN ANDRES DE CUTERVO"
+},
+{
+"ubigeo": "060609",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "SAN JUAN DE CUTERVO"
+},
+{
+"ubigeo": "060610",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "SAN LUIS DE LUCMA"
+},
+{
+"ubigeo": "060611",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "SANTA CRUZ"
+},
+{
+"ubigeo": "060612",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "SANTO DOMINGO DE LA CAPILLA"
+},
+{
+"ubigeo": "060613",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "SANTO TOMAS"
+},
+{
+"ubigeo": "060614",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "SOCOTA"
+},
+{
+"ubigeo": "060615",
+"department": "CAJAMARCA",
+"province": "CUTERVO",
+"district": "TORIBIO CASANOVA"
+},
+{
+"ubigeo": "060701",
+"department": "CAJAMARCA",
+"province": "HUALGAYOC",
+"district": "BAMBAMARCA"
+},
+{
+"ubigeo": "060702",
+"department": "CAJAMARCA",
+"province": "HUALGAYOC",
+"district": "CHUGUR"
+},
+{
+"ubigeo": "060703",
+"department": "CAJAMARCA",
+"province": "HUALGAYOC",
+"district": "HUALGAYOC"
+},
+{
+"ubigeo": "060801",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "JAEN"
+},
+{
+"ubigeo": "060802",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "BELLAVISTA"
+},
+{
+"ubigeo": "060803",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "CHONTALI"
+},
+{
+"ubigeo": "060804",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "COLASAY"
+},
+{
+"ubigeo": "060805",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "HUABAL"
+},
+{
+"ubigeo": "060806",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "LAS PIRIAS"
+},
+{
+"ubigeo": "060807",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "POMAHUACA"
+},
+{
+"ubigeo": "060808",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "PUCARA"
+},
+{
+"ubigeo": "060809",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "SALLIQUE"
+},
+{
+"ubigeo": "060810",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "SAN FELIPE"
+},
+{
+"ubigeo": "060811",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "SAN JOSE DEL ALTO"
+},
+{
+"ubigeo": "060812",
+"department": "CAJAMARCA",
+"province": "JAEN",
+"district": "SANTA ROSA"
+},
+{
+"ubigeo": "060901",
+"department": "CAJAMARCA",
+"province": "SAN IGNACIO",
+"district": "SAN IGNACIO"
+},
+{
+"ubigeo": "060902",
+"department": "CAJAMARCA",
+"province": "SAN IGNACIO",
+"district": "CHIRINOS"
+},
+{
+"ubigeo": "060903",
+"department": "CAJAMARCA",
+"province": "SAN IGNACIO",
+"district": "HUARANGO"
+},
+{
+"ubigeo": "060904",
+"department": "CAJAMARCA",
+"province": "SAN IGNACIO",
+"district": "LA COIPA"
+},
+{
+"ubigeo": "060905",
+"department": "CAJAMARCA",
+"province": "SAN IGNACIO",
+"district": "NAMBALLE"
+},
+{
+"ubigeo": "060906",
+"department": "CAJAMARCA",
+"province": "SAN IGNACIO",
+"district": "SAN JOSE DE LOURDES"
+},
+{
+"ubigeo": "060907",
+"department": "CAJAMARCA",
+"province": "SAN IGNACIO",
+"district": "TABACONAS"
+},
+{
+"ubigeo": "061001",
+"department": "CAJAMARCA",
+"province": "SAN MARCOS",
+"district": "PEDRO GALVEZ"
+},
+{
+"ubigeo": "061002",
+"department": "CAJAMARCA",
+"province": "SAN MARCOS",
+"district": "CHANCAY"
+},
+{
+"ubigeo": "061003",
+"department": "CAJAMARCA",
+"province": "SAN MARCOS",
+"district": "EDUARDO VILLANUEVA"
+},
+{
+"ubigeo": "061004",
+"department": "CAJAMARCA",
+"province": "SAN MARCOS",
+"district": "GREGORIO PITA"
+},
+{
+"ubigeo": "061005",
+"department": "CAJAMARCA",
+"province": "SAN MARCOS",
+"district": "ICHOCAN"
+},
+{
+"ubigeo": "061006",
+"department": "CAJAMARCA",
+"province": "SAN MARCOS",
+"district": "JOSE MANUEL QUIROZ"
+},
+{
+"ubigeo": "061007",
+"department": "CAJAMARCA",
+"province": "SAN MARCOS",
+"district": "JOSE SABOGAL"
+},
+{
+"ubigeo": "061101",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "SAN MIGUEL"
+},
+{
+"ubigeo": "061102",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "BOLIVAR"
+},
+{
+"ubigeo": "061103",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "CALQUIS"
+},
+{
+"ubigeo": "061104",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "CATILLUC"
+},
+{
+"ubigeo": "061105",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "EL PRADO"
+},
+{
+"ubigeo": "061106",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "LA FLORIDA"
+},
+{
+"ubigeo": "061107",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "LLAPA"
+},
+{
+"ubigeo": "061108",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "NANCHOC"
+},
+{
+"ubigeo": "061109",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "NIEPOS"
+},
+{
+"ubigeo": "061110",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "SAN GREGORIO"
+},
+{
+"ubigeo": "061111",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "SAN SILVESTRE DE COCHAN"
+},
+{
+"ubigeo": "061112",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "TONGOD"
+},
+{
+"ubigeo": "061113",
+"department": "CAJAMARCA",
+"province": "SAN MIGUEL",
+"district": "UNION AGUA BLANCA"
+},
+{
+"ubigeo": "061201",
+"department": "CAJAMARCA",
+"province": "SAN PABLO",
+"district": "SAN PABLO"
+},
+{
+"ubigeo": "061202",
+"department": "CAJAMARCA",
+"province": "SAN PABLO",
+"district": "SAN BERNARDINO"
+},
+{
+"ubigeo": "061203",
+"department": "CAJAMARCA",
+"province": "SAN PABLO",
+"district": "SAN LUIS"
+},
+{
+"ubigeo": "061204",
+"department": "CAJAMARCA",
+"province": "SAN PABLO",
+"district": "TUMBADEN"
+},
+{
+"ubigeo": "061301",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "SANTA CRUZ"
+},
+{
+"ubigeo": "061302",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "ANDABAMBA"
+},
+{
+"ubigeo": "061303",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "CATACHE"
+},
+{
+"ubigeo": "061304",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "CHANCAYBAÑOS"
+},
+{
+"ubigeo": "061305",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "LA ESPERANZA"
+},
+{
+"ubigeo": "061306",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "NINABAMBA"
+},
+{
+"ubigeo": "061307",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "PULAN"
+},
+{
+"ubigeo": "061308",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "SAUCEPAMPA"
+},
+{
+"ubigeo": "061309",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "SEXI"
+},
+{
+"ubigeo": "061310",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "UTICYACU"
+},
+{
+"ubigeo": "061311",
+"department": "CAJAMARCA",
+"province": "SANTA CRUZ",
+"district": "YAUYUCAN"
+},
+{
+"ubigeo": "070101",
+"department": "CALLAO",
+"province": "CALLAO",
+"district": "CALLAO"
+},
+{
+"ubigeo": "070102",
+"department": "CALLAO",
+"province": "CALLAO",
+"district": "BELLAVISTA"
+},
+{
+"ubigeo": "070103",
+"department": "CALLAO",
+"province": "CALLAO",
+"district": "CARMEN DE LA LEGUA REYNOSO"
+},
+{
+"ubigeo": "070104",
+"department": "CALLAO",
+"province": "CALLAO",
+"district": "LA PERLA"
+},
+{
+"ubigeo": "070105",
+"department": "CALLAO",
+"province": "CALLAO",
+"district": "LA PUNTA"
+},
+{
+"ubigeo": "070106",
+"department": "CALLAO",
+"province": "CALLAO",
+"district": "VENTANILLA"
+},
+{
+"ubigeo": "070107",
+"department": "CALLAO",
+"province": "CALLAO",
+"district": "MI PERU"
+},
+{
+"ubigeo": "080101",
+"department": "CUSCO",
+"province": "CUSCO",
+"district": "CUSCO"
+},
+{
+"ubigeo": "080102",
+"department": "CUSCO",
+"province": "CUSCO",
+"district": "CCORCA"
+},
+{
+"ubigeo": "080103",
+"department": "CUSCO",
+"province": "CUSCO",
+"district": "POROY"
+},
+{
+"ubigeo": "080104",
+"department": "CUSCO",
+"province": "CUSCO",
+"district": "SAN JERONIMO"
+},
+{
+"ubigeo": "080105",
+"department": "CUSCO",
+"province": "CUSCO",
+"district": "SAN SEBASTIAN"
+},
+{
+"ubigeo": "080106",
+"department": "CUSCO",
+"province": "CUSCO",
+"district": "SANTIAGO"
+},
+{
+"ubigeo": "080107",
+"department": "CUSCO",
+"province": "CUSCO",
+"district": "SAYLLA"
+},
+{
+"ubigeo": "080108",
+"department": "CUSCO",
+"province": "CUSCO",
+"district": "WANCHAQ"
+},
+{
+"ubigeo": "080201",
+"department": "CUSCO",
+"province": "ACOMAYO",
+"district": "ACOMAYO"
+},
+{
+"ubigeo": "080202",
+"department": "CUSCO",
+"province": "ACOMAYO",
+"district": "ACOPIA"
+},
+{
+"ubigeo": "080203",
+"department": "CUSCO",
+"province": "ACOMAYO",
+"district": "ACOS"
+},
+{
+"ubigeo": "080204",
+"department": "CUSCO",
+"province": "ACOMAYO",
+"district": "MOSOC LLACTA"
+},
+{
+"ubigeo": "080205",
+"department": "CUSCO",
+"province": "ACOMAYO",
+"district": "POMACANCHI"
+},
+{
+"ubigeo": "080206",
+"department": "CUSCO",
+"province": "ACOMAYO",
+"district": "RONDOCAN"
+},
+{
+"ubigeo": "080207",
+"department": "CUSCO",
+"province": "ACOMAYO",
+"district": "SANGARARA"
+},
+{
+"ubigeo": "080301",
+"department": "CUSCO",
+"province": "ANTA",
+"district": "ANTA"
+},
+{
+"ubigeo": "080302",
+"department": "CUSCO",
+"province": "ANTA",
+"district": "ANCAHUASI"
+},
+{
+"ubigeo": "080303",
+"department": "CUSCO",
+"province": "ANTA",
+"district": "CACHIMAYO"
+},
+{
+"ubigeo": "080304",
+"department": "CUSCO",
+"province": "ANTA",
+"district": "CHINCHAYPUJIO"
+},
+{
+"ubigeo": "080305",
+"department": "CUSCO",
+"province": "ANTA",
+"district": "HUAROCONDO"
+},
+{
+"ubigeo": "080306",
+"department": "CUSCO",
+"province": "ANTA",
+"district": "LIMATAMBO"
+},
+{
+"ubigeo": "080307",
+"department": "CUSCO",
+"province": "ANTA",
+"district": "MOLLEPATA"
+},
+{
+"ubigeo": "080308",
+"department": "CUSCO",
+"province": "ANTA",
+"district": "PUCYURA"
+},
+{
+"ubigeo": "080309",
+"department": "CUSCO",
+"province": "ANTA",
+"district": "ZURITE"
+},
+{
+"ubigeo": "080401",
+"department": "CUSCO",
+"province": "CALCA",
+"district": "CALCA"
+},
+{
+"ubigeo": "080402",
+"department": "CUSCO",
+"province": "CALCA",
+"district": "COYA"
+},
+{
+"ubigeo": "080403",
+"department": "CUSCO",
+"province": "CALCA",
+"district": "LAMAY"
+},
+{
+"ubigeo": "080404",
+"department": "CUSCO",
+"province": "CALCA",
+"district": "LARES"
+},
+{
+"ubigeo": "080405",
+"department": "CUSCO",
+"province": "CALCA",
+"district": "PISAC"
+},
+{
+"ubigeo": "080406",
+"department": "CUSCO",
+"province": "CALCA",
+"district": "SAN SALVADOR"
+},
+{
+"ubigeo": "080407",
+"department": "CUSCO",
+"province": "CALCA",
+"district": "TARAY"
+},
+{
+"ubigeo": "080408",
+"department": "CUSCO",
+"province": "CALCA",
+"district": "YANATILE"
+},
+{
+"ubigeo": "080501",
+"department": "CUSCO",
+"province": "CANAS",
+"district": "YANAOCA"
+},
+{
+"ubigeo": "080502",
+"department": "CUSCO",
+"province": "CANAS",
+"district": "CHECCA"
+},
+{
+"ubigeo": "080503",
+"department": "CUSCO",
+"province": "CANAS",
+"district": "KUNTURKANKI"
+},
+{
+"ubigeo": "080504",
+"department": "CUSCO",
+"province": "CANAS",
+"district": "LANGUI"
+},
+{
+"ubigeo": "080505",
+"department": "CUSCO",
+"province": "CANAS",
+"district": "LAYO"
+},
+{
+"ubigeo": "080506",
+"department": "CUSCO",
+"province": "CANAS",
+"district": "PAMPAMARCA"
+},
+{
+"ubigeo": "080507",
+"department": "CUSCO",
+"province": "CANAS",
+"district": "QUEHUE"
+},
+{
+"ubigeo": "080508",
+"department": "CUSCO",
+"province": "CANAS",
+"district": "TUPAC AMARU"
+},
+{
+"ubigeo": "080601",
+"department": "CUSCO",
+"province": "CANCHIS",
+"district": "SICUANI"
+},
+{
+"ubigeo": "080602",
+"department": "CUSCO",
+"province": "CANCHIS",
+"district": "CHECACUPE"
+},
+{
+"ubigeo": "080603",
+"department": "CUSCO",
+"province": "CANCHIS",
+"district": "COMBAPATA"
+},
+{
+"ubigeo": "080604",
+"department": "CUSCO",
+"province": "CANCHIS",
+"district": "MARANGANI"
+},
+{
+"ubigeo": "080605",
+"department": "CUSCO",
+"province": "CANCHIS",
+"district": "PITUMARCA"
+},
+{
+"ubigeo": "080606",
+"department": "CUSCO",
+"province": "CANCHIS",
+"district": "SAN PABLO"
+},
+{
+"ubigeo": "080607",
+"department": "CUSCO",
+"province": "CANCHIS",
+"district": "SAN PEDRO"
+},
+{
+"ubigeo": "080608",
+"department": "CUSCO",
+"province": "CANCHIS",
+"district": "TINTA"
+},
+{
+"ubigeo": "080701",
+"department": "CUSCO",
+"province": "CHUMBIVILCAS",
+"district": "SANTO TOMAS"
+},
+{
+"ubigeo": "080702",
+"department": "CUSCO",
+"province": "CHUMBIVILCAS",
+"district": "CAPACMARCA"
+},
+{
+"ubigeo": "080703",
+"department": "CUSCO",
+"province": "CHUMBIVILCAS",
+"district": "CHAMACA"
+},
+{
+"ubigeo": "080704",
+"department": "CUSCO",
+"province": "CHUMBIVILCAS",
+"district": "COLQUEMARCA"
+},
+{
+"ubigeo": "080705",
+"department": "CUSCO",
+"province": "CHUMBIVILCAS",
+"district": "LIVITACA"
+},
+{
+"ubigeo": "080706",
+"department": "CUSCO",
+"province": "CHUMBIVILCAS",
+"district": "LLUSCO"
+},
+{
+"ubigeo": "080707",
+"department": "CUSCO",
+"province": "CHUMBIVILCAS",
+"district": "QUIÑOTA"
+},
+{
+"ubigeo": "080708",
+"department": "CUSCO",
+"province": "CHUMBIVILCAS",
+"district": "VELILLE"
+},
+{
+"ubigeo": "080801",
+"department": "CUSCO",
+"province": "ESPINAR",
+"district": "ESPINAR"
+},
+{
+"ubigeo": "080802",
+"department": "CUSCO",
+"province": "ESPINAR",
+"district": "CONDOROMA"
+},
+{
+"ubigeo": "080803",
+"department": "CUSCO",
+"province": "ESPINAR",
+"district": "COPORAQUE"
+},
+{
+"ubigeo": "080804",
+"department": "CUSCO",
+"province": "ESPINAR",
+"district": "OCORURO"
+},
+{
+"ubigeo": "080805",
+"department": "CUSCO",
+"province": "ESPINAR",
+"district": "PALLPATA"
+},
+{
+"ubigeo": "080806",
+"department": "CUSCO",
+"province": "ESPINAR",
+"district": "PICHIGUA"
+},
+{
+"ubigeo": "080807",
+"department": "CUSCO",
+"province": "ESPINAR",
+"district": "SUYCKUTAMBO"
+},
+{
+"ubigeo": "080808",
+"department": "CUSCO",
+"province": "ESPINAR",
+"district": "ALTO PICHIGUA"
+},
+{
+"ubigeo": "080901",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "SANTA ANA"
+},
+{
+"ubigeo": "080902",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "ECHARATE 12/"
+},
+{
+"ubigeo": "080903",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "HUAYOPATA"
+},
+{
+"ubigeo": "080904",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "MARANURA"
+},
+{
+"ubigeo": "080905",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "OCOBAMBA"
+},
+{
+"ubigeo": "080906",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "QUELLOUNO"
+},
+{
+"ubigeo": "080907",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "KIMBIRI 13/ 14/"
+},
+{
+"ubigeo": "080908",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "SANTA TERESA"
+},
+{
+"ubigeo": "080909",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "VILCABAMBA"
+},
+{
+"ubigeo": "080910",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "PICHARI  16/"
+},
+{
+"ubigeo": "080911",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "INKAWASI"
+},
+{
+"ubigeo": "080912",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "VILLA VIRGEN"
+},
+{
+"ubigeo": "080913",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "VILLA KINTIARINA"
+},
+{
+"ubigeo": "080914",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "MEGANTONI"
+},
+{
+"ubigeo": "080915",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "KUMPIRUSHIATO 12/"
+},
+{
+"ubigeo": "080916",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "CIELO PUNCO  13/"
+},
+{
+"ubigeo": "080917",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "MANITEA  14/"
+},
+{
+"ubigeo": "080918",
+"department": "CUSCO",
+"province": "LA CONVENCIÓN",
+"district": "UNIÓN ASHÁNINKA  16/"
+},
+{
+"ubigeo": "081001",
+"department": "CUSCO",
+"province": "PARURO",
+"district": "PARURO"
+},
+{
+"ubigeo": "081002",
+"department": "CUSCO",
+"province": "PARURO",
+"district": "ACCHA"
+},
+{
+"ubigeo": "081003",
+"department": "CUSCO",
+"province": "PARURO",
+"district": "CCAPI"
+},
+{
+"ubigeo": "081004",
+"department": "CUSCO",
+"province": "PARURO",
+"district": "COLCHA"
+},
+{
+"ubigeo": "081005",
+"department": "CUSCO",
+"province": "PARURO",
+"district": "HUANOQUITE"
+},
+{
+"ubigeo": "081006",
+"department": "CUSCO",
+"province": "PARURO",
+"district": "OMACHA"
+},
+{
+"ubigeo": "081007",
+"department": "CUSCO",
+"province": "PARURO",
+"district": "PACCARITAMBO"
+},
+{
+"ubigeo": "081008",
+"department": "CUSCO",
+"province": "PARURO",
+"district": "PILLPINTO"
+},
+{
+"ubigeo": "081009",
+"department": "CUSCO",
+"province": "PARURO",
+"district": "YAURISQUE"
+},
+{
+"ubigeo": "081101",
+"department": "CUSCO",
+"province": "PAUCARTAMBO",
+"district": "PAUCARTAMBO"
+},
+{
+"ubigeo": "081102",
+"department": "CUSCO",
+"province": "PAUCARTAMBO",
+"district": "CAICAY"
+},
+{
+"ubigeo": "081103",
+"department": "CUSCO",
+"province": "PAUCARTAMBO",
+"district": "CHALLABAMBA"
+},
+{
+"ubigeo": "081104",
+"department": "CUSCO",
+"province": "PAUCARTAMBO",
+"district": "COLQUEPATA"
+},
+{
+"ubigeo": "081105",
+"department": "CUSCO",
+"province": "PAUCARTAMBO",
+"district": "HUANCARANI"
+},
+{
+"ubigeo": "081106",
+"department": "CUSCO",
+"province": "PAUCARTAMBO",
+"district": "KOSÑIPATA"
+},
+{
+"ubigeo": "081201",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "URCOS"
+},
+{
+"ubigeo": "081202",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "ANDAHUAYLILLAS"
+},
+{
+"ubigeo": "081203",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "CAMANTI"
+},
+{
+"ubigeo": "081204",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "CCARHUAYO"
+},
+{
+"ubigeo": "081205",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "CCATCA"
+},
+{
+"ubigeo": "081206",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "CUSIPATA"
+},
+{
+"ubigeo": "081207",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "HUARO"
+},
+{
+"ubigeo": "081208",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "LUCRE"
+},
+{
+"ubigeo": "081209",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "MARCAPATA"
+},
+{
+"ubigeo": "081210",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "OCONGATE"
+},
+{
+"ubigeo": "081211",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "OROPESA"
+},
+{
+"ubigeo": "081212",
+"department": "CUSCO",
+"province": "QUISPICANCHI",
+"district": "QUIQUIJANA"
+},
+{
+"ubigeo": "081301",
+"department": "CUSCO",
+"province": "URUBAMBA",
+"district": "URUBAMBA"
+},
+{
+"ubigeo": "081302",
+"department": "CUSCO",
+"province": "URUBAMBA",
+"district": "CHINCHERO"
+},
+{
+"ubigeo": "081303",
+"department": "CUSCO",
+"province": "URUBAMBA",
+"district": "HUAYLLABAMBA"
+},
+{
+"ubigeo": "081304",
+"department": "CUSCO",
+"province": "URUBAMBA",
+"district": "MACHUPICCHU"
+},
+{
+"ubigeo": "081305",
+"department": "CUSCO",
+"province": "URUBAMBA",
+"district": "MARAS"
+},
+{
+"ubigeo": "081306",
+"department": "CUSCO",
+"province": "URUBAMBA",
+"district": "OLLANTAYTAMBO"
+},
+{
+"ubigeo": "081307",
+"department": "CUSCO",
+"province": "URUBAMBA",
+"district": "YUCAY"
+},
+{
+"ubigeo": "090101",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "HUANCAVELICA"
+},
+{
+"ubigeo": "090102",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "ACOBAMBILLA"
+},
+{
+"ubigeo": "090103",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "ACORIA"
+},
+{
+"ubigeo": "090104",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "CONAYCA"
+},
+{
+"ubigeo": "090105",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "CUENCA"
+},
+{
+"ubigeo": "090106",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "HUACHOCOLPA"
+},
+{
+"ubigeo": "090107",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "HUAYLLAHUARA"
+},
+{
+"ubigeo": "090108",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "IZCUCHACA"
+},
+{
+"ubigeo": "090109",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "LARIA"
+},
+{
+"ubigeo": "090110",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "MANTA"
+},
+{
+"ubigeo": "090111",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "MARISCAL CACERES"
+},
+{
+"ubigeo": "090112",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "MOYA"
+},
+{
+"ubigeo": "090113",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "NUEVO OCCORO"
+},
+{
+"ubigeo": "090114",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "PALCA"
+},
+{
+"ubigeo": "090115",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "PILCHACA"
+},
+{
+"ubigeo": "090116",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "VILCA"
+},
+{
+"ubigeo": "090117",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "YAULI"
+},
+{
+"ubigeo": "090118",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "ASCENSION"
+},
+{
+"ubigeo": "090119",
+"department": "HUANCAVELICA",
+"province": "HUANCAVELICA",
+"district": "HUANDO"
+},
+{
+"ubigeo": "090201",
+"department": "HUANCAVELICA",
+"province": "ACOBAMBA",
+"district": "ACOBAMBA"
+},
+{
+"ubigeo": "090202",
+"department": "HUANCAVELICA",
+"province": "ACOBAMBA",
+"district": "ANDABAMBA"
+},
+{
+"ubigeo": "090203",
+"department": "HUANCAVELICA",
+"province": "ACOBAMBA",
+"district": "ANTA"
+},
+{
+"ubigeo": "090204",
+"department": "HUANCAVELICA",
+"province": "ACOBAMBA",
+"district": "CAJA"
+},
+{
+"ubigeo": "090205",
+"department": "HUANCAVELICA",
+"province": "ACOBAMBA",
+"district": "MARCAS"
+},
+{
+"ubigeo": "090206",
+"department": "HUANCAVELICA",
+"province": "ACOBAMBA",
+"district": "PAUCARA"
+},
+{
+"ubigeo": "090207",
+"department": "HUANCAVELICA",
+"province": "ACOBAMBA",
+"district": "POMACOCHA"
+},
+{
+"ubigeo": "090208",
+"department": "HUANCAVELICA",
+"province": "ACOBAMBA",
+"district": "ROSARIO"
+},
+{
+"ubigeo": "090301",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "LIRCAY"
+},
+{
+"ubigeo": "090302",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "ANCHONGA"
+},
+{
+"ubigeo": "090303",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "CALLANMARCA"
+},
+{
+"ubigeo": "090304",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "CCOCHACCASA"
+},
+{
+"ubigeo": "090305",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "CHINCHO"
+},
+{
+"ubigeo": "090306",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "CONGALLA"
+},
+{
+"ubigeo": "090307",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "HUANCA-HUANCA"
+},
+{
+"ubigeo": "090308",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "HUAYLLAY GRANDE"
+},
+{
+"ubigeo": "090309",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "JULCAMARCA"
+},
+{
+"ubigeo": "090310",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "SAN ANTONIO DE ANTAPARCO"
+},
+{
+"ubigeo": "090311",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "SANTO TOMAS DE PATA"
+},
+{
+"ubigeo": "090312",
+"department": "HUANCAVELICA",
+"province": "ANGARAES",
+"district": "SECCLLA"
+},
+{
+"ubigeo": "090401",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "CASTROVIRREYNA"
+},
+{
+"ubigeo": "090402",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "ARMA"
+},
+{
+"ubigeo": "090403",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "AURAHUA"
+},
+{
+"ubigeo": "090404",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "CAPILLAS"
+},
+{
+"ubigeo": "090405",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "CHUPAMARCA"
+},
+{
+"ubigeo": "090406",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "COCAS"
+},
+{
+"ubigeo": "090407",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "HUACHOS"
+},
+{
+"ubigeo": "090408",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "HUAMATAMBO"
+},
+{
+"ubigeo": "090409",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "MOLLEPAMPA"
+},
+{
+"ubigeo": "090410",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "SAN JUAN"
+},
+{
+"ubigeo": "090411",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "SANTA ANA"
+},
+{
+"ubigeo": "090412",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "TANTARA"
+},
+{
+"ubigeo": "090413",
+"department": "HUANCAVELICA",
+"province": "CASTROVIRREYNA",
+"district": "TICRAPO"
+},
+{
+"ubigeo": "090501",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "CHURCAMPA"
+},
+{
+"ubigeo": "090502",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "ANCO"
+},
+{
+"ubigeo": "090503",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "CHINCHIHUASI"
+},
+{
+"ubigeo": "090504",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "EL CARMEN"
+},
+{
+"ubigeo": "090505",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "LA MERCED"
+},
+{
+"ubigeo": "090506",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "LOCROJA"
+},
+{
+"ubigeo": "090507",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "PAUCARBAMBA"
+},
+{
+"ubigeo": "090508",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "SAN MIGUEL DE MAYOCC"
+},
+{
+"ubigeo": "090509",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "SAN PEDRO DE CORIS"
+},
+{
+"ubigeo": "090510",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "PACHAMARCA"
+},
+{
+"ubigeo": "090511",
+"department": "HUANCAVELICA",
+"province": "CHURCAMPA",
+"district": "COSME"
+},
+{
+"ubigeo": "090601",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "HUAYTARA"
+},
+{
+"ubigeo": "090602",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "AYAVI"
+},
+{
+"ubigeo": "090603",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "CORDOVA"
+},
+{
+"ubigeo": "090604",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "HUAYACUNDO ARMA"
+},
+{
+"ubigeo": "090605",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "LARAMARCA"
+},
+{
+"ubigeo": "090606",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "OCOYO"
+},
+{
+"ubigeo": "090607",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "PILPICHACA"
+},
+{
+"ubigeo": "090608",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "QUERCO"
+},
+{
+"ubigeo": "090609",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "QUITO-ARMA"
+},
+{
+"ubigeo": "090610",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "SAN ANTONIO DE CUSICANCHA"
+},
+{
+"ubigeo": "090611",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "SAN FRANCISCO DE SANGAYAICO"
+},
+{
+"ubigeo": "090612",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "SAN ISIDRO"
+},
+{
+"ubigeo": "090613",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "SANTIAGO DE CHOCORVOS"
+},
+{
+"ubigeo": "090614",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "SANTIAGO DE QUIRAHUARA"
+},
+{
+"ubigeo": "090615",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "SANTO DOMINGO DE CAPILLAS"
+},
+{
+"ubigeo": "090616",
+"department": "HUANCAVELICA",
+"province": "HUAYTARA",
+"district": "TAMBO"
+},
+{
+"ubigeo": "090701",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "PAMPAS"
+},
+{
+"ubigeo": "090702",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "ACOSTAMBO"
+},
+{
+"ubigeo": "090703",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "ACRAQUIA"
+},
+{
+"ubigeo": "090704",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "AHUAYCHA"
+},
+{
+"ubigeo": "090705",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "COLCABAMBA"
+},
+{
+"ubigeo": "090706",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "DANIEL HERNANDEZ"
+},
+{
+"ubigeo": "090707",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "HUACHOCOLPA 2/"
+},
+{
+"ubigeo": "090709",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "HUARIBAMBA"
+},
+{
+"ubigeo": "090710",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "ÑAHUIMPUQUIO"
+},
+{
+"ubigeo": "090711",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "PAZOS"
+},
+{
+"ubigeo": "090713",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "QUISHUAR"
+},
+{
+"ubigeo": "090714",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "SALCABAMBA"
+},
+{
+"ubigeo": "090715",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "SALCAHUASI"
+},
+{
+"ubigeo": "090716",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "SAN MARCOS DE ROCCHAC"
+},
+{
+"ubigeo": "090717",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "SURCUBAMBA 2/"
+},
+{
+"ubigeo": "090718",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "TINTAY PUNCU 5/"
+},
+{
+"ubigeo": "090719",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "QUICHUAS"
+},
+{
+"ubigeo": "090720",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "ANDAYMARCA"
+},
+{
+"ubigeo": "090721",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "ROBLE"
+},
+{
+"ubigeo": "090722",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "PICHOS"
+},
+{
+"ubigeo": "090723",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "SANTIAGO DE TUCUMA"
+},
+{
+"ubigeo": "090724",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "LAMBRAS 2/"
+},
+{
+"ubigeo": "090725",
+"department": "HUANCAVELICA",
+"province": "TAYACAJA",
+"district": "COCHABAMBA 5/"
+},
+{
+"ubigeo": "100101",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "HUÁNUCO"
+},
+{
+"ubigeo": "100102",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "AMARILIS"
+},
+{
+"ubigeo": "100103",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "CHINCHAO"
+},
+{
+"ubigeo": "100104",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "CHURUBAMBA"
+},
+{
+"ubigeo": "100105",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "MARGOS"
+},
+{
+"ubigeo": "100106",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "QUISQUI"
+},
+{
+"ubigeo": "100107",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "SAN FRANCISCO DE CAYRAN"
+},
+{
+"ubigeo": "100108",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "SAN PEDRO DE CHAULAN"
+},
+{
+"ubigeo": "100109",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "SANTA MARIA DEL VALLE"
+},
+{
+"ubigeo": "100110",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "YARUMAYO"
+},
+{
+"ubigeo": "100111",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "PILLCO MARCA"
+},
+{
+"ubigeo": "100112",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "YACUS"
+},
+{
+"ubigeo": "100113",
+"department": "HUÁNUCO",
+"province": "HUÁNUCO",
+"district": "SAN PABLO DE PILLAO"
+},
+{
+"ubigeo": "100201",
+"department": "HUÁNUCO",
+"province": "AMBO",
+"district": "AMBO"
+},
+{
+"ubigeo": "100202",
+"department": "HUÁNUCO",
+"province": "AMBO",
+"district": "CAYNA"
+},
+{
+"ubigeo": "100203",
+"department": "HUÁNUCO",
+"province": "AMBO",
+"district": "COLPAS"
+},
+{
+"ubigeo": "100204",
+"department": "HUÁNUCO",
+"province": "AMBO",
+"district": "CONCHAMARCA"
+},
+{
+"ubigeo": "100205",
+"department": "HUÁNUCO",
+"province": "AMBO",
+"district": "HUACAR"
+},
+{
+"ubigeo": "100206",
+"department": "HUÁNUCO",
+"province": "AMBO",
+"district": "SAN FRANCISCO"
+},
+{
+"ubigeo": "100207",
+"department": "HUÁNUCO",
+"province": "AMBO",
+"district": "SAN RAFAEL"
+},
+{
+"ubigeo": "100208",
+"department": "HUÁNUCO",
+"province": "AMBO",
+"district": "TOMAY KICHWA"
+},
+{
+"ubigeo": "100301",
+"department": "HUÁNUCO",
+"province": "DOS DE MAYO",
+"district": "LA UNION"
+},
+{
+"ubigeo": "100307",
+"department": "HUÁNUCO",
+"province": "DOS DE MAYO",
+"district": "CHUQUIS"
+},
+{
+"ubigeo": "100311",
+"department": "HUÁNUCO",
+"province": "DOS DE MAYO",
+"district": "MARIAS"
+},
+{
+"ubigeo": "100313",
+"department": "HUÁNUCO",
+"province": "DOS DE MAYO",
+"district": "PACHAS"
+},
+{
+"ubigeo": "100316",
+"department": "HUÁNUCO",
+"province": "DOS DE MAYO",
+"district": "QUIVILLA"
+},
+{
+"ubigeo": "100317",
+"department": "HUÁNUCO",
+"province": "DOS DE MAYO",
+"district": "RIPAN"
+},
+{
+"ubigeo": "100321",
+"department": "HUÁNUCO",
+"province": "DOS DE MAYO",
+"district": "SHUNQUI"
+},
+{
+"ubigeo": "100322",
+"department": "HUÁNUCO",
+"province": "DOS DE MAYO",
+"district": "SILLAPATA"
+},
+{
+"ubigeo": "100323",
+"department": "HUÁNUCO",
+"province": "DOS DE MAYO",
+"district": "YANAS"
+},
+{
+"ubigeo": "100401",
+"department": "HUÁNUCO",
+"province": "HUACAYBAMBA",
+"district": "HUACAYBAMBA"
+},
+{
+"ubigeo": "100402",
+"department": "HUÁNUCO",
+"province": "HUACAYBAMBA",
+"district": "CANCHABAMBA"
+},
+{
+"ubigeo": "100403",
+"department": "HUÁNUCO",
+"province": "HUACAYBAMBA",
+"district": "COCHABAMBA"
+},
+{
+"ubigeo": "100404",
+"department": "HUÁNUCO",
+"province": "HUACAYBAMBA",
+"district": "PINRA"
+},
+{
+"ubigeo": "100501",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "LLATA"
+},
+{
+"ubigeo": "100502",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "ARANCAY"
+},
+{
+"ubigeo": "100503",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "CHAVIN DE PARIARCA"
+},
+{
+"ubigeo": "100504",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "JACAS GRANDE"
+},
+{
+"ubigeo": "100505",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "JIRCAN"
+},
+{
+"ubigeo": "100506",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "MIRAFLORES"
+},
+{
+"ubigeo": "100507",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "MONZON"
+},
+{
+"ubigeo": "100508",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "PUNCHAO"
+},
+{
+"ubigeo": "100509",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "PUÑOS"
+},
+{
+"ubigeo": "100510",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "SINGA"
+},
+{
+"ubigeo": "100511",
+"department": "HUÁNUCO",
+"province": "HUAMALIES",
+"district": "TANTAMAYO"
+},
+{
+"ubigeo": "100601",
+"department": "HUÁNUCO",
+"province": "LEONCIO PRADO",
+"district": "RUPA-RUPA"
+},
+{
+"ubigeo": "100602",
+"department": "HUÁNUCO",
+"province": "LEONCIO PRADO",
+"district": "DANIEL ALOMIA ROBLES"
+},
+{
+"ubigeo": "100603",
+"department": "HUÁNUCO",
+"province": "LEONCIO PRADO",
+"district": "HERMILIO VALDIZAN"
+},
+{
+"ubigeo": "100604",
+"department": "HUÁNUCO",
+"province": "LEONCIO PRADO",
+"district": "JOSE CRESPO Y CASTILLO"
+},
+{
+"ubigeo": "100605",
+"department": "HUÁNUCO",
+"province": "LEONCIO PRADO",
+"district": "LUYANDO"
+},
+{
+"ubigeo": "100606",
+"department": "HUÁNUCO",
+"province": "LEONCIO PRADO",
+"district": "MARIANO DAMASO BERAUN"
+},
+{
+"ubigeo": "100607",
+"department": "HUÁNUCO",
+"province": "LEONCIO PRADO",
+"district": "PUCAYACU"
+},
+{
+"ubigeo": "100608",
+"department": "HUÁNUCO",
+"province": "LEONCIO PRADO",
+"district": "CASTILLO GRANDE"
+},
+{
+"ubigeo": "100609",
+"department": "HUÁNUCO",
+"province": "LEONCIO PRADO",
+"district": "PUEBLO NUEVO"
+},
+{
+"ubigeo": "100610",
+"department": "HUÁNUCO",
+"province": "LEONCIO PRADO",
+"district": "SANTO DOMINGO DE ANDA"
+},
+{
+"ubigeo": "100701",
+"department": "HUÁNUCO",
+"province": "MARAÑÓN",
+"district": "HUACRACHUCO"
+},
+{
+"ubigeo": "100702",
+"department": "HUÁNUCO",
+"province": "MARAÑÓN",
+"district": "CHOLON"
+},
+{
+"ubigeo": "100703",
+"department": "HUÁNUCO",
+"province": "MARAÑÓN",
+"district": "SAN BUENAVENTURA"
+},
+{
+"ubigeo": "100704",
+"department": "HUÁNUCO",
+"province": "MARAÑÓN",
+"district": "LA MORADA"
+},
+{
+"ubigeo": "100705",
+"department": "HUÁNUCO",
+"province": "MARAÑÓN",
+"district": "SANTA ROSA DE ALTO YANAJANCA"
+},
+{
+"ubigeo": "100801",
+"department": "HUÁNUCO",
+"province": "PACHITEA",
+"district": "PANAO"
+},
+{
+"ubigeo": "100802",
+"department": "HUÁNUCO",
+"province": "PACHITEA",
+"district": "CHAGLLA"
+},
+{
+"ubigeo": "100803",
+"department": "HUÁNUCO",
+"province": "PACHITEA",
+"district": "MOLINO"
+},
+{
+"ubigeo": "100804",
+"department": "HUÁNUCO",
+"province": "PACHITEA",
+"district": "UMARI"
+},
+{
+"ubigeo": "100901",
+"department": "HUÁNUCO",
+"province": "PUERTO INCA",
+"district": "PUERTO INCA"
+},
+{
+"ubigeo": "100902",
+"department": "HUÁNUCO",
+"province": "PUERTO INCA",
+"district": "CODO DEL POZUZO"
+},
+{
+"ubigeo": "100903",
+"department": "HUÁNUCO",
+"province": "PUERTO INCA",
+"district": "HONORIA"
+},
+{
+"ubigeo": "100904",
+"department": "HUÁNUCO",
+"province": "PUERTO INCA",
+"district": "TOURNAVISTA"
+},
+{
+"ubigeo": "100905",
+"department": "HUÁNUCO",
+"province": "PUERTO INCA",
+"district": "YUYAPICHIS"
+},
+{
+"ubigeo": "101001",
+"department": "HUÁNUCO",
+"province": "LAURICOCHA",
+"district": "JESUS"
+},
+{
+"ubigeo": "101002",
+"department": "HUÁNUCO",
+"province": "LAURICOCHA",
+"district": "BAÑOS"
+},
+{
+"ubigeo": "101003",
+"department": "HUÁNUCO",
+"province": "LAURICOCHA",
+"district": "JIVIA"
+},
+{
+"ubigeo": "101004",
+"department": "HUÁNUCO",
+"province": "LAURICOCHA",
+"district": "QUEROPALCA"
+},
+{
+"ubigeo": "101005",
+"department": "HUÁNUCO",
+"province": "LAURICOCHA",
+"district": "RONDOS"
+},
+{
+"ubigeo": "101006",
+"department": "HUÁNUCO",
+"province": "LAURICOCHA",
+"district": "SAN FRANCISCO DE ASIS"
+},
+{
+"ubigeo": "101007",
+"department": "HUÁNUCO",
+"province": "LAURICOCHA",
+"district": "SAN MIGUEL DE CAURI"
+},
+{
+"ubigeo": "101101",
+"department": "HUÁNUCO",
+"province": "YAROWILCA",
+"district": "CHAVINILLO"
+},
+{
+"ubigeo": "101102",
+"department": "HUÁNUCO",
+"province": "YAROWILCA",
+"district": "CAHUAC"
+},
+{
+"ubigeo": "101103",
+"department": "HUÁNUCO",
+"province": "YAROWILCA",
+"district": "CHACABAMBA"
+},
+{
+"ubigeo": "101104",
+"department": "HUÁNUCO",
+"province": "YAROWILCA",
+"district": "APARICIO POMARES"
+},
+{
+"ubigeo": "101105",
+"department": "HUÁNUCO",
+"province": "YAROWILCA",
+"district": "JACAS CHICO"
+},
+{
+"ubigeo": "101106",
+"department": "HUÁNUCO",
+"province": "YAROWILCA",
+"district": "OBAS"
+},
+{
+"ubigeo": "101107",
+"department": "HUÁNUCO",
+"province": "YAROWILCA",
+"district": "PAMPAMARCA"
+},
+{
+"ubigeo": "101108",
+"department": "HUÁNUCO",
+"province": "YAROWILCA",
+"district": "CHORAS"
+},
+{
+"ubigeo": "110101",
+"department": "ICA",
+"province": "ICA",
+"district": "ICA"
+},
+{
+"ubigeo": "110102",
+"department": "ICA",
+"province": "ICA",
+"district": "LA TINGUIÑA"
+},
+{
+"ubigeo": "110103",
+"department": "ICA",
+"province": "ICA",
+"district": "LOS AQUIJES"
+},
+{
+"ubigeo": "110104",
+"department": "ICA",
+"province": "ICA",
+"district": "OCUCAJE"
+},
+{
+"ubigeo": "110105",
+"department": "ICA",
+"province": "ICA",
+"district": "PACHACUTEC"
+},
+{
+"ubigeo": "110106",
+"department": "ICA",
+"province": "ICA",
+"district": "PARCONA"
+},
+{
+"ubigeo": "110107",
+"department": "ICA",
+"province": "ICA",
+"district": "PUEBLO NUEVO"
+},
+{
+"ubigeo": "110108",
+"department": "ICA",
+"province": "ICA",
+"district": "SALAS"
+},
+{
+"ubigeo": "110109",
+"department": "ICA",
+"province": "ICA",
+"district": "SAN JOSE DE LOS MOLINOS"
+},
+{
+"ubigeo": "110110",
+"department": "ICA",
+"province": "ICA",
+"district": "SAN JUAN BAUTISTA"
+},
+{
+"ubigeo": "110111",
+"department": "ICA",
+"province": "ICA",
+"district": "SANTIAGO"
+},
+{
+"ubigeo": "110112",
+"department": "ICA",
+"province": "ICA",
+"district": "SUBTANJALLA"
+},
+{
+"ubigeo": "110113",
+"department": "ICA",
+"province": "ICA",
+"district": "TATE"
+},
+{
+"ubigeo": "110114",
+"department": "ICA",
+"province": "ICA",
+"district": "YAUCA DEL ROSARIO"
+},
+{
+"ubigeo": "110201",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "CHINCHA ALTA"
+},
+{
+"ubigeo": "110202",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "ALTO LARAN"
+},
+{
+"ubigeo": "110203",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "CHAVIN"
+},
+{
+"ubigeo": "110204",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "CHINCHA BAJA"
+},
+{
+"ubigeo": "110205",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "EL CARMEN"
+},
+{
+"ubigeo": "110206",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "GROCIO PRADO"
+},
+{
+"ubigeo": "110207",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "PUEBLO NUEVO"
+},
+{
+"ubigeo": "110208",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "SAN JUAN DE YANAC"
+},
+{
+"ubigeo": "110209",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "SAN PEDRO DE HUACARPANA"
+},
+{
+"ubigeo": "110210",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "SUNAMPE"
+},
+{
+"ubigeo": "110211",
+"department": "ICA",
+"province": "CHINCHA",
+"district": "TAMBO DE MORA"
+},
+{
+"ubigeo": "110301",
+"department": "ICA",
+"province": "NASCA",
+"district": "NASCA"
+},
+{
+"ubigeo": "110302",
+"department": "ICA",
+"province": "NASCA",
+"district": "CHANGUILLO"
+},
+{
+"ubigeo": "110303",
+"department": "ICA",
+"province": "NASCA",
+"district": "EL INGENIO"
+},
+{
+"ubigeo": "110304",
+"department": "ICA",
+"province": "NASCA",
+"district": "MARCONA"
+},
+{
+"ubigeo": "110305",
+"department": "ICA",
+"province": "NASCA",
+"district": "VISTA ALEGRE"
+},
+{
+"ubigeo": "110401",
+"department": "ICA",
+"province": "PALPA",
+"district": "PALPA"
+},
+{
+"ubigeo": "110402",
+"department": "ICA",
+"province": "PALPA",
+"district": "LLIPATA"
+},
+{
+"ubigeo": "110403",
+"department": "ICA",
+"province": "PALPA",
+"district": "RIO GRANDE"
+},
+{
+"ubigeo": "110404",
+"department": "ICA",
+"province": "PALPA",
+"district": "SANTA CRUZ"
+},
+{
+"ubigeo": "110405",
+"department": "ICA",
+"province": "PALPA",
+"district": "TIBILLO"
+},
+{
+"ubigeo": "110501",
+"department": "ICA",
+"province": "PISCO",
+"district": "PISCO"
+},
+{
+"ubigeo": "110502",
+"department": "ICA",
+"province": "PISCO",
+"district": "HUANCANO"
+},
+{
+"ubigeo": "110503",
+"department": "ICA",
+"province": "PISCO",
+"district": "HUMAY"
+},
+{
+"ubigeo": "110504",
+"department": "ICA",
+"province": "PISCO",
+"district": "INDEPENDENCIA"
+},
+{
+"ubigeo": "110505",
+"department": "ICA",
+"province": "PISCO",
+"district": "PARACAS"
+},
+{
+"ubigeo": "110506",
+"department": "ICA",
+"province": "PISCO",
+"district": "SAN ANDRES"
+},
+{
+"ubigeo": "110507",
+"department": "ICA",
+"province": "PISCO",
+"district": "SAN CLEMENTE"
+},
+{
+"ubigeo": "110508",
+"department": "ICA",
+"province": "PISCO",
+"district": "TUPAC AMARU INCA"
+},
+{
+"ubigeo": "120101",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "HUANCAYO"
+},
+{
+"ubigeo": "120104",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "CARHUACALLANGA"
+},
+{
+"ubigeo": "120105",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "CHACAPAMPA"
+},
+{
+"ubigeo": "120106",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "CHICCHE"
+},
+{
+"ubigeo": "120107",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "CHILCA"
+},
+{
+"ubigeo": "120108",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "CHONGOS ALTO"
+},
+{
+"ubigeo": "120111",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "CHUPURO"
+},
+{
+"ubigeo": "120112",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "COLCA"
+},
+{
+"ubigeo": "120113",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "CULLHUAS"
+},
+{
+"ubigeo": "120114",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "EL TAMBO"
+},
+{
+"ubigeo": "120116",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "HUACRAPUQUIO"
+},
+{
+"ubigeo": "120117",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "HUALHUAS"
+},
+{
+"ubigeo": "120119",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "HUANCAN"
+},
+{
+"ubigeo": "120120",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "HUASICANCHA"
+},
+{
+"ubigeo": "120121",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "HUAYUCACHI"
+},
+{
+"ubigeo": "120122",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "INGENIO"
+},
+{
+"ubigeo": "120124",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "PARIAHUANCA"
+},
+{
+"ubigeo": "120125",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "PILCOMAYO"
+},
+{
+"ubigeo": "120126",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "PUCARA"
+},
+{
+"ubigeo": "120127",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "QUICHUAY"
+},
+{
+"ubigeo": "120128",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "QUILCAS"
+},
+{
+"ubigeo": "120129",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "SAN AGUSTIN"
+},
+{
+"ubigeo": "120130",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "SAN JERONIMO DE TUNAN"
+},
+{
+"ubigeo": "120132",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "SAÑO"
+},
+{
+"ubigeo": "120133",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "SAPALLANGA"
+},
+{
+"ubigeo": "120134",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "SICAYA"
+},
+{
+"ubigeo": "120135",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "SANTO DOMINGO DE ACOBAMBA"
+},
+{
+"ubigeo": "120136",
+"department": "JUNÍN",
+"province": "HUANCAYO",
+"district": "VIQUES"
+},
+{
+"ubigeo": "120201",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "CONCEPCION"
+},
+{
+"ubigeo": "120202",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "ACO"
+},
+{
+"ubigeo": "120203",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "ANDAMARCA"
+},
+{
+"ubigeo": "120204",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "CHAMBARA"
+},
+{
+"ubigeo": "120205",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "COCHAS"
+},
+{
+"ubigeo": "120206",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "COMAS"
+},
+{
+"ubigeo": "120207",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "HEROINAS TOLEDO"
+},
+{
+"ubigeo": "120208",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "MANZANARES"
+},
+{
+"ubigeo": "120209",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "MARISCAL CASTILLA"
+},
+{
+"ubigeo": "120210",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "MATAHUASI"
+},
+{
+"ubigeo": "120211",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "MITO"
+},
+{
+"ubigeo": "120212",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "NUEVE DE JULIO"
+},
+{
+"ubigeo": "120213",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "ORCOTUNA"
+},
+{
+"ubigeo": "120214",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "SAN JOSE DE QUERO"
+},
+{
+"ubigeo": "120215",
+"department": "JUNÍN",
+"province": "CONCEPCIÓN",
+"district": "SANTA ROSA DE OCOPA"
+},
+{
+"ubigeo": "120301",
+"department": "JUNÍN",
+"province": "CHANCHAMAYO",
+"district": "CHANCHAMAYO"
+},
+{
+"ubigeo": "120302",
+"department": "JUNÍN",
+"province": "CHANCHAMAYO",
+"district": "PERENE"
+},
+{
+"ubigeo": "120303",
+"department": "JUNÍN",
+"province": "CHANCHAMAYO",
+"district": "PICHANAQUI"
+},
+{
+"ubigeo": "120304",
+"department": "JUNÍN",
+"province": "CHANCHAMAYO",
+"district": "SAN LUIS DE SHUARO"
+},
+{
+"ubigeo": "120305",
+"department": "JUNÍN",
+"province": "CHANCHAMAYO",
+"district": "SAN RAMON"
+},
+{
+"ubigeo": "120306",
+"department": "JUNÍN",
+"province": "CHANCHAMAYO",
+"district": "VITOC"
+},
+{
+"ubigeo": "120401",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "JAUJA"
+},
+{
+"ubigeo": "120402",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "ACOLLA"
+},
+{
+"ubigeo": "120403",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "APATA"
+},
+{
+"ubigeo": "120404",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "ATAURA"
+},
+{
+"ubigeo": "120405",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "CANCHAYLLO"
+},
+{
+"ubigeo": "120406",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "CURICACA"
+},
+{
+"ubigeo": "120407",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "EL MANTARO"
+},
+{
+"ubigeo": "120408",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "HUAMALI"
+},
+{
+"ubigeo": "120409",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "HUARIPAMPA"
+},
+{
+"ubigeo": "120410",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "HUERTAS"
+},
+{
+"ubigeo": "120411",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "JANJAILLO"
+},
+{
+"ubigeo": "120412",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "JULCAN"
+},
+{
+"ubigeo": "120413",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "LEONOR ORDOÑEZ"
+},
+{
+"ubigeo": "120414",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "LLOCLLAPAMPA"
+},
+{
+"ubigeo": "120415",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "MARCO"
+},
+{
+"ubigeo": "120416",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "MASMA"
+},
+{
+"ubigeo": "120417",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "MASMA CHICCHE"
+},
+{
+"ubigeo": "120418",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "MOLINOS"
+},
+{
+"ubigeo": "120419",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "MONOBAMBA"
+},
+{
+"ubigeo": "120420",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "MUQUI"
+},
+{
+"ubigeo": "120421",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "MUQUIYAUYO"
+},
+{
+"ubigeo": "120422",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "PACA"
+},
+{
+"ubigeo": "120423",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "PACCHA"
+},
+{
+"ubigeo": "120424",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "PANCAN"
+},
+{
+"ubigeo": "120425",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "PARCO"
+},
+{
+"ubigeo": "120426",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "POMACANCHA"
+},
+{
+"ubigeo": "120427",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "RICRAN"
+},
+{
+"ubigeo": "120428",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "SAN LORENZO"
+},
+{
+"ubigeo": "120429",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "SAN PEDRO DE CHUNAN"
+},
+{
+"ubigeo": "120430",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "SAUSA"
+},
+{
+"ubigeo": "120431",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "SINCOS"
+},
+{
+"ubigeo": "120432",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "TUNAN MARCA"
+},
+{
+"ubigeo": "120433",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "YAULI"
+},
+{
+"ubigeo": "120434",
+"department": "JUNÍN",
+"province": "JAUJA",
+"district": "YAUYOS"
+},
+{
+"ubigeo": "120501",
+"department": "JUNÍN",
+"province": "JUNÍN",
+"district": "JUNÍN"
+},
+{
+"ubigeo": "120502",
+"department": "JUNÍN",
+"province": "JUNÍN",
+"district": "CARHUAMAYO"
+},
+{
+"ubigeo": "120503",
+"department": "JUNÍN",
+"province": "JUNÍN",
+"district": "ONDORES"
+},
+{
+"ubigeo": "120504",
+"department": "JUNÍN",
+"province": "JUNÍN",
+"district": "ULCUMAYO"
+},
+{
+"ubigeo": "120601",
+"department": "JUNÍN",
+"province": "SATIPO",
+"district": "SATIPO"
+},
+{
+"ubigeo": "120602",
+"department": "JUNÍN",
+"province": "SATIPO",
+"district": "COVIRIALI"
+},
+{
+"ubigeo": "120603",
+"department": "JUNÍN",
+"province": "SATIPO",
+"district": "LLAYLLA"
+},
+{
+"ubigeo": "120604",
+"department": "JUNÍN",
+"province": "SATIPO",
+"district": "MAZAMARI"
+},
+{
+"ubigeo": "120605",
+"department": "JUNÍN",
+"province": "SATIPO",
+"district": "PAMPA HERMOSA"
+},
+{
+"ubigeo": "120606",
+"department": "JUNÍN",
+"province": "SATIPO",
+"district": "PANGOA"
+},
+{
+"ubigeo": "120607",
+"department": "JUNÍN",
+"province": "SATIPO",
+"district": "RIO NEGRO"
+},
+{
+"ubigeo": "120608",
+"department": "JUNÍN",
+"province": "SATIPO",
+"district": "RIO TAMBO"
+},
+{
+"ubigeo": "120609",
+"department": "JUNÍN",
+"province": "SATIPO",
+"district": "VIZCATÁN DEL ENE"
+},
+{
+"ubigeo": "120701",
+"department": "JUNÍN",
+"province": "TARMA",
+"district": "TARMA"
+},
+{
+"ubigeo": "120702",
+"department": "JUNÍN",
+"province": "TARMA",
+"district": "ACOBAMBA"
+},
+{
+"ubigeo": "120703",
+"department": "JUNÍN",
+"province": "TARMA",
+"district": "HUARICOLCA"
+},
+{
+"ubigeo": "120704",
+"department": "JUNÍN",
+"province": "TARMA",
+"district": "HUASAHUASI"
+},
+{
+"ubigeo": "120705",
+"department": "JUNÍN",
+"province": "TARMA",
+"district": "LA UNION"
+},
+{
+"ubigeo": "120706",
+"department": "JUNÍN",
+"province": "TARMA",
+"district": "PALCA"
+},
+{
+"ubigeo": "120707",
+"department": "JUNÍN",
+"province": "TARMA",
+"district": "PALCAMAYO"
+},
+{
+"ubigeo": "120708",
+"department": "JUNÍN",
+"province": "TARMA",
+"district": "SAN PEDRO DE CAJAS"
+},
+{
+"ubigeo": "120709",
+"department": "JUNÍN",
+"province": "TARMA",
+"district": "TAPO"
+},
+{
+"ubigeo": "120801",
+"department": "JUNÍN",
+"province": "YAULI",
+"district": "LA OROYA"
+},
+{
+"ubigeo": "120802",
+"department": "JUNÍN",
+"province": "YAULI",
+"district": "CHACAPALPA"
+},
+{
+"ubigeo": "120803",
+"department": "JUNÍN",
+"province": "YAULI",
+"district": "HUAY-HUAY"
+},
+{
+"ubigeo": "120804",
+"department": "JUNÍN",
+"province": "YAULI",
+"district": "MARCAPOMACOCHA"
+},
+{
+"ubigeo": "120805",
+"department": "JUNÍN",
+"province": "YAULI",
+"district": "MOROCOCHA"
+},
+{
+"ubigeo": "120806",
+"department": "JUNÍN",
+"province": "YAULI",
+"district": "PACCHA"
+},
+{
+"ubigeo": "120807",
+"department": "JUNÍN",
+"province": "YAULI",
+"district": "SANTA BARBARA DE CARHUACAYAN"
+},
+{
+"ubigeo": "120808",
+"department": "JUNÍN",
+"province": "YAULI",
+"district": "SANTA ROSA DE SACCO"
+},
+{
+"ubigeo": "120809",
+"department": "JUNÍN",
+"province": "YAULI",
+"district": "SUITUCANCHA"
+},
+{
+"ubigeo": "120810",
+"department": "JUNÍN",
+"province": "YAULI",
+"district": "YAULI"
+},
+{
+"ubigeo": "120901",
+"department": "JUNÍN",
+"province": "CHUPACA",
+"district": "CHUPACA"
+},
+{
+"ubigeo": "120902",
+"department": "JUNÍN",
+"province": "CHUPACA",
+"district": "AHUAC"
+},
+{
+"ubigeo": "120903",
+"department": "JUNÍN",
+"province": "CHUPACA",
+"district": "CHONGOS BAJO"
+},
+{
+"ubigeo": "120904",
+"department": "JUNÍN",
+"province": "CHUPACA",
+"district": "HUACHAC"
+},
+{
+"ubigeo": "120905",
+"department": "JUNÍN",
+"province": "CHUPACA",
+"district": "HUAMANCACA CHICO"
+},
+{
+"ubigeo": "120906",
+"department": "JUNÍN",
+"province": "CHUPACA",
+"district": "SAN JUAN DE ISCOS"
+},
+{
+"ubigeo": "120907",
+"department": "JUNÍN",
+"province": "CHUPACA",
+"district": "SAN JUAN DE JARPA"
+},
+{
+"ubigeo": "120908",
+"department": "JUNÍN",
+"province": "CHUPACA",
+"district": "TRES DE DICIEMBRE"
+},
+{
+"ubigeo": "120909",
+"department": "JUNÍN",
+"province": "CHUPACA",
+"district": "YANACANCHA"
+},
+{
+"ubigeo": "130101",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "TRUJILLO"
+},
+{
+"ubigeo": "130102",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "EL PORVENIR 18/ 20/"
+},
+{
+"ubigeo": "130103",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "FLORENCIA DE MORA 18/"
+},
+{
+"ubigeo": "130104",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "HUANCHACO 19/"
+},
+{
+"ubigeo": "130105",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "LA ESPERANZA 18/"
+},
+{
+"ubigeo": "130106",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "LAREDO 20/"
+},
+{
+"ubigeo": "130107",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "MOCHE"
+},
+{
+"ubigeo": "130108",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "POROTO"
+},
+{
+"ubigeo": "130109",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "SALAVERRY"
+},
+{
+"ubigeo": "130110",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "SIMBAL"
+},
+{
+"ubigeo": "130111",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "VICTOR LARCO HERRERA"
+},
+{
+"ubigeo": "130112",
+"department": "LA LIBERTAD",
+"province": "TRUJILLO",
+"district": "ALTO TRUJILLO 18/"
+},
+{
+"ubigeo": "130201",
+"department": "LA LIBERTAD",
+"province": "ASCOPE",
+"district": "ASCOPE"
+},
+{
+"ubigeo": "130202",
+"department": "LA LIBERTAD",
+"province": "ASCOPE",
+"district": "CHICAMA"
+},
+{
+"ubigeo": "130203",
+"department": "LA LIBERTAD",
+"province": "ASCOPE",
+"district": "CHOCOPE"
+},
+{
+"ubigeo": "130204",
+"department": "LA LIBERTAD",
+"province": "ASCOPE",
+"district": "MAGDALENA DE CAO"
+},
+{
+"ubigeo": "130205",
+"department": "LA LIBERTAD",
+"province": "ASCOPE",
+"district": "PAIJAN"
+},
+{
+"ubigeo": "130206",
+"department": "LA LIBERTAD",
+"province": "ASCOPE",
+"district": "RAZURI"
+},
+{
+"ubigeo": "130207",
+"department": "LA LIBERTAD",
+"province": "ASCOPE",
+"district": "SANTIAGO DE CAO"
+},
+{
+"ubigeo": "130208",
+"department": "LA LIBERTAD",
+"province": "ASCOPE",
+"district": "CASA GRANDE"
+},
+{
+"ubigeo": "130301",
+"department": "LA LIBERTAD",
+"province": "BOLIVAR",
+"district": "BOLIVAR"
+},
+{
+"ubigeo": "130302",
+"department": "LA LIBERTAD",
+"province": "BOLIVAR",
+"district": "BAMBAMARCA"
+},
+{
+"ubigeo": "130303",
+"department": "LA LIBERTAD",
+"province": "BOLIVAR",
+"district": "CONDORMARCA"
+},
+{
+"ubigeo": "130304",
+"department": "LA LIBERTAD",
+"province": "BOLIVAR",
+"district": "LONGOTEA"
+},
+{
+"ubigeo": "130305",
+"department": "LA LIBERTAD",
+"province": "BOLIVAR",
+"district": "UCHUMARCA"
+},
+{
+"ubigeo": "130306",
+"department": "LA LIBERTAD",
+"province": "BOLIVAR",
+"district": "UCUNCHA"
+},
+{
+"ubigeo": "130401",
+"department": "LA LIBERTAD",
+"province": "CHEPEN",
+"district": "CHEPEN"
+},
+{
+"ubigeo": "130402",
+"department": "LA LIBERTAD",
+"province": "CHEPEN",
+"district": "PACANGA"
+},
+{
+"ubigeo": "130403",
+"department": "LA LIBERTAD",
+"province": "CHEPEN",
+"district": "PUEBLO NUEVO"
+},
+{
+"ubigeo": "130501",
+"department": "LA LIBERTAD",
+"province": "JULCAN",
+"district": "JULCAN"
+},
+{
+"ubigeo": "130502",
+"department": "LA LIBERTAD",
+"province": "JULCAN",
+"district": "CALAMARCA"
+},
+{
+"ubigeo": "130503",
+"department": "LA LIBERTAD",
+"province": "JULCAN",
+"district": "CARABAMBA"
+},
+{
+"ubigeo": "130504",
+"department": "LA LIBERTAD",
+"province": "JULCAN",
+"district": "HUASO"
+},
+{
+"ubigeo": "130601",
+"department": "LA LIBERTAD",
+"province": "OTUZCO",
+"district": "OTUZCO"
+},
+{
+"ubigeo": "130602",
+"department": "LA LIBERTAD",
+"province": "OTUZCO",
+"district": "AGALLPAMPA"
+},
+{
+"ubigeo": "130604",
+"department": "LA LIBERTAD",
+"province": "OTUZCO",
+"district": "CHARAT"
+},
+{
+"ubigeo": "130605",
+"department": "LA LIBERTAD",
+"province": "OTUZCO",
+"district": "HUARANCHAL"
+},
+{
+"ubigeo": "130606",
+"department": "LA LIBERTAD",
+"province": "OTUZCO",
+"district": "LA CUESTA"
+},
+{
+"ubigeo": "130608",
+"department": "LA LIBERTAD",
+"province": "OTUZCO",
+"district": "MACHE"
+},
+{
+"ubigeo": "130610",
+"department": "LA LIBERTAD",
+"province": "OTUZCO",
+"district": "PARANDAY"
+},
+{
+"ubigeo": "130611",
+"department": "LA LIBERTAD",
+"province": "OTUZCO",
+"district": "SALPO"
+},
+{
+"ubigeo": "130613",
+"department": "LA LIBERTAD",
+"province": "OTUZCO",
+"district": "SINSICAP"
+},
+{
+"ubigeo": "130614",
+"department": "LA LIBERTAD",
+"province": "OTUZCO",
+"district": "USQUIL"
+},
+{
+"ubigeo": "130701",
+"department": "LA LIBERTAD",
+"province": "PACASMAYO",
+"district": "SAN PEDRO DE LLOC"
+},
+{
+"ubigeo": "130702",
+"department": "LA LIBERTAD",
+"province": "PACASMAYO",
+"district": "GUADALUPE"
+},
+{
+"ubigeo": "130703",
+"department": "LA LIBERTAD",
+"province": "PACASMAYO",
+"district": "JEQUETEPEQUE"
+},
+{
+"ubigeo": "130704",
+"department": "LA LIBERTAD",
+"province": "PACASMAYO",
+"district": "PACASMAYO"
+},
+{
+"ubigeo": "130705",
+"department": "LA LIBERTAD",
+"province": "PACASMAYO",
+"district": "SAN JOSE"
+},
+{
+"ubigeo": "130801",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "TAYABAMBA"
+},
+{
+"ubigeo": "130802",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "BULDIBUYO"
+},
+{
+"ubigeo": "130803",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "CHILLIA"
+},
+{
+"ubigeo": "130804",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "HUANCASPATA"
+},
+{
+"ubigeo": "130805",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "HUAYLILLAS"
+},
+{
+"ubigeo": "130806",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "HUAYO"
+},
+{
+"ubigeo": "130807",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "ONGON"
+},
+{
+"ubigeo": "130808",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "PARCOY"
+},
+{
+"ubigeo": "130809",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "PATAZ"
+},
+{
+"ubigeo": "130810",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "PIAS"
+},
+{
+"ubigeo": "130811",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "SANTIAGO DE CHALLAS"
+},
+{
+"ubigeo": "130812",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "TAURIJA"
+},
+{
+"ubigeo": "130813",
+"department": "LA LIBERTAD",
+"province": "PATAZ",
+"district": "URPAY"
+},
+{
+"ubigeo": "130901",
+"department": "LA LIBERTAD",
+"province": "SANCHEZ CARRION",
+"district": "HUAMACHUCO"
+},
+{
+"ubigeo": "130902",
+"department": "LA LIBERTAD",
+"province": "SANCHEZ CARRION",
+"district": "CHUGAY"
+},
+{
+"ubigeo": "130903",
+"department": "LA LIBERTAD",
+"province": "SANCHEZ CARRION",
+"district": "COCHORCO"
+},
+{
+"ubigeo": "130904",
+"department": "LA LIBERTAD",
+"province": "SANCHEZ CARRION",
+"district": "CURGOS"
+},
+{
+"ubigeo": "130905",
+"department": "LA LIBERTAD",
+"province": "SANCHEZ CARRION",
+"district": "MARCABAL"
+},
+{
+"ubigeo": "130906",
+"department": "LA LIBERTAD",
+"province": "SANCHEZ CARRION",
+"district": "SANAGORAN"
+},
+{
+"ubigeo": "130907",
+"department": "LA LIBERTAD",
+"province": "SANCHEZ CARRION",
+"district": "SARIN"
+},
+{
+"ubigeo": "130908",
+"department": "LA LIBERTAD",
+"province": "SANCHEZ CARRION",
+"district": "SARTIMBAMBA"
+},
+{
+"ubigeo": "131001",
+"department": "LA LIBERTAD",
+"province": "SANTIAGO DE CHUCO",
+"district": "SANTIAGO DE CHUCO"
+},
+{
+"ubigeo": "131002",
+"department": "LA LIBERTAD",
+"province": "SANTIAGO DE CHUCO",
+"district": "ANGASMARCA"
+},
+{
+"ubigeo": "131003",
+"department": "LA LIBERTAD",
+"province": "SANTIAGO DE CHUCO",
+"district": "CACHICADAN"
+},
+{
+"ubigeo": "131004",
+"department": "LA LIBERTAD",
+"province": "SANTIAGO DE CHUCO",
+"district": "MOLLEBAMBA"
+},
+{
+"ubigeo": "131005",
+"department": "LA LIBERTAD",
+"province": "SANTIAGO DE CHUCO",
+"district": "MOLLEPATA"
+},
+{
+"ubigeo": "131006",
+"department": "LA LIBERTAD",
+"province": "SANTIAGO DE CHUCO",
+"district": "QUIRUVILCA"
+},
+{
+"ubigeo": "131007",
+"department": "LA LIBERTAD",
+"province": "SANTIAGO DE CHUCO",
+"district": "SANTA CRUZ DE CHUCA"
+},
+{
+"ubigeo": "131008",
+"department": "LA LIBERTAD",
+"province": "SANTIAGO DE CHUCO",
+"district": "SITABAMBA"
+},
+{
+"ubigeo": "131101",
+"department": "LA LIBERTAD",
+"province": "GRAN CHIMU",
+"district": "CASCAS"
+},
+{
+"ubigeo": "131102",
+"department": "LA LIBERTAD",
+"province": "GRAN CHIMU",
+"district": "LUCMA"
+},
+{
+"ubigeo": "131103",
+"department": "LA LIBERTAD",
+"province": "GRAN CHIMU",
+"district": "MARMOT"
+},
+{
+"ubigeo": "131104",
+"department": "LA LIBERTAD",
+"province": "GRAN CHIMU",
+"district": "SAYAPULLO"
+},
+{
+"ubigeo": "131201",
+"department": "LA LIBERTAD",
+"province": "VIRU",
+"district": "VIRU"
+},
+{
+"ubigeo": "131202",
+"department": "LA LIBERTAD",
+"province": "VIRU",
+"district": "CHAO"
+},
+{
+"ubigeo": "131203",
+"department": "LA LIBERTAD",
+"province": "VIRU",
+"district": "GUADALUPITO"
+},
+{
+"ubigeo": "140101",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "CHICLAYO"
+},
+{
+"ubigeo": "140102",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "CHONGOYAPE"
+},
+{
+"ubigeo": "140103",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "ETEN"
+},
+{
+"ubigeo": "140104",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "ETEN PUERTO"
+},
+{
+"ubigeo": "140105",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "JOSE LEONARDO ORTIZ"
+},
+{
+"ubigeo": "140106",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "LA VICTORIA"
+},
+{
+"ubigeo": "140107",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "LAGUNAS"
+},
+{
+"ubigeo": "140108",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "MONSEFU"
+},
+{
+"ubigeo": "140109",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "NUEVA ARICA"
+},
+{
+"ubigeo": "140110",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "OYOTUN"
+},
+{
+"ubigeo": "140111",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "PICSI"
+},
+{
+"ubigeo": "140112",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "PIMENTEL"
+},
+{
+"ubigeo": "140113",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "REQUE"
+},
+{
+"ubigeo": "140114",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "SANTA ROSA"
+},
+{
+"ubigeo": "140115",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "SAÑA"
+},
+{
+"ubigeo": "140116",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "CAYALTI"
+},
+{
+"ubigeo": "140117",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "PATAPO"
+},
+{
+"ubigeo": "140118",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "POMALCA"
+},
+{
+"ubigeo": "140119",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "PUCALA"
+},
+{
+"ubigeo": "140120",
+"department": "LAMBAYEQUE",
+"province": "CHICLAYO",
+"district": "TUMAN"
+},
+{
+"ubigeo": "140201",
+"department": "LAMBAYEQUE",
+"province": "FERREÑAFE",
+"district": "FERREÑAFE"
+},
+{
+"ubigeo": "140202",
+"department": "LAMBAYEQUE",
+"province": "FERREÑAFE",
+"district": "CAÑARIS"
+},
+{
+"ubigeo": "140203",
+"department": "LAMBAYEQUE",
+"province": "FERREÑAFE",
+"district": "INCAHUASI"
+},
+{
+"ubigeo": "140204",
+"department": "LAMBAYEQUE",
+"province": "FERREÑAFE",
+"district": "MANUEL ANTONIO MESONES MURO"
+},
+{
+"ubigeo": "140205",
+"department": "LAMBAYEQUE",
+"province": "FERREÑAFE",
+"district": "PITIPO"
+},
+{
+"ubigeo": "140206",
+"department": "LAMBAYEQUE",
+"province": "FERREÑAFE",
+"district": "PUEBLO NUEVO"
+},
+{
+"ubigeo": "140301",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "LAMBAYEQUE"
+},
+{
+"ubigeo": "140302",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "CHOCHOPE"
+},
+{
+"ubigeo": "140303",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "ILLIMO"
+},
+{
+"ubigeo": "140304",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "JAYANCA"
+},
+{
+"ubigeo": "140305",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "MOCHUMI"
+},
+{
+"ubigeo": "140306",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "MORROPE"
+},
+{
+"ubigeo": "140307",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "MOTUPE"
+},
+{
+"ubigeo": "140308",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "OLMOS"
+},
+{
+"ubigeo": "140309",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "PACORA"
+},
+{
+"ubigeo": "140310",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "SALAS"
+},
+{
+"ubigeo": "140311",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "SAN JOSE"
+},
+{
+"ubigeo": "140312",
+"department": "LAMBAYEQUE",
+"province": "LAMBAYEQUE",
+"district": "TUCUME"
+},
+{
+"ubigeo": "150101",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "LIMA"
+},
+{
+"ubigeo": "150102",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "ANCON"
+},
+{
+"ubigeo": "150103",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "ATE"
+},
+{
+"ubigeo": "150104",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "BARRANCO"
+},
+{
+"ubigeo": "150105",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "BREÑA"
+},
+{
+"ubigeo": "150106",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "CARABAYLLO"
+},
+{
+"ubigeo": "150107",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "CHACLACAYO"
+},
+{
+"ubigeo": "150108",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "CHORRILLOS"
+},
+{
+"ubigeo": "150109",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "CIENEGUILLA"
+},
+{
+"ubigeo": "150110",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "COMAS"
+},
+{
+"ubigeo": "150111",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "EL AGUSTINO"
+},
+{
+"ubigeo": "150112",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "INDEPENDENCIA"
+},
+{
+"ubigeo": "150113",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "JESUS MARIA"
+},
+{
+"ubigeo": "150114",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "LA MOLINA"
+},
+{
+"ubigeo": "150115",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "LA VICTORIA"
+},
+{
+"ubigeo": "150116",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "LINCE"
+},
+{
+"ubigeo": "150117",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "LOS OLIVOS"
+},
+{
+"ubigeo": "150118",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "LURIGANCHO"
+},
+{
+"ubigeo": "150119",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "LURIN"
+},
+{
+"ubigeo": "150120",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "MAGDALENA DEL MAR"
+},
+{
+"ubigeo": "150121",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "PUEBLO LIBRE"
+},
+{
+"ubigeo": "150122",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "MIRAFLORES"
+},
+{
+"ubigeo": "150123",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "PACHACAMAC"
+},
+{
+"ubigeo": "150124",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "PUCUSANA"
+},
+{
+"ubigeo": "150125",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "PUENTE PIEDRA"
+},
+{
+"ubigeo": "150126",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "PUNTA HERMOSA"
+},
+{
+"ubigeo": "150127",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "PUNTA NEGRA"
+},
+{
+"ubigeo": "150128",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "RIMAC"
+},
+{
+"ubigeo": "150129",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SAN BARTOLO"
+},
+{
+"ubigeo": "150130",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SAN BORJA"
+},
+{
+"ubigeo": "150131",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SAN ISIDRO"
+},
+{
+"ubigeo": "150132",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SAN JUAN DE LURIGANCHO"
+},
+{
+"ubigeo": "150133",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SAN JUAN DE MIRAFLORES"
+},
+{
+"ubigeo": "150134",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SAN LUIS"
+},
+{
+"ubigeo": "150135",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SAN MARTIN DE PORRES"
+},
+{
+"ubigeo": "150136",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SAN MIGUEL"
+},
+{
+"ubigeo": "150137",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SANTA ANITA"
+},
+{
+"ubigeo": "150138",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SANTA MARIA DEL MAR"
+},
+{
+"ubigeo": "150139",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SANTA ROSA"
+},
+{
+"ubigeo": "150140",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SANTIAGO DE SURCO"
+},
+{
+"ubigeo": "150141",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "SURQUILLO"
+},
+{
+"ubigeo": "150142",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "VILLA EL SALVADOR"
+},
+{
+"ubigeo": "150143",
+"department": "LIMA",
+"province": "LIMA METROPOLITANA",
+"district": "VILLA MARIA DEL TRIUNFO"
+},
+{
+"ubigeo": "150201",
+"department": "LIMA",
+"province": "BARRANCA",
+"district": "BARRANCA"
+},
+{
+"ubigeo": "150202",
+"department": "LIMA",
+"province": "BARRANCA",
+"district": "PARAMONGA"
+},
+{
+"ubigeo": "150203",
+"department": "LIMA",
+"province": "BARRANCA",
+"district": "PATIVILCA"
+},
+{
+"ubigeo": "150204",
+"department": "LIMA",
+"province": "BARRANCA",
+"district": "SUPE"
+},
+{
+"ubigeo": "150205",
+"department": "LIMA",
+"province": "BARRANCA",
+"district": "SUPE PUERTO"
+},
+{
+"ubigeo": "150301",
+"department": "LIMA",
+"province": "CAJATAMBO",
+"district": "CAJATAMBO"
+},
+{
+"ubigeo": "150302",
+"department": "LIMA",
+"province": "CAJATAMBO",
+"district": "COPA"
+},
+{
+"ubigeo": "150303",
+"department": "LIMA",
+"province": "CAJATAMBO",
+"district": "GORGOR"
+},
+{
+"ubigeo": "150304",
+"department": "LIMA",
+"province": "CAJATAMBO",
+"district": "HUANCAPON"
+},
+{
+"ubigeo": "150305",
+"department": "LIMA",
+"province": "CAJATAMBO",
+"district": "MANAS"
+},
+{
+"ubigeo": "150401",
+"department": "LIMA",
+"province": "CANTA",
+"district": "CANTA"
+},
+{
+"ubigeo": "150402",
+"department": "LIMA",
+"province": "CANTA",
+"district": "ARAHUAY"
+},
+{
+"ubigeo": "150403",
+"department": "LIMA",
+"province": "CANTA",
+"district": "HUAMANTANGA"
+},
+{
+"ubigeo": "150404",
+"department": "LIMA",
+"province": "CANTA",
+"district": "HUAROS"
+},
+{
+"ubigeo": "150405",
+"department": "LIMA",
+"province": "CANTA",
+"district": "LACHAQUI"
+},
+{
+"ubigeo": "150406",
+"department": "LIMA",
+"province": "CANTA",
+"district": "SAN BUENAVENTURA"
+},
+{
+"ubigeo": "150407",
+"department": "LIMA",
+"province": "CANTA",
+"district": "SANTA ROSA DE QUIVES"
+},
+{
+"ubigeo": "150501",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "SAN VICENTE DE CAÑETE"
+},
+{
+"ubigeo": "150502",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "ASIA"
+},
+{
+"ubigeo": "150503",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "CALANGO"
+},
+{
+"ubigeo": "150504",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "CERRO AZUL"
+},
+{
+"ubigeo": "150505",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "CHILCA"
+},
+{
+"ubigeo": "150506",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "COAYLLO"
+},
+{
+"ubigeo": "150507",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "IMPERIAL"
+},
+{
+"ubigeo": "150508",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "LUNAHUANA"
+},
+{
+"ubigeo": "150509",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "MALA"
+},
+{
+"ubigeo": "150510",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "NUEVO IMPERIAL"
+},
+{
+"ubigeo": "150511",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "PACARAN"
+},
+{
+"ubigeo": "150512",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "QUILMANA"
+},
+{
+"ubigeo": "150513",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "SAN ANTONIO"
+},
+{
+"ubigeo": "150514",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "SAN LUIS"
+},
+{
+"ubigeo": "150515",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "SANTA CRUZ DE FLORES"
+},
+{
+"ubigeo": "150516",
+"department": "LIMA",
+"province": "CAÑETE",
+"district": "ZUÑIGA"
+},
+{
+"ubigeo": "150601",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "HUARAL"
+},
+{
+"ubigeo": "150602",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "ATAVILLOS ALTO"
+},
+{
+"ubigeo": "150603",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "ATAVILLOS BAJO"
+},
+{
+"ubigeo": "150604",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "AUCALLAMA"
+},
+{
+"ubigeo": "150605",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "CHANCAY"
+},
+{
+"ubigeo": "150606",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "IHUARI"
+},
+{
+"ubigeo": "150607",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "LAMPIAN"
+},
+{
+"ubigeo": "150608",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "PACARAOS"
+},
+{
+"ubigeo": "150609",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "SAN MIGUEL DE ACOS"
+},
+{
+"ubigeo": "150610",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "SANTA CRUZ DE ANDAMARCA"
+},
+{
+"ubigeo": "150611",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "SUMBILCA"
+},
+{
+"ubigeo": "150612",
+"department": "LIMA",
+"province": "HUARAL",
+"district": "VEINTISIETE DE NOVIEMBRE"
+},
+{
+"ubigeo": "150701",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "MATUCANA"
+},
+{
+"ubigeo": "150702",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "ANTIOQUIA"
+},
+{
+"ubigeo": "150703",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "CALLAHUANCA"
+},
+{
+"ubigeo": "150704",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "CARAMPOMA"
+},
+{
+"ubigeo": "150705",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "CHICLA"
+},
+{
+"ubigeo": "150706",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "CUENCA"
+},
+{
+"ubigeo": "150707",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "HUACHUPAMPA"
+},
+{
+"ubigeo": "150708",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "HUANZA"
+},
+{
+"ubigeo": "150709",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "HUAROCHIRI"
+},
+{
+"ubigeo": "150710",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "LAHUAYTAMBO"
+},
+{
+"ubigeo": "150711",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "LANGA"
+},
+{
+"ubigeo": "150712",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN PEDRO DE LARAOS"
+},
+{
+"ubigeo": "150713",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "MARIATANA"
+},
+{
+"ubigeo": "150714",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "RICARDO PALMA"
+},
+{
+"ubigeo": "150715",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN ANDRES DE TUPICOCHA"
+},
+{
+"ubigeo": "150716",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN ANTONIO"
+},
+{
+"ubigeo": "150717",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN BARTOLOME"
+},
+{
+"ubigeo": "150718",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN DAMIAN"
+},
+{
+"ubigeo": "150719",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN JUAN DE IRIS"
+},
+{
+"ubigeo": "150720",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN JUAN DE TANTARANCHE"
+},
+{
+"ubigeo": "150721",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN LORENZO DE QUINTI"
+},
+{
+"ubigeo": "150722",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN MATEO"
+},
+{
+"ubigeo": "150723",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN MATEO DE OTAO"
+},
+{
+"ubigeo": "150724",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN PEDRO DE CASTA"
+},
+{
+"ubigeo": "150725",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SAN PEDRO DE HUANCAYRE"
+},
+{
+"ubigeo": "150726",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SANGALLAYA"
+},
+{
+"ubigeo": "150727",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SANTA CRUZ DE COCACHACRA"
+},
+{
+"ubigeo": "150728",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SANTA EULALIA"
+},
+{
+"ubigeo": "150729",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SANTIAGO DE ANCHUCAYA"
+},
+{
+"ubigeo": "150730",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SANTIAGO DE TUNA"
+},
+{
+"ubigeo": "150731",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SANTO DOMINGO DE LOS OLLEROS"
+},
+{
+"ubigeo": "150732",
+"department": "LIMA",
+"province": "HUAROCHIRI",
+"district": "SURCO"
+},
+{
+"ubigeo": "150801",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "HUACHO"
+},
+{
+"ubigeo": "150802",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "AMBAR"
+},
+{
+"ubigeo": "150803",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "CALETA DE CARQUIN"
+},
+{
+"ubigeo": "150804",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "CHECRAS"
+},
+{
+"ubigeo": "150805",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "HUALMAY"
+},
+{
+"ubigeo": "150806",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "HUAURA"
+},
+{
+"ubigeo": "150807",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "LEONCIO PRADO"
+},
+{
+"ubigeo": "150808",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "PACCHO"
+},
+{
+"ubigeo": "150809",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "SANTA LEONOR"
+},
+{
+"ubigeo": "150810",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "SANTA MARIA"
+},
+{
+"ubigeo": "150811",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "SAYAN"
+},
+{
+"ubigeo": "150812",
+"department": "LIMA",
+"province": "HUAURA",
+"district": "VEGUETA"
+},
+{
+"ubigeo": "150901",
+"department": "LIMA",
+"province": "OYON",
+"district": "OYON"
+},
+{
+"ubigeo": "150902",
+"department": "LIMA",
+"province": "OYON",
+"district": "ANDAJES"
+},
+{
+"ubigeo": "150903",
+"department": "LIMA",
+"province": "OYON",
+"district": "CAUJUL"
+},
+{
+"ubigeo": "150904",
+"department": "LIMA",
+"province": "OYON",
+"district": "COCHAMARCA"
+},
+{
+"ubigeo": "150905",
+"department": "LIMA",
+"province": "OYON",
+"district": "NAVAN"
+},
+{
+"ubigeo": "150906",
+"department": "LIMA",
+"province": "OYON",
+"district": "PACHANGARA"
+},
+{
+"ubigeo": "151001",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "YAUYOS"
+},
+{
+"ubigeo": "151002",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "ALIS"
+},
+{
+"ubigeo": "151003",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "ALLAUCA"
+},
+{
+"ubigeo": "151004",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "AYAVIRI"
+},
+{
+"ubigeo": "151005",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "AZANGARO"
+},
+{
+"ubigeo": "151006",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "CACRA"
+},
+{
+"ubigeo": "151007",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "CARANIA"
+},
+{
+"ubigeo": "151008",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "CATAHUASI"
+},
+{
+"ubigeo": "151009",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "CHOCOS"
+},
+{
+"ubigeo": "151010",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "COCHAS"
+},
+{
+"ubigeo": "151011",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "COLONIA"
+},
+{
+"ubigeo": "151012",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "HONGOS"
+},
+{
+"ubigeo": "151013",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "HUAMPARA"
+},
+{
+"ubigeo": "151014",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "HUANCAYA"
+},
+{
+"ubigeo": "151015",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "HUANGASCAR"
+},
+{
+"ubigeo": "151016",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "HUANTAN"
+},
+{
+"ubigeo": "151017",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "HUAÑEC"
+},
+{
+"ubigeo": "151018",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "LARAOS"
+},
+{
+"ubigeo": "151019",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "LINCHA"
+},
+{
+"ubigeo": "151020",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "MADEAN"
+},
+{
+"ubigeo": "151021",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "MIRAFLORES"
+},
+{
+"ubigeo": "151022",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "OMAS"
+},
+{
+"ubigeo": "151023",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "PUTINZA"
+},
+{
+"ubigeo": "151024",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "QUINCHES"
+},
+{
+"ubigeo": "151025",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "QUINOCAY"
+},
+{
+"ubigeo": "151026",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "SAN JOAQUIN"
+},
+{
+"ubigeo": "151027",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "SAN PEDRO DE PILAS"
+},
+{
+"ubigeo": "151028",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "TANTA"
+},
+{
+"ubigeo": "151029",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "TAURIPAMPA"
+},
+{
+"ubigeo": "151030",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "TOMAS"
+},
+{
+"ubigeo": "151031",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "TUPE"
+},
+{
+"ubigeo": "151032",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "VIÑAC"
+},
+{
+"ubigeo": "151033",
+"department": "LIMA",
+"province": "YAUYOS",
+"district": "VITIS"
+},
+{
+"ubigeo": "160101",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "IQUITOS"
+},
+{
+"ubigeo": "160102",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "ALTO NANAY"
+},
+{
+"ubigeo": "160103",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "FERNANDO LORES"
+},
+{
+"ubigeo": "160104",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "INDIANA"
+},
+{
+"ubigeo": "160105",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "LAS AMAZONAS"
+},
+{
+"ubigeo": "160106",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "MAZAN"
+},
+{
+"ubigeo": "160107",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "NAPO"
+},
+{
+"ubigeo": "160108",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "PUNCHANA"
+},
+{
+"ubigeo": "160110",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "TORRES CAUSANA"
+},
+{
+"ubigeo": "160112",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "BELEN"
+},
+{
+"ubigeo": "160113",
+"department": "LORETO",
+"province": "MAYNAS",
+"district": "SAN JUAN BAUTISTA"
+},
+{
+"ubigeo": "160201",
+"department": "LORETO",
+"province": "ALTO AMAZONAS",
+"district": "YURIMAGUAS"
+},
+{
+"ubigeo": "160202",
+"department": "LORETO",
+"province": "ALTO AMAZONAS",
+"district": "BALSAPUERTO"
+},
+{
+"ubigeo": "160205",
+"department": "LORETO",
+"province": "ALTO AMAZONAS",
+"district": "JEBEROS"
+},
+{
+"ubigeo": "160206",
+"department": "LORETO",
+"province": "ALTO AMAZONAS",
+"district": "LAGUNAS"
+},
+{
+"ubigeo": "160210",
+"department": "LORETO",
+"province": "ALTO AMAZONAS",
+"district": "SANTA CRUZ"
+},
+{
+"ubigeo": "160211",
+"department": "LORETO",
+"province": "ALTO AMAZONAS",
+"district": "TENIENTE CESAR LOPEZ ROJAS"
+},
+{
+"ubigeo": "160301",
+"department": "LORETO",
+"province": "LORETO",
+"district": "NAUTA"
+},
+{
+"ubigeo": "160302",
+"department": "LORETO",
+"province": "LORETO",
+"district": "PARINARI"
+},
+{
+"ubigeo": "160303",
+"department": "LORETO",
+"province": "LORETO",
+"district": "TIGRE"
+},
+{
+"ubigeo": "160304",
+"department": "LORETO",
+"province": "LORETO",
+"district": "TROMPETEROS"
+},
+{
+"ubigeo": "160305",
+"department": "LORETO",
+"province": "LORETO",
+"district": "URARINAS"
+},
+{
+"ubigeo": "160401",
+"department": "LORETO",
+"province": "MARISCAL RAMON CASTILLA",
+"district": "RAMON CASTILLA"
+},
+{
+"ubigeo": "160402",
+"department": "LORETO",
+"province": "MARISCAL RAMON CASTILLA",
+"district": "PEBAS"
+},
+{
+"ubigeo": "160403",
+"department": "LORETO",
+"province": "MARISCAL RAMON CASTILLA",
+"district": "YAVARI 22/"
+},
+{
+"ubigeo": "160404",
+"department": "LORETO",
+"province": "MARISCAL RAMON CASTILLA",
+"district": "SAN PABLO"
+},
+{
+"ubigeo": "160405",
+"department": "LORETO",
+"province": "MARISCAL RAMON CASTILLA",
+"district": "SANTA ROSA DE LORETO 22/"
+},
+{
+"ubigeo": "160501",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "REQUENA"
+},
+{
+"ubigeo": "160502",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "ALTO TAPICHE"
+},
+{
+"ubigeo": "160503",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "CAPELO"
+},
+{
+"ubigeo": "160504",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "EMILIO SAN MARTIN"
+},
+{
+"ubigeo": "160505",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "MAQUIA"
+},
+{
+"ubigeo": "160506",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "PUINAHUA"
+},
+{
+"ubigeo": "160507",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "SAQUENA"
+},
+{
+"ubigeo": "160508",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "SOPLIN"
+},
+{
+"ubigeo": "160509",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "TAPICHE"
+},
+{
+"ubigeo": "160510",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "JENARO HERRERA"
+},
+{
+"ubigeo": "160511",
+"department": "LORETO",
+"province": "REQUENA",
+"district": "YAQUERANA"
+},
+{
+"ubigeo": "160601",
+"department": "LORETO",
+"province": "UCAYALI",
+"district": "CONTAMANA"
+},
+{
+"ubigeo": "160602",
+"department": "LORETO",
+"province": "UCAYALI",
+"district": "INAHUAYA"
+},
+{
+"ubigeo": "160603",
+"department": "LORETO",
+"province": "UCAYALI",
+"district": "PADRE MARQUEZ"
+},
+{
+"ubigeo": "160604",
+"department": "LORETO",
+"province": "UCAYALI",
+"district": "PAMPA HERMOSA"
+},
+{
+"ubigeo": "160605",
+"department": "LORETO",
+"province": "UCAYALI",
+"district": "SARAYACU"
+},
+{
+"ubigeo": "160606",
+"department": "LORETO",
+"province": "UCAYALI",
+"district": "VARGAS GUERRA"
+},
+{
+"ubigeo": "160701",
+"department": "LORETO",
+"province": "DATEM DEL MARAÑON",
+"district": "BARRANCA"
+},
+{
+"ubigeo": "160702",
+"department": "LORETO",
+"province": "DATEM DEL MARAÑON",
+"district": "CAHUAPANAS"
+},
+{
+"ubigeo": "160703",
+"department": "LORETO",
+"province": "DATEM DEL MARAÑON",
+"district": "MANSERICHE"
+},
+{
+"ubigeo": "160704",
+"department": "LORETO",
+"province": "DATEM DEL MARAÑON",
+"district": "MORONA"
+},
+{
+"ubigeo": "160705",
+"department": "LORETO",
+"province": "DATEM DEL MARAÑON",
+"district": "PASTAZA"
+},
+{
+"ubigeo": "160706",
+"department": "LORETO",
+"province": "DATEM DEL MARAÑON",
+"district": "ANDOAS"
+},
+{
+"ubigeo": "160801",
+"department": "LORETO",
+"province": "PUTUMAYO",
+"district": "PUTUMAYO"
+},
+{
+"ubigeo": "160802",
+"department": "LORETO",
+"province": "PUTUMAYO",
+"district": "ROSA PANDURO"
+},
+{
+"ubigeo": "160803",
+"department": "LORETO",
+"province": "PUTUMAYO",
+"district": "TENIENTE MANUEL CLAVERO"
+},
+{
+"ubigeo": "160804",
+"department": "LORETO",
+"province": "PUTUMAYO",
+"district": "YAGUAS"
+},
+{
+"ubigeo": "170101",
+"department": "MADRE DE DIOS",
+"province": "TAMBOPATA",
+"district": "TAMBOPATA"
+},
+{
+"ubigeo": "170102",
+"department": "MADRE DE DIOS",
+"province": "TAMBOPATA",
+"district": "INAMBARI"
+},
+{
+"ubigeo": "170103",
+"department": "MADRE DE DIOS",
+"province": "TAMBOPATA",
+"district": "LAS PIEDRAS"
+},
+{
+"ubigeo": "170104",
+"department": "MADRE DE DIOS",
+"province": "TAMBOPATA",
+"district": "LABERINTO"
+},
+{
+"ubigeo": "170201",
+"department": "MADRE DE DIOS",
+"province": "MANU",
+"district": "MANU"
+},
+{
+"ubigeo": "170202",
+"department": "MADRE DE DIOS",
+"province": "MANU",
+"district": "FITZCARRALD"
+},
+{
+"ubigeo": "170203",
+"department": "MADRE DE DIOS",
+"province": "MANU",
+"district": "MADRE DE DIOS"
+},
+{
+"ubigeo": "170204",
+"department": "MADRE DE DIOS",
+"province": "MANU",
+"district": "HUEPETUHE"
+},
+{
+"ubigeo": "170301",
+"department": "MADRE DE DIOS",
+"province": "TAHUAMANU",
+"district": "IÑAPARI"
+},
+{
+"ubigeo": "170302",
+"department": "MADRE DE DIOS",
+"province": "TAHUAMANU",
+"district": "IBERIA"
+},
+{
+"ubigeo": "170303",
+"department": "MADRE DE DIOS",
+"province": "TAHUAMANU",
+"district": "TAHUAMANU"
+},
+{
+"ubigeo": "180101",
+"department": "MOQUEGUA",
+"province": "MARISCAL NIETO",
+"district": "MOQUEGUA 17/"
+},
+{
+"ubigeo": "180102",
+"department": "MOQUEGUA",
+"province": "MARISCAL NIETO",
+"district": "CARUMAS"
+},
+{
+"ubigeo": "180103",
+"department": "MOQUEGUA",
+"province": "MARISCAL NIETO",
+"district": "CUCHUMBAYA"
+},
+{
+"ubigeo": "180104",
+"department": "MOQUEGUA",
+"province": "MARISCAL NIETO",
+"district": "SAMEGUA"
+},
+{
+"ubigeo": "180105",
+"department": "MOQUEGUA",
+"province": "MARISCAL NIETO",
+"district": "SAN CRISTOBAL"
+},
+{
+"ubigeo": "180106",
+"department": "MOQUEGUA",
+"province": "MARISCAL NIETO",
+"district": "TORATA"
+},
+{
+"ubigeo": "180107",
+"department": "MOQUEGUA",
+"province": "MARISCAL NIETO",
+"district": "SAN ANTONIO 17/"
+},
+{
+"ubigeo": "180201",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "OMATE"
+},
+{
+"ubigeo": "180202",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "CHOJATA"
+},
+{
+"ubigeo": "180203",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "COALAQUE"
+},
+{
+"ubigeo": "180204",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "ICHUÑA"
+},
+{
+"ubigeo": "180205",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "LA CAPILLA"
+},
+{
+"ubigeo": "180206",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "LLOQUE"
+},
+{
+"ubigeo": "180207",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "MATALAQUE"
+},
+{
+"ubigeo": "180208",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "PUQUINA"
+},
+{
+"ubigeo": "180209",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "QUINISTAQUILLAS"
+},
+{
+"ubigeo": "180210",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "UBINAS"
+},
+{
+"ubigeo": "180211",
+"department": "MOQUEGUA",
+"province": "GENERAL SANCHEZ CERRO",
+"district": "YUNGA"
+},
+{
+"ubigeo": "180301",
+"department": "MOQUEGUA",
+"province": "ILO",
+"district": "ILO"
+},
+{
+"ubigeo": "180302",
+"department": "MOQUEGUA",
+"province": "ILO",
+"district": "EL ALGARROBAL"
+},
+{
+"ubigeo": "180303",
+"department": "MOQUEGUA",
+"province": "ILO",
+"district": "PACOCHA"
+},
+{
+"ubigeo": "190101",
+"department": "PASCO",
+"province": "PASCO",
+"district": "CHAUPIMARCA"
+},
+{
+"ubigeo": "190102",
+"department": "PASCO",
+"province": "PASCO",
+"district": "HUACHON"
+},
+{
+"ubigeo": "190103",
+"department": "PASCO",
+"province": "PASCO",
+"district": "HUARIACA"
+},
+{
+"ubigeo": "190104",
+"department": "PASCO",
+"province": "PASCO",
+"district": "HUAYLLAY"
+},
+{
+"ubigeo": "190105",
+"department": "PASCO",
+"province": "PASCO",
+"district": "NINACACA"
+},
+{
+"ubigeo": "190106",
+"department": "PASCO",
+"province": "PASCO",
+"district": "PALLANCHACRA"
+},
+{
+"ubigeo": "190107",
+"department": "PASCO",
+"province": "PASCO",
+"district": "PAUCARTAMBO"
+},
+{
+"ubigeo": "190108",
+"department": "PASCO",
+"province": "PASCO",
+"district": "SAN FRANCISCO DE ASIS DE YARUSYACAN"
+},
+{
+"ubigeo": "190109",
+"department": "PASCO",
+"province": "PASCO",
+"district": "SIMON BOLIVAR"
+},
+{
+"ubigeo": "190110",
+"department": "PASCO",
+"province": "PASCO",
+"district": "TICLACAYAN"
+},
+{
+"ubigeo": "190111",
+"department": "PASCO",
+"province": "PASCO",
+"district": "TINYAHUARCO"
+},
+{
+"ubigeo": "190112",
+"department": "PASCO",
+"province": "PASCO",
+"district": "VICCO"
+},
+{
+"ubigeo": "190113",
+"department": "PASCO",
+"province": "PASCO",
+"district": "YANACANCHA"
+},
+{
+"ubigeo": "190201",
+"department": "PASCO",
+"province": "DANIEL ALCIDES CARRIÓN",
+"district": "YANAHUANCA"
+},
+{
+"ubigeo": "190202",
+"department": "PASCO",
+"province": "DANIEL ALCIDES CARRIÓN",
+"district": "CHACAYAN"
+},
+{
+"ubigeo": "190203",
+"department": "PASCO",
+"province": "DANIEL ALCIDES CARRIÓN",
+"district": "GOYLLARISQUIZGA"
+},
+{
+"ubigeo": "190204",
+"department": "PASCO",
+"province": "DANIEL ALCIDES CARRIÓN",
+"district": "PAUCAR"
+},
+{
+"ubigeo": "190205",
+"department": "PASCO",
+"province": "DANIEL ALCIDES CARRIÓN",
+"district": "SAN PEDRO DE PILLAO"
+},
+{
+"ubigeo": "190206",
+"department": "PASCO",
+"province": "DANIEL ALCIDES CARRIÓN",
+"district": "SANTA ANA DE TUSI"
+},
+{
+"ubigeo": "190207",
+"department": "PASCO",
+"province": "DANIEL ALCIDES CARRIÓN",
+"district": "TAPUC"
+},
+{
+"ubigeo": "190208",
+"department": "PASCO",
+"province": "DANIEL ALCIDES CARRIÓN",
+"district": "VILCABAMBA"
+},
+{
+"ubigeo": "190301",
+"department": "PASCO",
+"province": "OXAPAMPA",
+"district": "OXAPAMPA"
+},
+{
+"ubigeo": "190302",
+"department": "PASCO",
+"province": "OXAPAMPA",
+"district": "CHONTABAMBA"
+},
+{
+"ubigeo": "190303",
+"department": "PASCO",
+"province": "OXAPAMPA",
+"district": "HUANCABAMBA"
+},
+{
+"ubigeo": "190304",
+"department": "PASCO",
+"province": "OXAPAMPA",
+"district": "PALCAZU"
+},
+{
+"ubigeo": "190305",
+"department": "PASCO",
+"province": "OXAPAMPA",
+"district": "POZUZO"
+},
+{
+"ubigeo": "190306",
+"department": "PASCO",
+"province": "OXAPAMPA",
+"district": "PUERTO BERMUDEZ"
+},
+{
+"ubigeo": "190307",
+"department": "PASCO",
+"province": "OXAPAMPA",
+"district": "VILLA RICA"
+},
+{
+"ubigeo": "190308",
+"department": "PASCO",
+"province": "OXAPAMPA",
+"district": "CONSTITUCIÓN"
+},
+{
+"ubigeo": "200101",
+"department": "PIURA",
+"province": "PIURA",
+"district": "PIURA"
+},
+{
+"ubigeo": "200104",
+"department": "PIURA",
+"province": "PIURA",
+"district": "CASTILLA"
+},
+{
+"ubigeo": "200105",
+"department": "PIURA",
+"province": "PIURA",
+"district": "CATACAOS"
+},
+{
+"ubigeo": "200107",
+"department": "PIURA",
+"province": "PIURA",
+"district": "CURA MORI"
+},
+{
+"ubigeo": "200108",
+"department": "PIURA",
+"province": "PIURA",
+"district": "EL TALLAN"
+},
+{
+"ubigeo": "200109",
+"department": "PIURA",
+"province": "PIURA",
+"district": "LA ARENA"
+},
+{
+"ubigeo": "200110",
+"department": "PIURA",
+"province": "PIURA",
+"district": "LA UNION"
+},
+{
+"ubigeo": "200111",
+"department": "PIURA",
+"province": "PIURA",
+"district": "LAS LOMAS"
+},
+{
+"ubigeo": "200114",
+"department": "PIURA",
+"province": "PIURA",
+"district": "TAMBO GRANDE"
+},
+{
+"ubigeo": "200115",
+"department": "PIURA",
+"province": "PIURA",
+"district": "VEINTISÉIS DE OCTUBRE"
+},
+{
+"ubigeo": "200201",
+"department": "PIURA",
+"province": "AYABACA",
+"district": "AYABACA"
+},
+{
+"ubigeo": "200202",
+"department": "PIURA",
+"province": "AYABACA",
+"district": "FRIAS"
+},
+{
+"ubigeo": "200203",
+"department": "PIURA",
+"province": "AYABACA",
+"district": "JILILI"
+},
+{
+"ubigeo": "200204",
+"department": "PIURA",
+"province": "AYABACA",
+"district": "LAGUNAS"
+},
+{
+"ubigeo": "200205",
+"department": "PIURA",
+"province": "AYABACA",
+"district": "MONTERO"
+},
+{
+"ubigeo": "200206",
+"department": "PIURA",
+"province": "AYABACA",
+"district": "PACAIPAMPA"
+},
+{
+"ubigeo": "200207",
+"department": "PIURA",
+"province": "AYABACA",
+"district": "PAIMAS"
+},
+{
+"ubigeo": "200208",
+"department": "PIURA",
+"province": "AYABACA",
+"district": "SAPILLICA"
+},
+{
+"ubigeo": "200209",
+"department": "PIURA",
+"province": "AYABACA",
+"district": "SICCHEZ"
+},
+{
+"ubigeo": "200210",
+"department": "PIURA",
+"province": "AYABACA",
+"district": "SUYO"
+},
+{
+"ubigeo": "200301",
+"department": "PIURA",
+"province": "HUANCABAMBA",
+"district": "HUANCABAMBA"
+},
+{
+"ubigeo": "200302",
+"department": "PIURA",
+"province": "HUANCABAMBA",
+"district": "CANCHAQUE"
+},
+{
+"ubigeo": "200303",
+"department": "PIURA",
+"province": "HUANCABAMBA",
+"district": "EL CARMEN DE LA FRONTERA"
+},
+{
+"ubigeo": "200304",
+"department": "PIURA",
+"province": "HUANCABAMBA",
+"district": "HUARMACA"
+},
+{
+"ubigeo": "200305",
+"department": "PIURA",
+"province": "HUANCABAMBA",
+"district": "LALAQUIZ"
+},
+{
+"ubigeo": "200306",
+"department": "PIURA",
+"province": "HUANCABAMBA",
+"district": "SAN MIGUEL DE EL FAIQUE"
+},
+{
+"ubigeo": "200307",
+"department": "PIURA",
+"province": "HUANCABAMBA",
+"district": "SONDOR"
+},
+{
+"ubigeo": "200308",
+"department": "PIURA",
+"province": "HUANCABAMBA",
+"district": "SONDORILLO"
+},
+{
+"ubigeo": "200401",
+"department": "PIURA",
+"province": "MORROPON",
+"district": "CHULUCANAS"
+},
+{
+"ubigeo": "200402",
+"department": "PIURA",
+"province": "MORROPON",
+"district": "BUENOS AIRES"
+},
+{
+"ubigeo": "200403",
+"department": "PIURA",
+"province": "MORROPON",
+"district": "CHALACO"
+},
+{
+"ubigeo": "200404",
+"department": "PIURA",
+"province": "MORROPON",
+"district": "LA MATANZA"
+},
+{
+"ubigeo": "200405",
+"department": "PIURA",
+"province": "MORROPON",
+"district": "MORROPON"
+},
+{
+"ubigeo": "200406",
+"department": "PIURA",
+"province": "MORROPON",
+"district": "SALITRAL"
+},
+{
+"ubigeo": "200407",
+"department": "PIURA",
+"province": "MORROPON",
+"district": "SAN JUAN DE BIGOTE"
+},
+{
+"ubigeo": "200408",
+"department": "PIURA",
+"province": "MORROPON",
+"district": "SANTA CATALINA DE MOSSA"
+},
+{
+"ubigeo": "200409",
+"department": "PIURA",
+"province": "MORROPON",
+"district": "SANTO DOMINGO"
+},
+{
+"ubigeo": "200410",
+"department": "PIURA",
+"province": "MORROPON",
+"district": "YAMANGO"
+},
+{
+"ubigeo": "200501",
+"department": "PIURA",
+"province": "PAITA",
+"district": "PAITA"
+},
+{
+"ubigeo": "200502",
+"department": "PIURA",
+"province": "PAITA",
+"district": "AMOTAPE"
+},
+{
+"ubigeo": "200503",
+"department": "PIURA",
+"province": "PAITA",
+"district": "ARENAL"
+},
+{
+"ubigeo": "200504",
+"department": "PIURA",
+"province": "PAITA",
+"district": "COLAN"
+},
+{
+"ubigeo": "200505",
+"department": "PIURA",
+"province": "PAITA",
+"district": "LA HUACA"
+},
+{
+"ubigeo": "200506",
+"department": "PIURA",
+"province": "PAITA",
+"district": "TAMARINDO"
+},
+{
+"ubigeo": "200507",
+"department": "PIURA",
+"province": "PAITA",
+"district": "VICHAYAL"
+},
+{
+"ubigeo": "200601",
+"department": "PIURA",
+"province": "SULLANA",
+"district": "SULLANA"
+},
+{
+"ubigeo": "200602",
+"department": "PIURA",
+"province": "SULLANA",
+"district": "BELLAVISTA"
+},
+{
+"ubigeo": "200603",
+"department": "PIURA",
+"province": "SULLANA",
+"district": "IGNACIO ESCUDERO"
+},
+{
+"ubigeo": "200604",
+"department": "PIURA",
+"province": "SULLANA",
+"district": "LANCONES"
+},
+{
+"ubigeo": "200605",
+"department": "PIURA",
+"province": "SULLANA",
+"district": "MARCAVELICA"
+},
+{
+"ubigeo": "200606",
+"department": "PIURA",
+"province": "SULLANA",
+"district": "MIGUEL CHECA"
+},
+{
+"ubigeo": "200607",
+"department": "PIURA",
+"province": "SULLANA",
+"district": "QUERECOTILLO"
+},
+{
+"ubigeo": "200608",
+"department": "PIURA",
+"province": "SULLANA",
+"district": "SALITRAL"
+},
+{
+"ubigeo": "200701",
+"department": "PIURA",
+"province": "TALARA",
+"district": "PARIÑAS"
+},
+{
+"ubigeo": "200702",
+"department": "PIURA",
+"province": "TALARA",
+"district": "EL ALTO"
+},
+{
+"ubigeo": "200703",
+"department": "PIURA",
+"province": "TALARA",
+"district": "LA BREA"
+},
+{
+"ubigeo": "200704",
+"department": "PIURA",
+"province": "TALARA",
+"district": "LOBITOS"
+},
+{
+"ubigeo": "200705",
+"department": "PIURA",
+"province": "TALARA",
+"district": "LOS ORGANOS"
+},
+{
+"ubigeo": "200706",
+"department": "PIURA",
+"province": "TALARA",
+"district": "MANCORA"
+},
+{
+"ubigeo": "200801",
+"department": "PIURA",
+"province": "SECHURA",
+"district": "SECHURA"
+},
+{
+"ubigeo": "200802",
+"department": "PIURA",
+"province": "SECHURA",
+"district": "BELLAVISTA DE LA UNION"
+},
+{
+"ubigeo": "200803",
+"department": "PIURA",
+"province": "SECHURA",
+"district": "BERNAL"
+},
+{
+"ubigeo": "200804",
+"department": "PIURA",
+"province": "SECHURA",
+"district": "CRISTO NOS VALGA"
+},
+{
+"ubigeo": "200805",
+"department": "PIURA",
+"province": "SECHURA",
+"district": "VICE"
+},
+{
+"ubigeo": "200806",
+"department": "PIURA",
+"province": "SECHURA",
+"district": "RINCONADA LLICUAR"
+},
+{
+"ubigeo": "210101",
+"department": "PUNO",
+"province": "PUNO",
+"district": "PUNO"
+},
+{
+"ubigeo": "210102",
+"department": "PUNO",
+"province": "PUNO",
+"district": "ACORA"
+},
+{
+"ubigeo": "210103",
+"department": "PUNO",
+"province": "PUNO",
+"district": "AMANTANI"
+},
+{
+"ubigeo": "210104",
+"department": "PUNO",
+"province": "PUNO",
+"district": "ATUNCOLLA"
+},
+{
+"ubigeo": "210105",
+"department": "PUNO",
+"province": "PUNO",
+"district": "CAPACHICA"
+},
+{
+"ubigeo": "210106",
+"department": "PUNO",
+"province": "PUNO",
+"district": "CHUCUITO"
+},
+{
+"ubigeo": "210107",
+"department": "PUNO",
+"province": "PUNO",
+"district": "COATA"
+},
+{
+"ubigeo": "210108",
+"department": "PUNO",
+"province": "PUNO",
+"district": "HUATA"
+},
+{
+"ubigeo": "210109",
+"department": "PUNO",
+"province": "PUNO",
+"district": "MAÑAZO"
+},
+{
+"ubigeo": "210110",
+"department": "PUNO",
+"province": "PUNO",
+"district": "PAUCARCOLLA"
+},
+{
+"ubigeo": "210111",
+"department": "PUNO",
+"province": "PUNO",
+"district": "PICHACANI"
+},
+{
+"ubigeo": "210112",
+"department": "PUNO",
+"province": "PUNO",
+"district": "PLATERIA"
+},
+{
+"ubigeo": "210113",
+"department": "PUNO",
+"province": "PUNO",
+"district": "SAN ANTONIO"
+},
+{
+"ubigeo": "210114",
+"department": "PUNO",
+"province": "PUNO",
+"district": "TIQUILLACA"
+},
+{
+"ubigeo": "210115",
+"department": "PUNO",
+"province": "PUNO",
+"district": "VILQUE"
+},
+{
+"ubigeo": "210201",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "AZANGARO"
+},
+{
+"ubigeo": "210202",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "ACHAYA"
+},
+{
+"ubigeo": "210203",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "ARAPA"
+},
+{
+"ubigeo": "210204",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "ASILLO"
+},
+{
+"ubigeo": "210205",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "CAMINACA"
+},
+{
+"ubigeo": "210206",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "CHUPA"
+},
+{
+"ubigeo": "210207",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "JOSE DOMINGO CHOQUEHUANCA"
+},
+{
+"ubigeo": "210208",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "MUÑANI"
+},
+{
+"ubigeo": "210209",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "POTONI"
+},
+{
+"ubigeo": "210210",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "SAMAN"
+},
+{
+"ubigeo": "210211",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "SAN ANTON"
+},
+{
+"ubigeo": "210212",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "SAN JOSE"
+},
+{
+"ubigeo": "210213",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "SAN JUAN DE SALINAS"
+},
+{
+"ubigeo": "210214",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "SANTIAGO DE PUPUJA"
+},
+{
+"ubigeo": "210215",
+"department": "PUNO",
+"province": "AZANGARO",
+"district": "TIRAPATA"
+},
+{
+"ubigeo": "210301",
+"department": "PUNO",
+"province": "CARABAYA",
+"district": "MACUSANI"
+},
+{
+"ubigeo": "210302",
+"department": "PUNO",
+"province": "CARABAYA",
+"district": "AJOYANI"
+},
+{
+"ubigeo": "210303",
+"department": "PUNO",
+"province": "CARABAYA",
+"district": "AYAPATA"
+},
+{
+"ubigeo": "210304",
+"department": "PUNO",
+"province": "CARABAYA",
+"district": "COASA"
+},
+{
+"ubigeo": "210305",
+"department": "PUNO",
+"province": "CARABAYA",
+"district": "CORANI"
+},
+{
+"ubigeo": "210306",
+"department": "PUNO",
+"province": "CARABAYA",
+"district": "CRUCERO"
+},
+{
+"ubigeo": "210307",
+"department": "PUNO",
+"province": "CARABAYA",
+"district": "ITUATA"
+},
+{
+"ubigeo": "210308",
+"department": "PUNO",
+"province": "CARABAYA",
+"district": "OLLACHEA"
+},
+{
+"ubigeo": "210309",
+"department": "PUNO",
+"province": "CARABAYA",
+"district": "SAN GABAN"
+},
+{
+"ubigeo": "210310",
+"department": "PUNO",
+"province": "CARABAYA",
+"district": "USICAYOS"
+},
+{
+"ubigeo": "210401",
+"department": "PUNO",
+"province": "CHUCUITO",
+"district": "JULI"
+},
+{
+"ubigeo": "210402",
+"department": "PUNO",
+"province": "CHUCUITO",
+"district": "DESAGUADERO"
+},
+{
+"ubigeo": "210403",
+"department": "PUNO",
+"province": "CHUCUITO",
+"district": "HUACULLANI"
+},
+{
+"ubigeo": "210404",
+"department": "PUNO",
+"province": "CHUCUITO",
+"district": "KELLUYO"
+},
+{
+"ubigeo": "210405",
+"department": "PUNO",
+"province": "CHUCUITO",
+"district": "PISACOMA"
+},
+{
+"ubigeo": "210406",
+"department": "PUNO",
+"province": "CHUCUITO",
+"district": "POMATA"
+},
+{
+"ubigeo": "210407",
+"department": "PUNO",
+"province": "CHUCUITO",
+"district": "ZEPITA"
+},
+{
+"ubigeo": "210501",
+"department": "PUNO",
+"province": "EL COLLAO",
+"district": "ILAVE"
+},
+{
+"ubigeo": "210502",
+"department": "PUNO",
+"province": "EL COLLAO",
+"district": "CAPAZO"
+},
+{
+"ubigeo": "210503",
+"department": "PUNO",
+"province": "EL COLLAO",
+"district": "PILCUYO"
+},
+{
+"ubigeo": "210504",
+"department": "PUNO",
+"province": "EL COLLAO",
+"district": "SANTA ROSA"
+},
+{
+"ubigeo": "210505",
+"department": "PUNO",
+"province": "EL COLLAO",
+"district": "CONDURIRI"
+},
+{
+"ubigeo": "210601",
+"department": "PUNO",
+"province": "HUANCANE",
+"district": "HUANCANE"
+},
+{
+"ubigeo": "210602",
+"department": "PUNO",
+"province": "HUANCANE",
+"district": "COJATA"
+},
+{
+"ubigeo": "210603",
+"department": "PUNO",
+"province": "HUANCANE",
+"district": "HUATASANI"
+},
+{
+"ubigeo": "210604",
+"department": "PUNO",
+"province": "HUANCANE",
+"district": "INCHUPALLA"
+},
+{
+"ubigeo": "210605",
+"department": "PUNO",
+"province": "HUANCANE",
+"district": "PUSI"
+},
+{
+"ubigeo": "210606",
+"department": "PUNO",
+"province": "HUANCANE",
+"district": "ROSASPATA"
+},
+{
+"ubigeo": "210607",
+"department": "PUNO",
+"province": "HUANCANE",
+"district": "TARACO"
+},
+{
+"ubigeo": "210608",
+"department": "PUNO",
+"province": "HUANCANE",
+"district": "VILQUE CHICO"
+},
+{
+"ubigeo": "210701",
+"department": "PUNO",
+"province": "LAMPA",
+"district": "LAMPA"
+},
+{
+"ubigeo": "210702",
+"department": "PUNO",
+"province": "LAMPA",
+"district": "CABANILLA"
+},
+{
+"ubigeo": "210703",
+"department": "PUNO",
+"province": "LAMPA",
+"district": "CALAPUJA"
+},
+{
+"ubigeo": "210704",
+"department": "PUNO",
+"province": "LAMPA",
+"district": "NICASIO"
+},
+{
+"ubigeo": "210705",
+"department": "PUNO",
+"province": "LAMPA",
+"district": "OCUVIRI"
+},
+{
+"ubigeo": "210706",
+"department": "PUNO",
+"province": "LAMPA",
+"district": "PALCA"
+},
+{
+"ubigeo": "210707",
+"department": "PUNO",
+"province": "LAMPA",
+"district": "PARATIA"
+},
+{
+"ubigeo": "210708",
+"department": "PUNO",
+"province": "LAMPA",
+"district": "PUCARA"
+},
+{
+"ubigeo": "210709",
+"department": "PUNO",
+"province": "LAMPA",
+"district": "SANTA LUCIA"
+},
+{
+"ubigeo": "210710",
+"department": "PUNO",
+"province": "LAMPA",
+"district": "VILAVILA"
+},
+{
+"ubigeo": "210801",
+"department": "PUNO",
+"province": "MELGAR",
+"district": "AYAVIRI"
+},
+{
+"ubigeo": "210802",
+"department": "PUNO",
+"province": "MELGAR",
+"district": "ANTAUTA"
+},
+{
+"ubigeo": "210803",
+"department": "PUNO",
+"province": "MELGAR",
+"district": "CUPI"
+},
+{
+"ubigeo": "210804",
+"department": "PUNO",
+"province": "MELGAR",
+"district": "LLALLI"
+},
+{
+"ubigeo": "210805",
+"department": "PUNO",
+"province": "MELGAR",
+"district": "MACARI"
+},
+{
+"ubigeo": "210806",
+"department": "PUNO",
+"province": "MELGAR",
+"district": "NUÑOA"
+},
+{
+"ubigeo": "210807",
+"department": "PUNO",
+"province": "MELGAR",
+"district": "ORURILLO"
+},
+{
+"ubigeo": "210808",
+"department": "PUNO",
+"province": "MELGAR",
+"district": "SANTA ROSA"
+},
+{
+"ubigeo": "210809",
+"department": "PUNO",
+"province": "MELGAR",
+"district": "UMACHIRI"
+},
+{
+"ubigeo": "210901",
+"department": "PUNO",
+"province": "MOHO",
+"district": "MOHO"
+},
+{
+"ubigeo": "210902",
+"department": "PUNO",
+"province": "MOHO",
+"district": "CONIMA"
+},
+{
+"ubigeo": "210903",
+"department": "PUNO",
+"province": "MOHO",
+"district": "HUAYRAPATA"
+},
+{
+"ubigeo": "210904",
+"department": "PUNO",
+"province": "MOHO",
+"district": "TILALI"
+},
+{
+"ubigeo": "211001",
+"department": "PUNO",
+"province": "SAN ANTONIO DE PUTINA",
+"district": "PUTINA"
+},
+{
+"ubigeo": "211002",
+"department": "PUNO",
+"province": "SAN ANTONIO DE PUTINA",
+"district": "ANANEA"
+},
+{
+"ubigeo": "211003",
+"department": "PUNO",
+"province": "SAN ANTONIO DE PUTINA",
+"district": "PEDRO VILCA APAZA"
+},
+{
+"ubigeo": "211004",
+"department": "PUNO",
+"province": "SAN ANTONIO DE PUTINA",
+"district": "QUILCAPUNCU"
+},
+{
+"ubigeo": "211005",
+"department": "PUNO",
+"province": "SAN ANTONIO DE PUTINA",
+"district": "SINA"
+},
+{
+"ubigeo": "211101",
+"department": "PUNO",
+"province": "SAN ROMAN",
+"district": "JULIACA"
+},
+{
+"ubigeo": "211102",
+"department": "PUNO",
+"province": "SAN ROMAN",
+"district": "CABANA"
+},
+{
+"ubigeo": "211103",
+"department": "PUNO",
+"province": "SAN ROMAN",
+"district": "CABANILLAS"
+},
+{
+"ubigeo": "211104",
+"department": "PUNO",
+"province": "SAN ROMAN",
+"district": "CARACOTO"
+},
+{
+"ubigeo": "211105",
+"department": "PUNO",
+"province": "SAN ROMAN",
+"district": "SAN MIGUEL"
+},
+{
+"ubigeo": "211201",
+"department": "PUNO",
+"province": "SANDIA",
+"district": "SANDIA"
+},
+{
+"ubigeo": "211202",
+"department": "PUNO",
+"province": "SANDIA",
+"district": "CUYOCUYO"
+},
+{
+"ubigeo": "211203",
+"department": "PUNO",
+"province": "SANDIA",
+"district": "LIMBANI"
+},
+{
+"ubigeo": "211204",
+"department": "PUNO",
+"province": "SANDIA",
+"district": "PATAMBUCO"
+},
+{
+"ubigeo": "211205",
+"department": "PUNO",
+"province": "SANDIA",
+"district": "PHARA"
+},
+{
+"ubigeo": "211206",
+"department": "PUNO",
+"province": "SANDIA",
+"district": "QUIACA"
+},
+{
+"ubigeo": "211207",
+"department": "PUNO",
+"province": "SANDIA",
+"district": "SAN JUAN DEL ORO"
+},
+{
+"ubigeo": "211208",
+"department": "PUNO",
+"province": "SANDIA",
+"district": "YANAHUAYA"
+},
+{
+"ubigeo": "211209",
+"department": "PUNO",
+"province": "SANDIA",
+"district": "ALTO INAMBARI"
+},
+{
+"ubigeo": "211210",
+"department": "PUNO",
+"province": "SANDIA",
+"district": "SAN PEDRO DE PUTINA PUNCO"
+},
+{
+"ubigeo": "211301",
+"department": "PUNO",
+"province": "YUNGUYO",
+"district": "YUNGUYO"
+},
+{
+"ubigeo": "211302",
+"department": "PUNO",
+"province": "YUNGUYO",
+"district": "ANAPIA"
+},
+{
+"ubigeo": "211303",
+"department": "PUNO",
+"province": "YUNGUYO",
+"district": "COPANI"
+},
+{
+"ubigeo": "211304",
+"department": "PUNO",
+"province": "YUNGUYO",
+"district": "CUTURAPI"
+},
+{
+"ubigeo": "211305",
+"department": "PUNO",
+"province": "YUNGUYO",
+"district": "OLLARAYA"
+},
+{
+"ubigeo": "211306",
+"department": "PUNO",
+"province": "YUNGUYO",
+"district": "TINICACHI"
+},
+{
+"ubigeo": "211307",
+"department": "PUNO",
+"province": "YUNGUYO",
+"district": "UNICACHI"
+},
+{
+"ubigeo": "220101",
+"department": "SAN MARTÍN",
+"province": "MOYOBAMBA",
+"district": "MOYOBAMBA"
+},
+{
+"ubigeo": "220102",
+"department": "SAN MARTÍN",
+"province": "MOYOBAMBA",
+"district": "CALZADA"
+},
+{
+"ubigeo": "220103",
+"department": "SAN MARTÍN",
+"province": "MOYOBAMBA",
+"district": "HABANA"
+},
+{
+"ubigeo": "220104",
+"department": "SAN MARTÍN",
+"province": "MOYOBAMBA",
+"district": "JEPELACIO"
+},
+{
+"ubigeo": "220105",
+"department": "SAN MARTÍN",
+"province": "MOYOBAMBA",
+"district": "SORITOR"
+},
+{
+"ubigeo": "220106",
+"department": "SAN MARTÍN",
+"province": "MOYOBAMBA",
+"district": "YANTALO"
+},
+{
+"ubigeo": "220201",
+"department": "SAN MARTÍN",
+"province": "BELLAVISTA",
+"district": "BELLAVISTA"
+},
+{
+"ubigeo": "220202",
+"department": "SAN MARTÍN",
+"province": "BELLAVISTA",
+"district": "ALTO BIAVO"
+},
+{
+"ubigeo": "220203",
+"department": "SAN MARTÍN",
+"province": "BELLAVISTA",
+"district": "BAJO BIAVO"
+},
+{
+"ubigeo": "220204",
+"department": "SAN MARTÍN",
+"province": "BELLAVISTA",
+"district": "HUALLAGA"
+},
+{
+"ubigeo": "220205",
+"department": "SAN MARTÍN",
+"province": "BELLAVISTA",
+"district": "SAN PABLO"
+},
+{
+"ubigeo": "220206",
+"department": "SAN MARTÍN",
+"province": "BELLAVISTA",
+"district": "SAN RAFAEL"
+},
+{
+"ubigeo": "220301",
+"department": "SAN MARTÍN",
+"province": "EL DORADO",
+"district": "SAN JOSE DE SISA"
+},
+{
+"ubigeo": "220302",
+"department": "SAN MARTÍN",
+"province": "EL DORADO",
+"district": "AGUA BLANCA"
+},
+{
+"ubigeo": "220303",
+"department": "SAN MARTÍN",
+"province": "EL DORADO",
+"district": "SAN MARTIN"
+},
+{
+"ubigeo": "220304",
+"department": "SAN MARTÍN",
+"province": "EL DORADO",
+"district": "SANTA ROSA"
+},
+{
+"ubigeo": "220305",
+"department": "SAN MARTÍN",
+"province": "EL DORADO",
+"district": "SHATOJA"
+},
+{
+"ubigeo": "220401",
+"department": "SAN MARTÍN",
+"province": "HUALLAGA",
+"district": "SAPOSOA"
+},
+{
+"ubigeo": "220402",
+"department": "SAN MARTÍN",
+"province": "HUALLAGA",
+"district": "ALTO SAPOSOA"
+},
+{
+"ubigeo": "220403",
+"department": "SAN MARTÍN",
+"province": "HUALLAGA",
+"district": "EL ESLABON"
+},
+{
+"ubigeo": "220404",
+"department": "SAN MARTÍN",
+"province": "HUALLAGA",
+"district": "PISCOYACU"
+},
+{
+"ubigeo": "220405",
+"department": "SAN MARTÍN",
+"province": "HUALLAGA",
+"district": "SACANCHE"
+},
+{
+"ubigeo": "220406",
+"department": "SAN MARTÍN",
+"province": "HUALLAGA",
+"district": "TINGO DE SAPOSOA"
+},
+{
+"ubigeo": "220501",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "LAMAS"
+},
+{
+"ubigeo": "220502",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "ALONSO DE ALVARADO"
+},
+{
+"ubigeo": "220503",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "BARRANQUITA"
+},
+{
+"ubigeo": "220504",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "CAYNARACHI"
+},
+{
+"ubigeo": "220505",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "CUÑUMBUQUI"
+},
+{
+"ubigeo": "220506",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "PINTO RECODO"
+},
+{
+"ubigeo": "220507",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "RUMISAPA"
+},
+{
+"ubigeo": "220508",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "SAN ROQUE DE CUMBAZA"
+},
+{
+"ubigeo": "220509",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "SHANAO"
+},
+{
+"ubigeo": "220510",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "TABALOSOS"
+},
+{
+"ubigeo": "220511",
+"department": "SAN MARTÍN",
+"province": "LAMAS",
+"district": "ZAPATERO"
+},
+{
+"ubigeo": "220601",
+"department": "SAN MARTÍN",
+"province": "MARISCAL CACERES",
+"district": "JUANJUI"
+},
+{
+"ubigeo": "220602",
+"department": "SAN MARTÍN",
+"province": "MARISCAL CACERES",
+"district": "CAMPANILLA"
+},
+{
+"ubigeo": "220603",
+"department": "SAN MARTÍN",
+"province": "MARISCAL CACERES",
+"district": "HUICUNGO"
+},
+{
+"ubigeo": "220604",
+"department": "SAN MARTÍN",
+"province": "MARISCAL CACERES",
+"district": "PACHIZA"
+},
+{
+"ubigeo": "220605",
+"department": "SAN MARTÍN",
+"province": "MARISCAL CACERES",
+"district": "PAJARILLO"
+},
+{
+"ubigeo": "220701",
+"department": "SAN MARTÍN",
+"province": "PICOTA",
+"district": "PICOTA"
+},
+{
+"ubigeo": "220702",
+"department": "SAN MARTÍN",
+"province": "PICOTA",
+"district": "BUENOS AIRES"
+},
+{
+"ubigeo": "220703",
+"department": "SAN MARTÍN",
+"province": "PICOTA",
+"district": "CASPISAPA"
+},
+{
+"ubigeo": "220704",
+"department": "SAN MARTÍN",
+"province": "PICOTA",
+"district": "PILLUANA"
+},
+{
+"ubigeo": "220705",
+"department": "SAN MARTÍN",
+"province": "PICOTA",
+"district": "PUCACACA"
+},
+{
+"ubigeo": "220706",
+"department": "SAN MARTÍN",
+"province": "PICOTA",
+"district": "SAN CRISTOBAL"
+},
+{
+"ubigeo": "220707",
+"department": "SAN MARTÍN",
+"province": "PICOTA",
+"district": "SAN HILARION"
+},
+{
+"ubigeo": "220708",
+"department": "SAN MARTÍN",
+"province": "PICOTA",
+"district": "SHAMBOYACU"
+},
+{
+"ubigeo": "220709",
+"department": "SAN MARTÍN",
+"province": "PICOTA",
+"district": "TINGO DE PONASA"
+},
+{
+"ubigeo": "220710",
+"department": "SAN MARTÍN",
+"province": "PICOTA",
+"district": "TRES UNIDOS"
+},
+{
+"ubigeo": "220801",
+"department": "SAN MARTÍN",
+"province": "RIOJA",
+"district": "RIOJA"
+},
+{
+"ubigeo": "220802",
+"department": "SAN MARTÍN",
+"province": "RIOJA",
+"district": "AWAJUN"
+},
+{
+"ubigeo": "220803",
+"department": "SAN MARTÍN",
+"province": "RIOJA",
+"district": "ELIAS SOPLIN VARGAS"
+},
+{
+"ubigeo": "220804",
+"department": "SAN MARTÍN",
+"province": "RIOJA",
+"district": "NUEVA CAJAMARCA"
+},
+{
+"ubigeo": "220805",
+"department": "SAN MARTÍN",
+"province": "RIOJA",
+"district": "PARDO MIGUEL"
+},
+{
+"ubigeo": "220806",
+"department": "SAN MARTÍN",
+"province": "RIOJA",
+"district": "POSIC"
+},
+{
+"ubigeo": "220807",
+"department": "SAN MARTÍN",
+"province": "RIOJA",
+"district": "SAN FERNANDO"
+},
+{
+"ubigeo": "220808",
+"department": "SAN MARTÍN",
+"province": "RIOJA",
+"district": "YORONGOS"
+},
+{
+"ubigeo": "220809",
+"department": "SAN MARTÍN",
+"province": "RIOJA",
+"district": "YURACYACU"
+},
+{
+"ubigeo": "220901",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "TARAPOTO"
+},
+{
+"ubigeo": "220902",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "ALBERTO LEVEAU"
+},
+{
+"ubigeo": "220903",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "CACATACHI"
+},
+{
+"ubigeo": "220904",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "CHAZUTA"
+},
+{
+"ubigeo": "220905",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "CHIPURANA"
+},
+{
+"ubigeo": "220906",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "EL PORVENIR"
+},
+{
+"ubigeo": "220907",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "HUIMBAYOC"
+},
+{
+"ubigeo": "220908",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "JUAN GUERRA"
+},
+{
+"ubigeo": "220909",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "LA BANDA DE SHILCAYO"
+},
+{
+"ubigeo": "220910",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "MORALES"
+},
+{
+"ubigeo": "220911",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "PAPAPLAYA"
+},
+{
+"ubigeo": "220912",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "SAN ANTONIO"
+},
+{
+"ubigeo": "220913",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "SAUCE"
+},
+{
+"ubigeo": "220914",
+"department": "SAN MARTÍN",
+"province": "SAN MARTIN",
+"district": "SHAPAJA"
+},
+{
+"ubigeo": "221001",
+"department": "SAN MARTÍN",
+"province": "TOCACHE",
+"district": "TOCACHE 3/"
+},
+{
+"ubigeo": "221002",
+"department": "SAN MARTÍN",
+"province": "TOCACHE",
+"district": "NUEVO PROGRESO"
+},
+{
+"ubigeo": "221003",
+"department": "SAN MARTÍN",
+"province": "TOCACHE",
+"district": "POLVORA"
+},
+{
+"ubigeo": "221004",
+"department": "SAN MARTÍN",
+"province": "TOCACHE",
+"district": "SHUNTE"
+},
+{
+"ubigeo": "221005",
+"department": "SAN MARTÍN",
+"province": "TOCACHE",
+"district": "UCHIZA 3/"
+},
+{
+"ubigeo": "221006",
+"department": "SAN MARTÍN",
+"province": "TOCACHE",
+"district": "SANTA LUCIA 3/"
+},
+{
+"ubigeo": "230101",
+"department": "TACNA",
+"province": "TACNA",
+"district": "TACNA"
+},
+{
+"ubigeo": "230102",
+"department": "TACNA",
+"province": "TACNA",
+"district": "ALTO DE LA ALIANZA"
+},
+{
+"ubigeo": "230103",
+"department": "TACNA",
+"province": "TACNA",
+"district": "CALANA"
+},
+{
+"ubigeo": "230104",
+"department": "TACNA",
+"province": "TACNA",
+"district": "CIUDAD NUEVA"
+},
+{
+"ubigeo": "230105",
+"department": "TACNA",
+"province": "TACNA",
+"district": "INCLAN"
+},
+{
+"ubigeo": "230106",
+"department": "TACNA",
+"province": "TACNA",
+"district": "PACHIA"
+},
+{
+"ubigeo": "230107",
+"department": "TACNA",
+"province": "TACNA",
+"district": "PALCA"
+},
+{
+"ubigeo": "230108",
+"department": "TACNA",
+"province": "TACNA",
+"district": "POCOLLAY"
+},
+{
+"ubigeo": "230109",
+"department": "TACNA",
+"province": "TACNA",
+"district": "SAMA"
+},
+{
+"ubigeo": "230110",
+"department": "TACNA",
+"province": "TACNA",
+"district": "CORONEL GREGORIO ALBARRACIN LANCHIPA"
+},
+{
+"ubigeo": "230111",
+"department": "TACNA",
+"province": "TACNA",
+"district": "LA YARADA LOS PALOS"
+},
+{
+"ubigeo": "230201",
+"department": "TACNA",
+"province": "CANDARAVE",
+"district": "CANDARAVE"
+},
+{
+"ubigeo": "230202",
+"department": "TACNA",
+"province": "CANDARAVE",
+"district": "CAIRANI"
+},
+{
+"ubigeo": "230203",
+"department": "TACNA",
+"province": "CANDARAVE",
+"district": "CAMILACA"
+},
+{
+"ubigeo": "230204",
+"department": "TACNA",
+"province": "CANDARAVE",
+"district": "CURIBAYA"
+},
+{
+"ubigeo": "230205",
+"department": "TACNA",
+"province": "CANDARAVE",
+"district": "HUANUARA"
+},
+{
+"ubigeo": "230206",
+"department": "TACNA",
+"province": "CANDARAVE",
+"district": "QUILAHUANI"
+},
+{
+"ubigeo": "230301",
+"department": "TACNA",
+"province": "JORGE BASADRE",
+"district": "LOCUMBA"
+},
+{
+"ubigeo": "230302",
+"department": "TACNA",
+"province": "JORGE BASADRE",
+"district": "ILABAYA"
+},
+{
+"ubigeo": "230303",
+"department": "TACNA",
+"province": "JORGE BASADRE",
+"district": "ITE"
+},
+{
+"ubigeo": "230401",
+"department": "TACNA",
+"province": "TARATA",
+"district": "TARATA"
+},
+{
+"ubigeo": "230402",
+"department": "TACNA",
+"province": "TARATA",
+"district": "HÉROES ALBARRACÍN"
+},
+{
+"ubigeo": "230403",
+"department": "TACNA",
+"province": "TARATA",
+"district": "ESTIQUE"
+},
+{
+"ubigeo": "230404",
+"department": "TACNA",
+"province": "TARATA",
+"district": "ESTIQUE-PAMPA"
+},
+{
+"ubigeo": "230405",
+"department": "TACNA",
+"province": "TARATA",
+"district": "SITAJARA"
+},
+{
+"ubigeo": "230406",
+"department": "TACNA",
+"province": "TARATA",
+"district": "SUSAPAYA"
+},
+{
+"ubigeo": "230407",
+"department": "TACNA",
+"province": "TARATA",
+"district": "TARUCACHI"
+},
+{
+"ubigeo": "230408",
+"department": "TACNA",
+"province": "TARATA",
+"district": "TICACO"
+},
+{
+"ubigeo": "240101",
+"department": "TUMBES",
+"province": "TUMBES",
+"district": "TUMBES"
+},
+{
+"ubigeo": "240102",
+"department": "TUMBES",
+"province": "TUMBES",
+"district": "CORRALES"
+},
+{
+"ubigeo": "240103",
+"department": "TUMBES",
+"province": "TUMBES",
+"district": "LA CRUZ"
+},
+{
+"ubigeo": "240104",
+"department": "TUMBES",
+"province": "TUMBES",
+"district": "PAMPAS DE HOSPITAL"
+},
+{
+"ubigeo": "240105",
+"department": "TUMBES",
+"province": "TUMBES",
+"district": "SAN JACINTO"
+},
+{
+"ubigeo": "240106",
+"department": "TUMBES",
+"province": "TUMBES",
+"district": "SAN JUAN DE LA VIRGEN"
+},
+{
+"ubigeo": "240201",
+"department": "TUMBES",
+"province": "CONTRALMIRANTE VILLAR",
+"district": "ZORRITOS"
+},
+{
+"ubigeo": "240202",
+"department": "TUMBES",
+"province": "CONTRALMIRANTE VILLAR",
+"district": "CASITAS"
+},
+{
+"ubigeo": "240203",
+"department": "TUMBES",
+"province": "CONTRALMIRANTE VILLAR",
+"district": "CANOAS DE PUNTA SAL"
+},
+{
+"ubigeo": "240301",
+"department": "TUMBES",
+"province": "ZARUMILLA",
+"district": "ZARUMILLA"
+},
+{
+"ubigeo": "240302",
+"department": "TUMBES",
+"province": "ZARUMILLA",
+"district": "AGUAS VERDES"
+},
+{
+"ubigeo": "240303",
+"department": "TUMBES",
+"province": "ZARUMILLA",
+"district": "MATAPALO"
+},
+{
+"ubigeo": "240304",
+"department": "TUMBES",
+"province": "ZARUMILLA",
+"district": "PAPAYAL"
+},
+{
+"ubigeo": "250101",
+"department": "UCAYALI",
+"province": "CORONEL PORTILLO",
+"district": "CALLERIA"
+},
+{
+"ubigeo": "250102",
+"department": "UCAYALI",
+"province": "CORONEL PORTILLO",
+"district": "CAMPOVERDE"
+},
+{
+"ubigeo": "250103",
+"department": "UCAYALI",
+"province": "CORONEL PORTILLO",
+"district": "IPARIA"
+},
+{
+"ubigeo": "250104",
+"department": "UCAYALI",
+"province": "CORONEL PORTILLO",
+"district": "MASISEA"
+},
+{
+"ubigeo": "250105",
+"department": "UCAYALI",
+"province": "CORONEL PORTILLO",
+"district": "YARINACOCHA"
+},
+{
+"ubigeo": "250106",
+"department": "UCAYALI",
+"province": "CORONEL PORTILLO",
+"district": "NUEVA REQUENA"
+},
+{
+"ubigeo": "250107",
+"department": "UCAYALI",
+"province": "CORONEL PORTILLO",
+"district": "MANANTAY"
+},
+{
+"ubigeo": "250201",
+"department": "UCAYALI",
+"province": "ATALAYA",
+"district": "RAIMONDI"
+},
+{
+"ubigeo": "250202",
+"department": "UCAYALI",
+"province": "ATALAYA",
+"district": "SEPAHUA"
+},
+{
+"ubigeo": "250203",
+"department": "UCAYALI",
+"province": "ATALAYA",
+"district": "TAHUANIA"
+},
+{
+"ubigeo": "250204",
+"department": "UCAYALI",
+"province": "ATALAYA",
+"district": "YURUA"
+},
+{
+"ubigeo": "250301",
+"department": "UCAYALI",
+"province": "PADRE ABAD",
+"district": "PADRE ABAD 6/ 11/"
+},
+{
+"ubigeo": "250302",
+"department": "UCAYALI",
+"province": "PADRE ABAD",
+"district": "IRAZOLA"
+},
+{
+"ubigeo": "250303",
+"department": "UCAYALI",
+"province": "PADRE ABAD",
+"district": "CURIMANA"
+},
+{
+"ubigeo": "250304",
+"department": "UCAYALI",
+"province": "PADRE ABAD",
+"district": "NESHUYA"
+},
+{
+"ubigeo": "250305",
+"department": "UCAYALI",
+"province": "PADRE ABAD",
+"district": "ALEXANDER VON HUMBOLDT"
+},
+{
+"ubigeo": "250306",
+"department": "UCAYALI",
+"province": "PADRE ABAD",
+"district": "HUIPOCA 6/"
+},
+{
+"ubigeo": "250307",
+"department": "UCAYALI",
+"province": "PADRE ABAD",
+"district": "BOQUERON 11/"
+},
+{
+"ubigeo": "250401",
+"department": "UCAYALI",
+"province": "PURÚS",
+"district": "PURÚS"
+}
+]

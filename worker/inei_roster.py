@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import unicodedata
 from pathlib import Path
@@ -76,7 +77,45 @@ def load_roster(path: Path) -> dict:
     return index_rows(districts_out)
 
 
+ALIASES_VERSION = "2026-12-28"
+DEFAULT_ALIASES = Path(__file__).with_name("sala_aliases.csv")
+
+
+def load_aliases(path: Path | None = None) -> dict[tuple[str, str, str], str]:
+    """Load the hand-reviewed Sala name aliases. Keys are folded dep, prov, name."""
+    source = path or DEFAULT_ALIASES
+    aliases = {}
+    with source.open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            key = (fold(row["dep"]), fold(row["prov"]), fold(row["nombre_sala"]))
+            if key in aliases and aliases[key] != row["ubigeo"]:
+                raise ValueError(f"ambiguous alias {key}")
+            aliases[key] = row["ubigeo"]
+    return aliases
+
+
+def attach_aliases(roster: dict, aliases: dict | None = None) -> dict:
+    roster = dict(roster)
+    roster["aliases"] = aliases if aliases is not None else load_aliases()
+    roster["aliases_version"] = ALIASES_VERSION
+    return roster
+
+
 def match_district(roster: dict, department: str, district: str, province: str | None = None) -> str | None:
+    aliases = roster.get("aliases") or {}
+    if province:
+        alias = aliases.get((fold(department), fold(province), fold(district)))
+        if alias:
+            return alias
+    loose = [
+        ubigeo
+        for (dep, _prov, name), ubigeo in aliases.items()
+        if dep == fold(department) and name == fold(district)
+    ]
+    if len(set(loose)) == 1:
+        return loose[0]
+    if len(set(loose)) > 1:
+        return None
     index = roster["index"]
     if province:
         hits = index.get((fold(department), fold(province), fold(district)), [])
