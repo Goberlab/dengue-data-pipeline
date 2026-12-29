@@ -696,3 +696,96 @@ def test_stale_archive_capture_emits_warning_without_new_timestamp(
     assert stale["available_at"] == _stamp().isoformat()
     meta = json.loads((staging / "release.json").read_bytes())
     assert meta["forecast_ready"] is True
+
+
+def test_republish_without_fingerprint_reaches_published(
+    tmp_path, paths, worker_mocks, monkeypatch, capsys
+):
+    from dengue_panel.manifest import issue_cutoff
+    from worker.daily_archive import archive_capture
+    from worker.fill import CLIMATE_RULES
+
+    issue = _issue()
+    year, week = int(issue[:4]), int(issue[-2:])
+    publish_base(tmp_path, forecast=True, districts=NATIONAL)
+    # The published pin has no climate fingerprint. The issued week is omitted.
+    forecast = tmp_path / "base-staging" / "forecast_inputs.parquet"
+    table = pq.read_table(forecast)
+    rows = table.to_pylist()
+    sample = dict(rows[-1])
+    for ubigeo in NATIONAL:
+        omitted = dict(sample, ubigeo=ubigeo, epi_year=year, epi_week=week)
+        for field in ("tmean", "tmin", "tmax", "humr", "ptot_era5", "era5_resolved_available_at"):
+            omitted[field] = None
+        omitted["era5_source_hashes"] = []
+        rows.append(omitted)
+    pq.write_table(
+        pa.Table.from_pylist(rows, schema=table.schema), forecast, compression="zstd"
+    )
+    meta = json.loads((tmp_path / "base-staging" / "release.json").read_text())
+    meta["files"]["forecast_inputs.parquet"] = hashlib.sha256(forecast.read_bytes()).hexdigest()
+    (tmp_path / "base-staging" / "release.json").write_text(json.dumps(meta))
+    previous = publish(tmp_path / "base-staging")
+
+    daily = tmp_path / "daily"
+    capture = live_capture(cut=49, actualizacion="2026-12-01")
+    capture.update(
+        source="observatorio",
+        quality_ok=True,
+        has_case_class=True,
+        fecha_corte="2026-12-12",
+        available_at=_stamp().isoformat(),
+        roster=NATIONAL,
+    )
+    archive_capture(daily, "observatorio", "2026-12-12", "20261216T120000Z", capture)
+    monkeypatch.setenv("DENGUE_PANEL_TOKEN", "test")
+    monkeypatch.setenv("DENGUE_ARCHIVE_TOKEN", "test")
+    monkeypatch.setenv("DENGUE_DAILY_CAPTURES", str(daily))
+    monkeypatch.setenv("DENGUE_STATE", str(tmp_path / "panel-state"))
+    (tmp_path / "panel-state").mkdir()
+    api = SimpleNamespace(repo="archive", api=lambda *a, **k: [], verify_private=lambda: None)
+    monkeypatch.setattr(panel, "GitHub", lambda *a, **k: api)
+    monkeypatch.setattr(panel, "Checkpoint", lambda *a, **k: worker_mocks)
+    monkeypatch.setattr(panel, "Archive", lambda *a, **k: object())
+    monkeypatch.setattr(panel.history, "complete", lambda *a, **k: False)
+
+    def filled(rows, roster, weights, cache, before, **kwargs):
+        panel.event("climate-fill", filled=len(rows), late_capture=0, skipped_late=0)
+        return rows
+
+    monkeypatch.setattr(panel, "fill_recent", filled)
+    monkeypatch.setattr(panel, "promote", lambda staging, base, upload=True: publish(staging).pin)
+    monkeypatch.setattr(
+        panel,
+        "sync",
+        lambda *a, **k: sync(offline=k.get("offline", False), cache=k.get("cache"), pin=k.get("pin")),
+    )
+
+    panel.refresh(tmp_path / "panel-state", tmp_path, datetime.now(UTC_TZ))
+    events = [
+        json.loads(line.split(" ", 1)[1])
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith("DENGUE_EVENT")
+    ]
+    states = [item["state"] for item in events]
+    assert "republish" in states
+    assert states.index("climate-fill") < states.index("live-checked") < states.index("published")
+    published = next(item for item in events if item["state"] == "published")
+    assert published["pin"] != previous.pin
+    assert published["issue"] == issue
+    assert (tmp_path / "panel-state" / "climate-fingerprint.json").is_file()
+    fingerprint = json.loads((tmp_path / "panel-state" / "climate-fingerprint.json").read_text())
+    assert fingerprint["rules"] == CLIMATE_RULES
+    assert issue_cutoff(issue)
+
+
+def test_publication_held_records_message_and_module(capsys):
+    try:
+        "2026-12-16".isoformat()
+    except AttributeError as exc:
+        panel.publication_held(exc)
+    held = json.loads(capsys.readouterr().out.split(" ", 1)[1])
+    assert held["state"] == "publication-held"
+    assert held["error"] == "AttributeError"
+    assert held["module"] == "builtins"
+    assert "isoformat" in held["message"]

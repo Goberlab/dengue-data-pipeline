@@ -67,6 +67,16 @@ def shadow_mode() -> bool:
     return os.environ.get("DENGUE_SHADOW_MODE") == "1"
 
 
+def capture_available_at(value) -> datetime:
+    """Daily captures store available_at as ISO text. Archive captures keep a datetime."""
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
+    if isinstance(value, str) and value:
+        parsed = datetime.fromisoformat(value)
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+    raise ValueError(f"Capture available_at is missing or invalid: {value!r}")
+
+
 def issue_at(instant: datetime) -> str:
     for year in (instant.year, instant.year - 1):
         for number in range(weeks(year), 0, -1):
@@ -188,6 +198,9 @@ def export(
             live.setdefault("source", "observatorio")
             live.setdefault("has_case_class", True)
             live.setdefault("cut_at", live.get("fecha_corte"))
+    if live is not None:
+        live = dict(live)
+        live["available_at"] = capture_available_at(live.get("available_at"))
     if live and live.get("actualizacion"):
         published = datetime.fromisoformat(live["actualizacion"]).date()
         age = gate.astimezone(UTC).date() - published
@@ -721,6 +734,20 @@ def run_daily(root: Path) -> dict | None:
         return None
 
 
+def publication_held(exc: BaseException) -> None:
+    match = re.search(r"HTTP (\d{3})", str(exc)) if isinstance(exc, FeedError) else None
+    stack = traceback.extract_tb(exc.__traceback__)
+    event(
+        "publication-held",
+        error=type(exc).__name__,
+        module=type(exc).__module__,
+        message=str(exc),
+        http_status=int(match[1]) if match else None,
+        operation=stack[-2].name if len(stack) > 1 else stack[-1].name,
+        line=stack[-2].lineno if len(stack) > 1 else stack[-1].lineno,
+    )
+
+
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description="Publish the national live panel.")
     parser.add_argument(
@@ -758,15 +785,7 @@ def main(argv: list[str] | None = None):
             failures += 1
             interval = backoff_seconds(failures)
         except Exception as exc:  # noqa: BLE001 - provider exceptions can include signed URLs
-            match = re.search(r"HTTP (\d{3})", str(exc)) if isinstance(exc, FeedError) else None
-            stack = traceback.extract_tb(exc.__traceback__)
-            event(
-                "publication-held",
-                error=type(exc).__name__,
-                http_status=int(match[1]) if match else None,
-                operation=stack[-2].name if len(stack) > 1 else stack[-1].name,
-                line=stack[-2].lineno if len(stack) > 1 else stack[-1].lineno,
-            )
+            publication_held(exc)
             failures += 1
             interval = backoff_seconds(failures)
         time.sleep(interval)
