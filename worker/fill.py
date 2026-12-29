@@ -27,6 +27,8 @@ from .archive import weeks
 from .weather import event
 
 UA = "Goberlab-dengue-data-pipeline/1"
+# Bump when a live fill may keep a week the previous rule omitted.
+CLIMATE_RULES = "live-late-fill-v2"
 OPEN_METEO = "https://archive-api.open-meteo.com/v1/archive"
 POWER = "https://power.larc.nasa.gov/api/temporal/daily/point"
 BATCH = 40

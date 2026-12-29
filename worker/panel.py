@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -40,7 +41,7 @@ from .history import CLOSED_AT, CLOSED_ID, national_closed_positives
 from .population import coverage as population_coverage
 from .population import issue_rows, load_districts
 from .population import locate as locate_population
-from .fill import fill_recent
+from .fill import CLIMATE_RULES, RECENT_DAYS, fill_recent
 from .precip import observations as chirps_observations
 from .weather import event, sha
 from .cache_files import clean_orphan_parts
@@ -421,6 +422,7 @@ def export(
         "national_weights": None if not weights_path else sha(weights_path),
         "population_release": None if not catalog else "inei-proyecciones-2018-2026",
         "weather": climate_stamps,
+        "climate_rules": CLIMATE_RULES,
         "closed_review": review_hash,
         "closed_sources": [r[-1] for r in history.FILES],
         "exports": files,
@@ -479,7 +481,103 @@ def promote(staging: Path, base: Build, *, upload=True):
         return result.pin
 
 
-def refresh(root: Path, climate: Path, now: datetime):
+def climate_fingerprint(base, issue: str) -> dict:
+    """Count published climate rows, omissions and late captures by epi-week."""
+    gate = issue_cutoff(issue)
+    horizon = gate.date() - timedelta(days=RECENT_DAYS)
+    weeks_seen: dict[str, dict] = {}
+    names = set(next(base.batches("forecast_inputs")).schema.names)
+    columns = [name for name in ("epi_year", "epi_week", "tmean", "climate_late_capture") if name in names]
+    for batch in base.batches("forecast_inputs", columns=columns):
+        for row in batch.to_pylist():
+            year, week = int(row["epi_year"]), int(row["epi_week"])
+            stop = cutoff(year, week)
+            if stop > gate or stop.date() < horizon:
+                continue
+            label = _week_label(year, week)
+            slot = weeks_seen.setdefault(
+                label,
+                {"rows": 0, "filled": 0, "null_tmean": 0, "late_capture": 0, "skipped_late": 0},
+            )
+            slot["rows"] += 1
+            if row.get("tmean") is None:
+                slot["null_tmean"] += 1
+                slot["skipped_late"] += 1
+            else:
+                slot["filled"] += 1
+            if row.get("climate_late_capture"):
+                slot["late_capture"] += 1
+    omitted = sorted(label for label, slot in weeks_seen.items() if slot["null_tmean"])
+    return {
+        "rules": CLIMATE_RULES,
+        "issue": issue,
+        "weeks": weeks_seen,
+        "omitted_weeks": omitted,
+    }
+
+
+def _read_json(path: Path) -> dict | None:
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text())
+
+
+def fingerprint_unchanged(root: Path, base, issue: str) -> bool:
+    """True when the published pin already records the current climate inputs."""
+    stored = _read_json(root / "climate-fingerprint.json")
+    if not stored or stored.get("pin") != base.pin or stored.get("rules") != CLIMATE_RULES:
+        return False
+    published = climate_fingerprint(base, issue)
+    return stored.get("weeks") == published["weeks"] and stored.get("issue") == issue
+
+
+def climate_needs_republish(root: Path, base, issue: str) -> bool:
+    """Republish when current rules can fill weeks the published pin omitted."""
+    if fingerprint_unchanged(root, base, issue):
+        return False
+    published = climate_fingerprint(base, issue)
+    stored = _read_json(root / "climate-fingerprint.json")
+    if stored and stored.get("rules") != CLIMATE_RULES:
+        return True
+    if stored and stored.get("pin") == base.pin and stored.get("rules") == CLIMATE_RULES:
+        return stored.get("weeks") != published["weeks"]
+    return bool(published["omitted_weeks"])
+
+
+def write_climate_fingerprint(root: Path, base, issue: str, pin: str) -> None:
+    payload = climate_fingerprint(base, issue)
+    payload["pin"] = pin
+    (root / "climate-fingerprint.json").write_text(json.dumps(payload, indent=2) + "\n")
+
+
+def force_issue_token(cli_issue: str | None = None) -> str | None:
+    raw = cli_issue or os.environ.get("DENGUE_FORCE_ISSUE")
+    if not raw:
+        return None
+    return raw.strip()
+
+
+def force_issue_requested(issue: str, token: str | None) -> bool:
+    if not token:
+        return False
+    requested = token.split("@", 1)[0]
+    if requested != issue:
+        event("force-issue-ignored", requested=requested, issue=issue)
+        return False
+    return True
+
+
+def force_republish(root: Path, base, issue: str, token: str | None) -> bool:
+    """Force a new pin only when the published climate fingerprint changed."""
+    if not force_issue_requested(issue, token):
+        return False
+    if fingerprint_unchanged(root, base, issue):
+        event("force-skipped: fingerprint unchanged", issue=issue, pin=base.pin)
+        return False
+    return True
+
+
+def refresh(root: Path, climate: Path, now: datetime, *, force_issue: str | None = None):
     # The caller holds the single publisher lock. A process killed mid-export
     # can leave an unpublished directory, but never a partially installed pin.
     for stale in root.glob(".panel-stage-*"):
@@ -545,6 +643,9 @@ def refresh(root: Path, climate: Path, now: datetime):
         if latest and latest.name != previous:
             report = json.loads(latest.read_text())
             needs_daily = report.get("primary_if_published") not in (None, "none")
+    token = force_issue_token(force_issue)
+    needs_climate = climate_needs_republish(root, base, issue)
+    forced = force_republish(root, base, issue, token)
     if (
         base.issue_week == issue
         and training_weather is None
@@ -552,9 +653,22 @@ def refresh(root: Path, climate: Path, now: datetime):
         and not needs_national
         and not needs_ready
         and not needs_daily
+        and not needs_climate
+        and not forced
     ):
-        event("up-to-date", issue=issue, pin=base.pin)
+        if not (root / "climate-fingerprint.json").is_file():
+            write_climate_fingerprint(root, base, issue, base.pin)
+        event("up-to-date", issue=issue, pin=base.pin, climate_rules=CLIMATE_RULES)
         return
+    if needs_climate or forced:
+        event(
+            "republish",
+            issue=issue,
+            pin=base.pin,
+            climate=needs_climate,
+            forced=forced,
+            climate_rules=CLIMATE_RULES,
+        )
     with tempfile.TemporaryDirectory(dir=root, prefix=".panel-stage-") as tmp:
         staging = Path(tmp)
         export(
@@ -564,6 +678,7 @@ def refresh(root: Path, climate: Path, now: datetime):
     installed = sync(FEED_URL, cache=cache)
     check(installed.pin == pin, "New release not visible to independent fetch")
     event("published", issue=issue, pin=pin, ready_for=installed.receipt()["ready_for"])
+    write_climate_fingerprint(root, installed, issue, pin)
     daily = daily_root()
     if daily and daily.is_dir():
         reports = sorted(daily.glob("daily-report-*.json"))
@@ -606,7 +721,13 @@ def run_daily(root: Path) -> dict | None:
         return None
 
 
-def main():
+def main(argv: list[str] | None = None):
+    parser = argparse.ArgumentParser(description="Publish the national live panel.")
+    parser.add_argument(
+        "--force-issue",
+        help="Re-export this issue week when its climate fingerprint changed. Also accepted as DENGUE_FORCE_ISSUE.",
+    )
+    args = parser.parse_args(argv)
     root = Path(os.environ.get("DENGUE_STATE", "/data/panel"))
     climate = Path(os.environ.get("DENGUE_WEATHER", "/data/weather"))
     root.mkdir(parents=True, exist_ok=True)
@@ -625,7 +746,7 @@ def main():
                     run_daily(root)
                     last_daily = datetime.now(UTC)
                 with storage.writing(root):
-                    refresh(root, climate, datetime.now(UTC))
+                    refresh(root, climate, datetime.now(UTC), force_issue=args.force_issue)
             if not national_ready:
                 failures += 1
                 interval = backoff_seconds(failures)

@@ -41,7 +41,7 @@ A live Playwright session still opens the Observatorio and the official `Descarg
 
 ## Daily run
 
-Infra schedules the browser capture. The panel worker does not start Chromium. On startup the panel may still read the Sala Diaria page for the cut. That page record has no national or department totals. It is stored as an attempt and never replaces a `quality_ok: true` capture of the same `fecha_corte`. If the capture service exits, the panel process stays up. The capture image installs the `dengue_panel` package the same way as the worker image, then runs as user `10001`. CI builds that image and runs `python -m worker.capture --help` with the network disabled.
+Infra schedules the browser capture. The panel worker does not start Chromium. On startup the panel may still read the Sala Diaria page for the cut. The first HTML carries `Corte diario` and leaves `#tab-kpi_row` empty. After the Shiny session renders, that block shows `Casos totales`. Department tables stay empty until the Indicadores tab is opened, so the page read is not a daily advance. It is stored as an attempt and never replaces a `quality_ok: true` capture of the same `fecha_corte`. If the page is empty or the cut selector is missing, the event records HTTP status, byte count and the selector that failed. If the capture service exits, the panel process stays up. The capture image installs the `dengue_panel` package the same way as the worker image, then runs as user `10001`. CI builds that image and runs `python -m worker.capture --help` with the network disabled.
 
 ```sh
 docker compose run --rm capture

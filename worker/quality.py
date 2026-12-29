@@ -21,6 +21,10 @@ def _sala_failures(capture: dict) -> list[str]:
     cut = capture.get("cut")
     if not (isinstance(cut, tuple) and len(cut) == 2):
         problems.append("missing cut week")
+    if capture.get("layer") == "page_cut":
+        # The initial HTML carries the cut. KPI totals render only after Shiny connects.
+        problems.append("page cut only: #tab-kpi_row is empty until the Shiny session renders")
+        return problems
     total = capture.get("national_total")
     if not isinstance(total, int) or total <= 0:
         problems.append("national total must be > 0")
