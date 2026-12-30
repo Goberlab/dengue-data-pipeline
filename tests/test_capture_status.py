@@ -1,6 +1,8 @@
 """Capture run status follows Sala Diaria. Observatorio errors are warnings."""
 
 import json
+import sys
+import types
 
 import pytest
 
@@ -215,7 +217,13 @@ def _install_browser_capture(monkeypatch, sala):
         stamps["n"] += 1
         return f"20270110T13000{stamps['n']}Z"
 
-    monkeypatch.setattr("playwright.sync_api.sync_playwright", lambda: _Playwright())
+    # The CI test job installs the worker extra, which does not include Playwright.
+    playwright = types.ModuleType("playwright")
+    sync_api = types.ModuleType("playwright.sync_api")
+    sync_api.sync_playwright = lambda: _Playwright()
+    playwright.sync_api = sync_api
+    monkeypatch.setitem(sys.modules, "playwright", playwright)
+    monkeypatch.setitem(sys.modules, "playwright.sync_api", sync_api)
     monkeypatch.setattr("worker.capture.connect", lambda page, url: None)
     monkeypatch.setattr("worker.capture._stamp", fake_stamp)
     monkeypatch.setattr("worker.capture.load_roster", lambda path: {})
