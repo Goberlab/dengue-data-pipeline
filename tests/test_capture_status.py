@@ -123,6 +123,21 @@ def test_sala_cut_older_than_one_day_alerts(tmp_path, capsys):
     assert '"reason": "sala-cut-stale"' in capsys.readouterr().out
 
 
+def test_busy_panel_lock_alerts_and_does_not_succeed(tmp_path, monkeypatch, capsys):
+    from worker.runtime import volume_lock
+
+    monkeypatch.setattr("worker.capture.LOCK_WAIT", 0.2)
+    root = tmp_path / "panel"
+    archive = root / "daily-archive"
+    archive.mkdir(parents=True)
+    with volume_lock(root, timeout=1):
+        code = main(["--archive", str(archive), "--roster", str(tmp_path / "roster.xlsx")])
+    out = capsys.readouterr().out
+    assert code == 2
+    assert '"state": "capture-alert"' in out
+    assert '"reason": "lock-busy"' in out
+
+
 def test_formato_cambiado_is_an_observatorio_warning():
     error = FormatoCambiado("observatorio", "expected sheet Distrito, got ['Pais']")
     sources = _sources("ok", "failed", type(error).__name__)

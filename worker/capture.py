@@ -329,6 +329,8 @@ def main(argv: list[str] | None = None) -> int:
 
 RETRY_ATTEMPTS = 3
 RETRY_PAUSE = 60
+# Panel refresh can hold the volume lock for more than 20 minutes.
+LOCK_WAIT = 40 * 60
 
 
 def run_once(archive: Path, roster: Path) -> int:
@@ -338,7 +340,7 @@ def run_once(archive: Path, roster: Path) -> int:
     event("capture-start", archive=str(archive))
     root = archive.parent if archive.name == "daily-archive" else archive
     try:
-        with volume_lock(root, timeout=120):
+        with volume_lock(root, timeout=LOCK_WAIT):
             code = 1
             for attempt in range(1, RETRY_ATTEMPTS + 1):
                 code = _capture_locked(archive, roster)
@@ -354,8 +356,8 @@ def run_once(archive: Path, roster: Path) -> int:
             check_sala_cut_age(archive)
             return code
     except LockBusy:
-        event("capture-overlap-skipped", archive=str(archive))
-        return 0
+        event("capture-alert", reason="lock-busy", waited_seconds=LOCK_WAIT, archive=str(archive))
+        return 2
 
 
 def check_sala_cut_age(archive: Path, now=None) -> dict | None:
@@ -395,9 +397,12 @@ def schedule_capture(archive: Path, roster: Path) -> int:
     while True:
         now = datetime.now(UTC)
         if capture_slot_due(now, last_run):
-            run_once(archive, roster)
-            last_run = now
-            marker.write_text(json.dumps({"last_run": last_run.isoformat()}) + "\n")
+            code = run_once(archive, roster)
+            if code == 2:
+                event("capture-slot-pending", reason="lock-busy")
+            else:
+                last_run = now
+                marker.write_text(json.dumps({"last_run": last_run.isoformat()}) + "\n")
         time.sleep(30)
     return 0
 

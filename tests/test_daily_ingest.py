@@ -83,6 +83,9 @@ def test_sala_quality_rejects_missing_cut_zero_total_and_unexcluded_department()
     reset = _sala_advance(national_total=0, fecha_corte="2027-01-03", cut=(2027, 1))
     reset["department_values"] = {name: 0 for name in reset["department_values"]}
     assert failures(reset) == []
+    later = _sala_advance(national_total=0, fecha_corte="2027-01-10", cut=(2027, 2))
+    later["department_values"] = {name: 0 for name in later["department_values"]}
+    assert any("national total" in item for item in failures(later))
     missing_reset = _sala_advance(national_total=0, fecha_corte="2027-01-03", cut=(2027, 1))
     missing_reset["department_values"] = dict(missing_reset["department_values"])
     missing_reset["department_status"] = dict(missing_reset["department_status"])
