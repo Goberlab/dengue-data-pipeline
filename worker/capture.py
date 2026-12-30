@@ -287,6 +287,23 @@ def note_sala_outcome(archive: Path, sala_succeeded: bool) -> dict:
     return state
 
 
+CAPTURE_SLOTS = ("08:30", "13:00")
+
+
+def capture_slot_due(now=None, last_run=None) -> bool:
+    """True once a Lima capture slot has passed and that slot has not run."""
+    from .runtime import lima_now
+
+    local = lima_now(now)
+    due = False
+    for raw in CAPTURE_SLOTS:
+        hour, minute = raw.split(":")
+        slot = local.replace(hour=int(hour), minute=int(minute), second=0, microsecond=0)
+        if local >= slot and (last_run is None or lima_now(last_run) < slot):
+            due = True
+    return due
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -299,11 +316,44 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path(os.environ.get("DENGUE_INEI_WORKBOOK", "/data/panel/national/inei-population.xlsx")),
     )
+    parser.add_argument(
+        "--schedule",
+        action="store_true",
+        help="Stay up and capture at 08:30 and 13:00 America/Lima.",
+    )
     args = parser.parse_args(argv)
-    args.archive.mkdir(parents=True, exist_ok=True)
-    event("capture-start", archive=str(args.archive))
+    if args.schedule:
+        return schedule_capture(args.archive, args.roster)
+    return run_once(args.archive, args.roster)
+
+
+def run_once(archive: Path, roster: Path) -> int:
+    from .runtime import volume_lock
+
+    archive.mkdir(parents=True, exist_ok=True)
+    event("capture-start", archive=str(archive))
+    root = archive.parent if archive.name == "daily-archive" else archive
+    with volume_lock(root, timeout=120):
+        return _capture_locked(archive, roster)
+
+
+def schedule_capture(archive: Path, roster: Path) -> int:
+    import time
+    from datetime import UTC, datetime
+
+    last_run = None
+    event("capture-schedule", slots=list(CAPTURE_SLOTS), tz="America/Lima")
+    while True:
+        if capture_slot_due(datetime.now(UTC), last_run):
+            run_once(archive, roster)
+            last_run = datetime.now(UTC)
+        time.sleep(30)
+    return 0
+
+
+def _capture_locked(archive: Path, roster: Path) -> int:
     try:
-        report = run_capture(args.archive, args.roster)
+        report = run_capture(archive, roster)
     except Exception as exc:  # noqa: BLE001
         event("capture-failed", error=type(exc).__name__, message=str(exc))
         print(json.dumps({"status": "failed", "error": type(exc).__name__, "message": str(exc)}))

@@ -124,6 +124,15 @@ def run_fixtures(fixtures: Path, archive_root: Path) -> dict:
     return _finish(archive_root, stamp, report)
 
 
+def latest_sala_advance(archive_root: Path) -> dict | None:
+    from .daily_archive import latest_accepted
+
+    capture = latest_accepted(archive_root, "sala_diaria")
+    if capture and capture.get("quality_ok") and capture.get("layer") == "daily_advance":
+        return capture
+    return None
+
+
 def run_live(archive_root: Path, *, pages: dict[str, str] | None = None) -> dict:
     """Download live cut pages. Tests pass pages= to avoid the network."""
     stamp = _stamp()
@@ -160,6 +169,20 @@ def run_live(archive_root: Path, *, pages: dict[str, str] | None = None) -> dict
         event(
             "daily-quality-held",
             sources={name: report["sources"].get(name, {}).get("problems") for name in report["sources"]},
+        )
+    sala = latest_sala_advance(archive_root)
+    if sala is None:
+        event("daily-sala-missing", archive=str(archive_root))
+    else:
+        report["sala_advance"] = {
+            "fecha_corte": sala.get("fecha_corte"),
+            "national_total": sala.get("national_total"),
+            "quality_ok": True,
+        }
+        event(
+            "daily-sala-advance",
+            fecha_corte=sala.get("fecha_corte"),
+            national_total=sala.get("national_total"),
         )
     return _finish(archive_root, stamp, report)
 

@@ -26,7 +26,8 @@ def _sala_failures(capture: dict) -> list[str]:
         problems.append("page cut only: #tab-kpi_row is empty until the Shiny session renders")
         return problems
     total = capture.get("national_total")
-    if not isinstance(total, int) or total <= 0:
+    reset = str(capture.get("fecha_corte") or "") >= "2027-01-03"
+    if not isinstance(total, int) or total < 0 or (total == 0 and not reset):
         problems.append("national total must be > 0")
     values = capture.get("department_values") or capture.get("department_totals") or {}
     status = capture.get("department_status") or {}

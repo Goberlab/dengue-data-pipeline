@@ -80,6 +80,15 @@ def test_sala_quality_accepts_aggregate_advance_without_district_cells():
 
 def test_sala_quality_rejects_missing_cut_zero_total_and_unexcluded_department():
     assert any("national total" in item for item in failures(_sala_advance(national_total=0)))
+    reset = _sala_advance(national_total=0, fecha_corte="2027-01-03", cut=(2027, 1))
+    reset["department_values"] = {name: 0 for name in reset["department_values"]}
+    assert failures(reset) == []
+    missing_reset = _sala_advance(national_total=0, fecha_corte="2027-01-03", cut=(2027, 1))
+    missing_reset["department_values"] = dict(missing_reset["department_values"])
+    missing_reset["department_status"] = dict(missing_reset["department_status"])
+    del missing_reset["department_values"]["TACNA"]
+    del missing_reset["department_status"]["TACNA"]
+    assert any("TACNA" in item for item in failures(missing_reset))
     missing = _sala_advance()
     missing["department_values"] = dict(missing["department_values"])
     missing["department_status"] = dict(missing["department_status"])

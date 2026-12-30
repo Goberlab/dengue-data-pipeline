@@ -41,8 +41,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.capture
-    command: ["worker.capture", "--archive", "/data/panel/daily-archive", "--roster", "/data/panel/national/inei-population.xlsx"]
-    restart: "no"
+    command: ["worker.capture", "--schedule", "--archive", "/data/panel/daily-archive", "--roster", "/data/panel/national/inei-population.xlsx"]
+    restart: unless-stopped
     environment:
       DENGUE_DAILY_CAPTURES: /data/panel/daily-archive
       DENGUE_INEI_WORKBOOK: /data/panel/national/inei-population.xlsx
