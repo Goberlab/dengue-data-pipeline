@@ -327,26 +327,77 @@ def main(argv: list[str] | None = None) -> int:
     return run_once(args.archive, args.roster)
 
 
+RETRY_ATTEMPTS = 3
+RETRY_PAUSE = 60
+
+
 def run_once(archive: Path, roster: Path) -> int:
-    from .runtime import volume_lock
+    from .runtime import LockBusy, volume_lock
 
     archive.mkdir(parents=True, exist_ok=True)
     event("capture-start", archive=str(archive))
     root = archive.parent if archive.name == "daily-archive" else archive
-    with volume_lock(root, timeout=120):
-        return _capture_locked(archive, roster)
+    try:
+        with volume_lock(root, timeout=120):
+            code = 1
+            for attempt in range(1, RETRY_ATTEMPTS + 1):
+                code = _capture_locked(archive, roster)
+                if code == 0:
+                    break
+                event("capture-retry", attempt=attempt, attempts=RETRY_ATTEMPTS)
+                if attempt < RETRY_ATTEMPTS:
+                    import time
+
+                    time.sleep(RETRY_PAUSE)
+            if code != 0:
+                event("capture-alert", reason="capture-failed", attempts=RETRY_ATTEMPTS)
+            check_sala_cut_age(archive)
+            return code
+    except LockBusy:
+        event("capture-overlap-skipped", archive=str(archive))
+        return 0
+
+
+def check_sala_cut_age(archive: Path, now=None) -> dict | None:
+    """Alert when the latest quality Sala cut is more than one Lima day behind."""
+    from datetime import date, timedelta
+
+    from .daily import latest_sala_advance
+    from .runtime import lima_now
+
+    sala = latest_sala_advance(archive)
+    if sala is None or not sala.get("fecha_corte"):
+        return None
+    today = lima_now(now).date()
+    cut = date.fromisoformat(str(sala["fecha_corte"]))
+    age = (today - cut).days
+    # Sala updates on weekdays. A Friday cut is still current through Monday morning.
+    limit = 3 if today.weekday() == 0 else 1
+    if today.weekday() >= 5:
+        limit = 2 if today.weekday() == 5 else 3
+    state = {"fecha_corte": cut.isoformat(), "age_days": age, "limit_days": limit}
+    if age > limit:
+        event("capture-alert", reason="sala-cut-stale", **state)
+    return state
 
 
 def schedule_capture(archive: Path, roster: Path) -> int:
     import time
     from datetime import UTC, datetime
 
+    marker = archive / "capture-schedule.json"
     last_run = None
+    if marker.is_file():
+        saved = json.loads(marker.read_text()).get("last_run")
+        if saved:
+            last_run = datetime.fromisoformat(saved)
     event("capture-schedule", slots=list(CAPTURE_SLOTS), tz="America/Lima")
     while True:
-        if capture_slot_due(datetime.now(UTC), last_run):
+        now = datetime.now(UTC)
+        if capture_slot_due(now, last_run):
             run_once(archive, roster)
-            last_run = datetime.now(UTC)
+            last_run = now
+            marker.write_text(json.dumps({"last_run": last_run.isoformat()}) + "\n")
         time.sleep(30)
     return 0
 

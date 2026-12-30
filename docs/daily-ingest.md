@@ -45,6 +45,18 @@ The panel page read on the deployed worker only fetched Shiny HTML. Sala returne
 
 Metaxénicas still printed Fecha de corte 19-12-2026 (SE 50). It has no UBIGEO matrix. Observatorio still printed Fecha de corte 12-12-2026 (SE 49), actualización 16-12-2026. The official download URL returned HTTP 404. Neither weekly source can replace the archived Observatorio SE 49 matrix until a capture passes the existing district quality gate. The panel keeps that archived cut and marks it stale. It does not fill missing districts with zero.
 
+## Historical cuts for a nowcast
+
+The live Sala Diaria app has no date control. On 30 December 2026 its HTML contained no date input, no year selector and no history view. A plain GET still printed only the current cut, 29-12-2026 08:00. It cannot replay an earlier daily cut.
+
+Public weekly Sala PDFs do exist. On 30 December 2026 these URLs returned `application/pdf`:
+
+- `https://www.dge.gob.pe/portal/docs/vigilancia/sala/2024/SE01/dengue.pdf` (11,252,636 bytes)
+- `https://www.dge.gob.pe/portal/docs/vigilancia/sala/2025/SE52/dengue.pdf` (17,558,841 bytes)
+- `https://www.dge.gob.pe/portal/docs/vigilancia/sala/2026/SE49/dengue.pdf` (18,553,764 bytes)
+
+`https://www.dge.gob.pe/portal/docs/vigilancia/sala/2026/SE52/dengue.pdf` returned HTML, not a PDF. The CDC salas page also links year-end national PDFs for SE 46-2026, SE 53-2025 and SE 52-2024. Those weekly PDFs can calibrate a nowcast at national or department grain. They are not a daily district series, and this change does not load them.
+
 ## Daily run
 
 The panel worker does not start Chromium. The capture service runs `worker.capture --schedule` and captures at 08:30 and 13:00 America/Lima. On its own daily slot the panel may still read the Sala Diaria page for the cut. The first HTML carries `Corte diario` and leaves `#tab-kpi_row` empty. After the Shiny session renders, that block shows `Casos totales`. Department tables stay empty until the Indicadores tab is opened, so the page read is not a daily advance. It is stored as an attempt and never replaces a `quality_ok: true` capture of the same `fecha_corte`. If the page is empty or the cut selector is missing, the event records HTTP status, byte count and the selector that failed. If the capture service exits, the panel process stays up. The capture image installs the `dengue_panel` package the same way as the worker image, then runs as user `10001`. CI builds that image and runs `python -m worker.capture --help` with the network disabled.
@@ -58,7 +70,7 @@ uv run --locked --extra worker python -m worker.daily \
   --archive data/daily-archive
 ```
 
-The capture container stays up and runs those two Lima slots itself. A one-shot run is still `docker compose run --rm capture worker.capture --archive /data/panel/daily-archive`. Each run logs `capture-success`, `capture-partial` or `capture-failed`. The run status follows Sala Diaria. If Sala is ok and Observatorio fails, including `formato cambiado`, the run is `partial` and exits 0. A failed Sala run exits non-zero. Two consecutive Sala failures raise `capture-sala-alert`. A `partial` run does not count toward that alert.
+The capture container stays up and runs those two Lima slots itself. Production already has Dokploy schedules at 08:30 and 13:00. Disable those schedules before starting `--schedule`, or the two launchers will compete. Each run takes the panel volume lock. A second run that cannot take the lock logs `capture-overlap-skipped` and does not start another browser. The schedule marker `capture-schedule.json` keeps a container restart from repeating a slot that already ran. A one-shot run is still `docker compose run --rm capture worker.capture --archive /data/panel/daily-archive`. Each run logs `capture-success`, `capture-partial` or `capture-failed`. The run status follows Sala Diaria. If Sala is ok and Observatorio fails, including `formato cambiado`, the run is `partial` and exits 0. A failed Sala run retries at most three times, then exits non-zero. After those attempts the worker logs `capture-alert` with `reason=capture-failed`. Two consecutive Sala failures also raise `capture-sala-alert`. A `partial` run does not count toward that alert. If the latest quality Sala cut is more than one Lima day behind, or more than the weekend gap on Monday, the worker logs `capture-alert` with `reason=sala-cut-stale`.
 
 Sala district names are matched to the pinned INEI roster. Names that the roster writes with footnote markers, or that Sala spells differently, resolve through the hand-reviewed alias table `worker/sala_aliases.csv` (version `2026-12-28`). An ambiguous name stays unmatched.
 
