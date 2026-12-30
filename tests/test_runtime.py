@@ -8,6 +8,18 @@ import pytest
 from worker.runtime import LIMA, LockBusy, backoff_seconds, daily_due, lima_now, volume_lock
 
 
+def test_capture_slots_follow_lima_clock():
+    from worker.capture import capture_slot_due
+
+    before = datetime(2026, 12, 30, 13, 20, tzinfo=UTC)  # 08:20 Lima
+    assert capture_slot_due(before, last_run=None) is False
+    morning = datetime(2026, 12, 30, 13, 40, tzinfo=UTC)  # 08:40 Lima
+    assert capture_slot_due(morning, last_run=None) is True
+    assert capture_slot_due(morning, last_run=morning) is False
+    afternoon = datetime(2026, 12, 30, 18, 5, tzinfo=UTC)  # 13:05 Lima
+    assert capture_slot_due(afternoon, last_run=morning) is True
+
+
 def test_lima_clock_ignores_container_utc():
     utc = datetime(2026, 12, 28, 14, 0, tzinfo=UTC)
     local = lima_now(utc)

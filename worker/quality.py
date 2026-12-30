@@ -26,7 +26,8 @@ def _sala_failures(capture: dict) -> list[str]:
         problems.append("page cut only: #tab-kpi_row is empty until the Shiny session renders")
         return problems
     total = capture.get("national_total")
-    if not isinstance(total, int) or total <= 0:
+    reset = _epi_year_opening(str(capture.get("fecha_corte") or ""))
+    if not isinstance(total, int) or total < 0 or (total == 0 and not reset):
         problems.append("national total must be > 0")
     values = capture.get("department_values") or capture.get("department_totals") or {}
     status = capture.get("department_status") or {}
@@ -44,6 +45,22 @@ def _sala_failures(capture: dict) -> list[str]:
         elif value is None:
             problems.append(f"{department}: reported department must carry a total")
     return problems
+
+
+def _epi_year_opening(fecha_corte: str) -> bool:
+    """A recorded national zero is allowed only in the first seven days of an epi year."""
+    from datetime import date, timedelta
+
+    try:
+        day = date.fromisoformat(fecha_corte)
+    except ValueError:
+        return False
+    for year in (day.year - 1, day.year, day.year + 1):
+        jan4 = date(year, 1, 4)
+        start = jan4 - timedelta(days=(jan4.weekday() + 1) % 7)
+        if start <= day < start + timedelta(days=7):
+            return True
+    return False
 
 
 def failures(capture: dict, *, previous: dict | None = None) -> list[str]:

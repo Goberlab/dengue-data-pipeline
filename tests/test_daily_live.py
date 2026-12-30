@@ -83,6 +83,20 @@ def test_live_parsers_read_cut_labels():
     assert obs["actualizacion"] == "2026-12-16"
 
 
+def test_live_run_keeps_a_quality_sala_advance(tmp_path, capsys):
+    from worker.daily_archive import archive_capture
+    from worker.daily import evaluate
+    from tests.test_daily_ingest import _sala_advance
+
+    archive_capture(tmp_path, "sala-diaria", "2026-12-29", "20261229T133000Z", evaluate(_sala_advance(fecha_corte="2026-12-29")))
+    report = run_live(
+        tmp_path,
+        pages={"sala_diaria": SALA, "metaxenicas": METAX, "observatorio": OBS},
+    )
+    assert report["sala_advance"]["national_total"] == 25
+    assert "daily-sala-advance" in capsys.readouterr().out
+
+
 def test_live_run_archives_all_three_sources(tmp_path):
     report = run_live(
         tmp_path,
