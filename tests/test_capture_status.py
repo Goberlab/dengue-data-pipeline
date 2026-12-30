@@ -138,6 +138,147 @@ def test_busy_panel_lock_alerts_and_does_not_succeed(tmp_path, monkeypatch, caps
     assert '"reason": "lock-busy"' in out
 
 
+def _sala_advance(**overrides):
+    departments = {
+        name: 1
+        for name in (
+            "AMAZONAS",
+            "ANCASH",
+            "APURIMAC",
+            "AREQUIPA",
+            "AYACUCHO",
+            "CAJAMARCA",
+            "CALLAO",
+            "CUSCO",
+            "HUANCAVELICA",
+            "HUANUCO",
+            "ICA",
+            "JUNIN",
+            "LA LIBERTAD",
+            "LAMBAYEQUE",
+            "LIMA",
+            "LORETO",
+            "MADRE DE DIOS",
+            "MOQUEGUA",
+            "PASCO",
+            "PIURA",
+            "PUNO",
+            "SAN MARTIN",
+            "TACNA",
+            "TUMBES",
+            "UCAYALI",
+        )
+    }
+    capture = {
+        "source": "sala_diaria",
+        "layer": "daily_advance",
+        "fecha_corte": "2026-12-28",
+        "cut": (2026, 52),
+        "cut_at": "2026-12-28T08:00:00-05:00",
+        "national_total": 25,
+        "department_values": departments,
+        "department_totals": departments,
+        "department_status": {name: "reportado" for name in departments},
+        "sin_reporte_dia": [],
+        "keep_last_confirmed": [],
+        "unmatched": [],
+        "quality_ok": True,
+        "quality_problems": [],
+        "defects": [],
+        "values": {},
+        "provisional_week": 52,
+    }
+    capture.update(overrides)
+    return capture
+
+
+def _install_browser_capture(monkeypatch, sala):
+    stamps = {"n": 0}
+
+    class _Browser:
+        def new_page(self, **kwargs):
+            return object()
+
+        def close(self):
+            return None
+
+    class _Playwright:
+        chromium = type("Chromium", (), {"launch": staticmethod(lambda: _Browser())})()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_stamp():
+        stamps["n"] += 1
+        return f"20270110T13000{stamps['n']}Z"
+
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", lambda: _Playwright())
+    monkeypatch.setattr("worker.capture.connect", lambda page, url: None)
+    monkeypatch.setattr("worker.capture._stamp", fake_stamp)
+    monkeypatch.setattr("worker.capture.load_roster", lambda path: {})
+    monkeypatch.setattr("worker.capture.attach_aliases", lambda roster: roster)
+    monkeypatch.setattr(
+        "worker.capture.capture_observatorio",
+        lambda page, raw: {"fecha_corte": "2026-12-12", "cut": (2026, 49)},
+    )
+    monkeypatch.setattr("worker.capture.capture_sala", lambda page, raw, roster: dict(sala))
+    monkeypatch.setattr("worker.capture.RETRY_PAUSE", 0)
+
+
+def test_browser_capture_keeps_sin_reporte_dia(tmp_path, monkeypatch):
+    from worker.daily import latest_sala_advance
+    from worker.capture import run_capture
+
+    sala = _sala_advance()
+    sala["department_status"] = dict(sala["department_status"])
+    sala["department_values"] = dict(sala["department_values"])
+    sala["department_status"]["TACNA"] = "sin_reporte_dia"
+    sala["department_values"]["TACNA"] = None
+    sala["sin_reporte_dia"] = ["TACNA"]
+    sala["keep_last_confirmed"] = ["TACNA"]
+    roster = tmp_path / "roster.xlsx"
+    roster.write_bytes(b"roster")
+    _install_browser_capture(monkeypatch, sala)
+    report = run_capture(tmp_path, roster)
+    kept = latest_sala_advance(tmp_path)
+    assert report["sources"]["sala_diaria"]["status"] == "ok"
+    assert kept["quality_ok"] is True
+    assert kept["department_status"]["TACNA"] == "sin_reporte_dia"
+    assert kept["department_values"]["TACNA"] is None
+
+
+def test_browser_capture_rejects_late_zero_and_alerts(tmp_path, monkeypatch, capsys):
+    from worker.daily import latest_sala_advance
+
+    sala = _sala_advance(
+        fecha_corte="2027-01-10",
+        cut=(2027, 2),
+        cut_at="2027-01-10T08:00:00-05:00",
+        national_total=0,
+        provisional_week=2,
+        quality_ok=True,
+    )
+    sala["department_values"] = {name: 0 for name in sala["department_values"]}
+    sala["department_totals"] = dict(sala["department_values"])
+    roster = tmp_path / "roster.xlsx"
+    roster.write_bytes(b"roster")
+    _install_browser_capture(monkeypatch, sala)
+    code = main(["--archive", str(tmp_path), "--roster", str(roster)])
+    out = capsys.readouterr().out
+    stored = list(tmp_path.glob("sala-diaria-2027-01-10/*/meta.json"))
+    assert code == 1
+    assert len(stored) == 3
+    assert all(json.loads(path.read_text())["quality_ok"] is False for path in stored)
+    assert latest_sala_advance(tmp_path) is None
+    assert '"status": "quality_hold"' in out
+    assert out.count('"state": "capture-retry"') == 3
+    assert '"state": "capture-alert"' in out
+    assert '"reason": "capture-failed"' in out
+
+
 def test_formato_cambiado_is_an_observatorio_warning():
     error = FormatoCambiado("observatorio", "expected sheet Distrito, got ['Pais']")
     sources = _sources("ok", "failed", type(error).__name__)

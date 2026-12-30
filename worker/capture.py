@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .archive import CLASSES, NATIONAL_DEPARTMENTS
+from .daily import evaluate
 from .daily_archive import archive_capture
 from .formato import FormatoCambiado
 from .inei_roster import attach_aliases, load_roster
@@ -220,7 +221,7 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
                 )
             try:
                 connect(page, SALA_URL)
-                sala = capture_sala(page, raw / "sala_diaria", roster)
+                sala = evaluate(capture_sala(page, raw / "sala_diaria", roster))
                 archive_capture(archive, "sala-diaria", sala["fecha_corte"], stamp, sala)
                 report["sources"]["sala_diaria"] = {
                     "status": "ok" if sala["quality_ok"] else "quality_hold",
