@@ -23,6 +23,12 @@ def _sheet_rows(body: bytes) -> tuple[list[str], list]:
 def inspect_workbook(body: bytes, *, department: str, case_class: str) -> dict:
     names, book = _sheet_rows(body)
     if "Distrito" not in names:
+        if names == ["Pais"] or (len(names) == 1 and names[0].lower() == "pais"):
+            raise FormatoCambiado(
+                SOURCE,
+                f"{department}/{case_class}: national Pais export only; district matrix not ready "
+                "(department inputs did not propagate before download)",
+            )
         raise FormatoCambiado(
             SOURCE,
             f"{department}/{case_class}: expected sheet Distrito, got {names}",

@@ -37,7 +37,7 @@ The empty panel series came from the live export rule that wrote a covered zero 
 
 ## Observatorio download on 29 December 2026
 
-A live Playwright session still opens the Observatorio and the official `Descargar base` control still returns an `.xlsx`. The workbook no longer contains the `Distrito` sheet. After selecting a department, province and district lists stay empty, the department selection often resets to `NACIONAL`, and the file contains only the national `Pais` sheet. The capture treats that as `formato cambiado` and does not invent district cells.
+A live Playwright session still opens the Observatorio and the official `Descargar base` control still returns an `.xlsx`. If the job downloads before Shiny finishes loading province options for the chosen department, the workbook contains only the national `Pais` sheet. From late December 2026 the full export adds `Departamento` and `Provincia` sheets beside `Distrito`, and the `Distrito` sheet carries extra climate columns. The capture waits for inputs to hold (including province options, except `LIMA METROPOLITANA`), then reads the `Distrito` matrix with UBIGEO. A national `Pais` export still fails as `formato cambiado` and never feeds district cells.
 
 ## Source check on 30 December 2026
 
