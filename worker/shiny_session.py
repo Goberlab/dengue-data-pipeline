@@ -9,6 +9,10 @@ JS_INPUT = "id => Shiny.shinyapp.$inputValues[id]"
 JS_SET = """([id, v]) => { const el = document.getElementById(id);
   if (el && el.selectize) el.selectize.setValue(v);
   else if (el) { el.value = v; el.dispatchEvent(new Event('change')); } }"""
+JS_SLIDER = """([id, v]) => {
+  $('#' + id).data('ionRangeSlider').update({from: v[0], to: v[1]});
+  $('#' + id).trigger('change');
+}"""
 
 
 def wait_idle(page, settle: float = 1.5, timeout: float = 180) -> None:
@@ -38,6 +42,28 @@ def connect(page, url: str) -> str:
 def set_select(page, element_id: str, value) -> None:
     page.evaluate(JS_SET, [element_id, value])
     wait_idle(page)
+
+
+def set_inputs(page, wanted: dict, *, rounds: int = 6, settle: float = 2.5) -> dict:
+    """Set Shiny inputs and re-check until they hold.
+
+    Observatorio often resets the department after province options load; retry until
+    every value in ``wanted`` matches ``Shiny.shinyapp.$inputValues``.
+    """
+    got = {}
+    for _ in range(rounds):
+        for element_id, value in wanted.items():
+            if page.evaluate(JS_INPUT, element_id) != value:
+                if element_id.endswith("sel_ano"):
+                    page.evaluate(JS_SLIDER, [element_id, value])
+                else:
+                    page.evaluate(JS_SET, [element_id, value])
+                wait_idle(page)
+        wait_idle(page, settle=settle)
+        got = {key: page.evaluate(JS_INPUT, key) for key in wanted}
+        if all(got[key] == value for key, value in wanted.items()):
+            return got
+    return got
 
 
 def download(page, url: str) -> bytes:

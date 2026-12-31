@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import os
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -25,10 +26,14 @@ from .population import download as download_population
 from .live_download import OBS_URL, SALA_URL, parse_observatorio, parse_sala
 from .observatorio_live import parse_workbook
 from .sala_live import build_daily_advance, parse_casos_sem, parse_tbl_dep, parse_tbl_dis
-from .shiny_session import UA, connect, download, set_select, wait_idle
+from .shiny_session import UA, connect, download, set_inputs, set_select, wait_idle
 from .weather import event
 
 ROOT_SALA = "https://app7.dge.gob.pe/maps2/shiny_sala_diaria_web/"
+OBSERVATORIO_NO_PROVINCES = frozenset({"LIMA METROPOLITANA"})
+PROVINCE_OPTIONS_JS = (
+    "Object.keys(document.getElementById('tendencias-sel_prov').selectize?.options || {})"
+)
 
 
 def _stamp() -> str:
@@ -40,6 +45,28 @@ def _write(folder: Path, name: str, body: bytes) -> Path:
     path = folder / name
     path.write_bytes(body)
     return path
+
+
+def _observatorio_ready(page, department: str, case_class: str, slider: list[int], *, timeout: float = 120) -> None:
+    wanted = {
+        "tendencias-sel_enfermedad": "dengue",
+        "tendencias-sel_tipodx": case_class,
+        "tendencias-sel_depa": department,
+        "tendencias-sel_ano": slider,
+    }
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        got = set_inputs(page, wanted)
+        if got.get("tendencias-sel_depa") != department:
+            continue
+        provinces = page.evaluate(PROVINCE_OPTIONS_JS)
+        if department in OBSERVATORIO_NO_PROVINCES or len(provinces) > 0:
+            return
+        time.sleep(1)
+    raise FormatoCambiado(
+        "observatorio",
+        f"{department}/{case_class}: province options never loaded for district export",
+    )
 
 
 def capture_observatorio(page, raw: Path) -> dict:
@@ -67,9 +94,7 @@ def capture_observatorio(page, raw: Path) -> dict:
     for department in NATIONAL_DEPARTMENTS:
         pair = {}
         for klass in CLASSES:
-            set_select(page, "tendencias-sel_enfermedad", "dengue")
-            set_select(page, "tendencias-sel_tipodx", klass)
-            set_select(page, "tendencias-sel_depa", department)
+            _observatorio_ready(page, department, klass, slider)
             page.evaluate("document.getElementById('tendencias-btn_zona').click()")
             wait_idle(page, settle=2.5)
             body = download(page, url)
@@ -181,6 +206,8 @@ def capture_sala(page, raw: Path, roster: dict) -> dict:
 def run_capture(archive: Path, roster_path: Path) -> dict:
     from playwright.sync_api import sync_playwright
 
+    from .daily import latest_sala_advance
+
     stamp = _stamp()
     raw = archive / f"raw-{stamp}"
     raw.mkdir(parents=True, exist_ok=False)
@@ -188,6 +215,7 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
         roster_path.parent.mkdir(parents=True, exist_ok=True)
         download_population(roster_path)
     roster = attach_aliases(load_roster(roster_path))
+    sala_before = latest_sala_advance(archive)
     report = {
         "stamp": stamp,
         "status": "failed",
@@ -256,6 +284,10 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
         report["warnings"] = [
             f"observatorio {obs.get('error')}: {obs.get('message')}"
         ]
+    sala_capture = None
+    if sala_ok(report["sources"]):
+        sala_capture = latest_sala_advance(archive)
+        report["sala_stale"] = check_sala_cut_stale(sala_capture, sala_before)
     note_sala_outcome(archive, sala_ok(report["sources"]))
     (archive / f"capture-report-{stamp}.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
     return report
@@ -359,6 +391,37 @@ def run_once(archive: Path, roster: Path) -> int:
     except LockBusy:
         event("capture-alert", reason="lock-busy", waited_seconds=LOCK_WAIT, archive=str(archive))
         return 2
+
+
+def check_sala_cut_stale(
+    current: dict | None,
+    previous: dict | None,
+    now=None,
+    *,
+    stale_hours: float = 30,
+) -> dict | None:
+    """Alert when the latest quality Sala cut_at matches the previous archive and is old enough."""
+    from .runtime import lima_now
+
+    if current is None or not current.get("quality_ok"):
+        return None
+    cut_at = current.get("cut_at")
+    if not cut_at or previous is None or not previous.get("cut_at"):
+        return None
+    if previous.get("cut_at") != cut_at:
+        return None
+    cut_dt = datetime.fromisoformat(str(cut_at))
+    age_hours = (lima_now(now) - cut_dt).total_seconds() / 3600
+    state = {
+        "cut_at": cut_at,
+        "fecha_corte": current.get("fecha_corte"),
+        "age_hours": round(age_hours, 2),
+        "previous_cut_at": previous.get("cut_at"),
+    }
+    if age_hours > stale_hours:
+        event("sala-stale", **state)
+        return state
+    return None
 
 
 def check_sala_cut_age(archive: Path, now=None) -> dict | None:

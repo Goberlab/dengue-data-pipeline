@@ -121,6 +121,33 @@ def test_observatorio_distrito_schema_and_cell_count():
         inspect_workbook(broken, department="PIURA", case_class="CONFIRMADO")
 
 
+def test_observatorio_multi_sheet_export_with_climate_columns():
+    body = _xlsx(
+        {
+            "Departamento": [["Departamento", "Casos"], ["PIURA", 1]],
+            "Provincia": [["Provincia", "Casos"], ["AYABACA", 1]],
+            "Distrito": [
+                [
+                    "Departamento",
+                    "Provincia",
+                    "Distrito",
+                    "UBIGEO",
+                    "tmean",
+                    "Ano",
+                    "Semana",
+                    "Tipo caso",
+                    "Casos",
+                ],
+                ["PIURA", "AYABACA", "AYABACA", "200201", 15.5, 2026, 1, "CONFIRMADO", 0],
+                ["PIURA", "AYABACA", "AYABACA", "200201", 15.5, 2026, 2, "CONFIRMADO", 4],
+            ],
+        }
+    )
+    parsed = parse_workbook(body, department="PIURA", case_class="CONFIRMADO", cut=(2026, 2))
+    assert parsed["values"]["200201", 2026, 2] == 4
+    assert parsed["cells"] == 2
+
+
 def test_live_sala_downloads_match_pinned_headers():
     dep = parse_tbl_dep((LIVE / "sala-tbl_dep.xlsx").read_bytes())
     assert dep["national"] == 207064

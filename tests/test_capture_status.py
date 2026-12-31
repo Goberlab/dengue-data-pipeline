@@ -100,6 +100,23 @@ def test_failed_capture_retries_then_alerts(tmp_path, monkeypatch, capsys):
     assert '"reason": "capture-failed"' in out
 
 
+def test_sala_cut_unchanged_for_more_than_30_hours_emits_sala_stale(tmp_path, capsys):
+    from datetime import UTC, datetime
+
+    from worker.capture import check_sala_cut_stale
+
+    current = {
+        "quality_ok": True,
+        "fecha_corte": "2026-12-29",
+        "cut_at": "2026-12-29T08:00:00-05:00",
+    }
+    previous = {"cut_at": "2026-12-29T08:00:00-05:00", "quality_ok": True}
+    # 30 December 2026, 18:00 Lima = 34 hours after the 08:00 cut.
+    state = check_sala_cut_stale(current, previous, datetime(2026, 12, 30, 23, 0, tzinfo=UTC))
+    assert state["age_hours"] > 30
+    assert '"state": "sala-stale"' in capsys.readouterr().out
+
+
 def test_sala_cut_older_than_one_day_alerts(tmp_path, capsys):
     from datetime import UTC, datetime
 
