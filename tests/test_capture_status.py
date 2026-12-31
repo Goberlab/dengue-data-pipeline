@@ -308,3 +308,50 @@ def test_formato_cambiado_is_an_observatorio_warning():
     error = FormatoCambiado("observatorio", "expected sheet Distrito, got ['Pais']")
     sources = _sources("ok", "failed", type(error).__name__)
     assert classify_status(sources) == "partial"
+
+
+def test_observatorio_partial_source_keeps_capture_partial():
+    sources = _sources("ok", "partial")
+    sources["observatorio"] = {
+        "status": "partial",
+        "missing_departments": ["ANCASH"],
+    }
+    assert classify_status(sources) == "partial"
+
+
+def test_observatorio_warnings_describe_missing_departments():
+    from worker.capture import _observatorio_warnings
+
+    warnings = _observatorio_warnings({"status": "partial", "missing_departments": ["ANCASH", "PIURA"]})
+    assert "ANCASH" in warnings[0]
+    assert "PIURA" in warnings[0]
+
+
+def test_wait_sala_cut_ready_waits_for_rendered_kpi(monkeypatch):
+    from worker.capture import _wait_sala_cut_ready
+
+    monkeypatch.setattr("worker.capture.wait_idle", lambda page, **kwargs: None)
+    pages = [
+        '<div>Corte diario: 29-12-2026</div><div id="tab-kpi_row"></div>',
+        (
+            '<div>Corte diario: 30-12-2026</div><p>Hora de corte: 08:00</p>'
+            '<span class="kpi-split-total">216741</span><div>Casos totales</div>'
+        ),
+        (
+            '<div>Corte diario: 30-12-2026</div><p>Hora de corte: 08:00</p>'
+            '<span class="kpi-split-total">216741</span><div>Casos totales</div>'
+        ),
+    ]
+
+    class _Page:
+        def __init__(self):
+            self.index = 0
+
+        def content(self):
+            html = pages[min(self.index, len(pages) - 1)]
+            self.index += 1
+            return html
+
+    cut = _wait_sala_cut_ready(_Page())
+    assert cut["fecha_corte"] == "2026-12-30"
+    assert cut["national_total"] == 216741
