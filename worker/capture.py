@@ -24,16 +24,25 @@ from .formato import FormatoCambiado
 from .inei_roster import attach_aliases, load_roster
 from .population import download as download_population
 from .live_download import OBS_URL, SALA_URL, parse_observatorio, parse_sala
-from .observatorio_live import parse_workbook
+from .observatorio_live import is_pais_only_workbook, parse_workbook
 from .sala_live import build_daily_advance, parse_casos_sem, parse_tbl_dep, parse_tbl_dis
 from .shiny_session import UA, connect, download, set_inputs, set_select, wait_idle
 from .weather import event
 
 ROOT_SALA = "https://app7.dge.gob.pe/maps2/shiny_sala_diaria_web/"
 OBSERVATORIO_NO_PROVINCES = frozenset({"LIMA METROPOLITANA"})
-PROVINCE_OPTIONS_JS = (
-    "Object.keys(document.getElementById('tendencias-sel_prov').selectize?.options || {})"
-)
+OBS_EXPORT_ATTEMPTS = 4
+OBS_EXPORT_BACKOFF_SEC = (0, 8, 20, 35)
+OBS_DEPT_BUDGET_SEC = 90
+OBS_GEO_READY_TIMEOUT_SEC = 40
+OBSERVATORIO_GEO_JS = """() => {
+  const depa = Shiny.shinyapp.$inputValues['tendencias-sel_depa'] || '';
+  const prov = document.getElementById('tendencias-sel_prov');
+  const dist = document.getElementById('tendencias-sel_dist');
+  const provKeys = prov?.selectize ? Object.keys(prov.selectize.options).sort() : [];
+  const distKeys = dist?.selectize ? Object.keys(dist.selectize.options).sort() : [];
+  return {depa, provKeys, distKeys, provCount: provKeys.length, distCount: distKeys.length};
+}"""
 
 
 def _stamp() -> str:
@@ -47,29 +56,147 @@ def _write(folder: Path, name: str, body: bytes) -> Path:
     return path
 
 
-def _observatorio_ready(page, department: str, case_class: str, slider: list[int], *, timeout: float = 120) -> None:
-    wanted = {
+def _observatorio_wanted(department: str, case_class: str, slider: list[int]) -> dict:
+    return {
         "tendencias-sel_enfermedad": "dengue",
         "tendencias-sel_tipodx": case_class,
         "tendencias-sel_depa": department,
         "tendencias-sel_ano": slider,
     }
+
+
+def _observatorio_geo_snapshot(page) -> dict:
+    return page.evaluate(OBSERVATORIO_GEO_JS)
+
+
+def _observatorio_geo_ready(
+    page,
+    department: str,
+    case_class: str,
+    slider: list[int],
+    *,
+    timeout: float = OBS_GEO_READY_TIMEOUT_SEC,
+) -> dict:
+    """Wait until Shiny inputs hold and province options match the requested department."""
+    wanted = _observatorio_wanted(department, case_class, slider)
     end = time.monotonic() + timeout
     while time.monotonic() < end:
-        got = set_inputs(page, wanted)
-        if got.get("tendencias-sel_depa") != department:
+        set_inputs(page, wanted)
+        state = _observatorio_geo_snapshot(page)
+        if state.get("depa") != department:
             continue
-        provinces = page.evaluate(PROVINCE_OPTIONS_JS)
-        if department in OBSERVATORIO_NO_PROVINCES or len(provinces) > 0:
-            return
-        time.sleep(1)
+        if department in OBSERVATORIO_NO_PROVINCES:
+            return state
+        if state.get("provCount", 0) <= 0:
+            time.sleep(0.5)
+            continue
+        wait_idle(page, settle=1.5)
+        state = _observatorio_geo_snapshot(page)
+        if state.get("depa") == department and state.get("provCount", 0) > 0:
+            return state
     raise FormatoCambiado(
         "observatorio",
         f"{department}/{case_class}: province options never loaded for district export",
     )
 
 
-def capture_observatorio(page, raw: Path) -> dict:
+def _download_observatorio_class(
+    page,
+    url: str,
+    department: str,
+    case_class: str,
+    slider: list[int],
+    cut: tuple[int, int],
+) -> tuple[bytes, dict]:
+    year, week = cut
+    deadline = time.monotonic() + OBS_DEPT_BUDGET_SEC
+    last_error: Exception | None = None
+    for attempt, pause in enumerate(OBS_EXPORT_BACKOFF_SEC[:OBS_EXPORT_ATTEMPTS], start=1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        if pause:
+            time.sleep(min(pause, remaining))
+        _observatorio_geo_ready(
+            page,
+            department,
+            case_class,
+            slider,
+            timeout=min(OBS_GEO_READY_TIMEOUT_SEC, max(5, deadline - time.monotonic())),
+        )
+        page.evaluate("document.getElementById('tendencias-btn_zona').click()")
+        wait_idle(page, settle=2.5)
+        body = download(page, url)
+        if is_pais_only_workbook(body):
+            last_error = FormatoCambiado(
+                "observatorio",
+                f"{department}/{case_class}: national Pais export only; district matrix not ready "
+                "(department inputs did not propagate before download)",
+            )
+            event(
+                "observatorio-export-retry",
+                department=department,
+                case_class=case_class,
+                attempt=attempt,
+                reason="pais_only",
+            )
+            continue
+        try:
+            parsed = parse_workbook(
+                body,
+                department=department,
+                case_class=case_class,
+                cut=(year, week),
+            )
+        except FormatoCambiado as exc:
+            last_error = exc
+            event(
+                "observatorio-export-retry",
+                department=department,
+                case_class=case_class,
+                attempt=attempt,
+                reason=type(exc).__name__,
+            )
+            continue
+        return body, parsed
+    if last_error is not None:
+        raise last_error
+    raise FormatoCambiado(
+        "observatorio",
+        f"{department}/{case_class}: district export never became ready within {OBS_DEPT_BUDGET_SEC}s",
+    )
+
+
+def _wait_sala_cut_ready(page, *, timeout: float = 120) -> dict:
+    """Wait until Sala prints a stable cut with KPI totals rendered."""
+    end = time.monotonic() + timeout
+    stable = None
+    stable_reads = 0
+    last = None
+    while time.monotonic() < end:
+        wait_idle(page, settle=1)
+        parsed = parse_sala(page.content())
+        last = parsed
+        if parsed.get("page_only"):
+            stable = None
+            stable_reads = 0
+            continue
+        key = (parsed.get("fecha_corte"), parsed.get("cut_at"), parsed.get("national_total"))
+        if key == stable:
+            stable_reads += 1
+            if stable_reads >= 2:
+                return parsed
+        else:
+            stable = key
+            stable_reads = 1
+    if last and not last.get("page_only"):
+        return last
+    raise RuntimeError(
+        "Sala Diaria KPI block never rendered; #tab-kpi_row stayed empty or the cut label kept changing"
+    )
+
+
+def capture_observatorio(page, raw: Path, departments: list[str] | None = None) -> dict:
     cut = parse_observatorio(page.content())
     page.evaluate("document.querySelector('a[data-value=\"tendencias\"]').click()")
     wait_idle(page)
@@ -91,23 +218,44 @@ def capture_observatorio(page, raw: Path) -> dict:
     roster = set()
     year = int(cut["fecha_corte"][:4])
     week = int(cut["semana_corte"])
-    for department in NATIONAL_DEPARTMENTS:
-        pair = {}
-        for klass in CLASSES:
-            _observatorio_ready(page, department, klass, slider)
-            page.evaluate("document.getElementById('tendencias-btn_zona').click()")
-            wait_idle(page, settle=2.5)
-            body = download(page, url)
-            slug = department.lower().replace(" ", "-")
-            path = _write(raw, f"{slug}_{klass.lower()}.xlsx", body)
-            saved.append(path.name)
-            parsed = parse_workbook(body, department=department, case_class=klass, cut=(year, week))
-            pair[klass] = parsed["values"]
-            roster.update(parsed["districts"])
-        if pair["CONFIRMADO"].keys() != pair["PROBABLE"].keys():
-            raise FormatoCambiado("observatorio", f"{department}: confirmed and probable keys differ")
-        for key, confirmed in pair["CONFIRMADO"].items():
-            values[key] = (confirmed, pair["PROBABLE"][key])
+    cut_pair = (year, week)
+    department_failures: dict[str, str] = {}
+    target_departments = departments or NATIONAL_DEPARTMENTS
+    for department in target_departments:
+        try:
+            pair = {}
+            for klass in CLASSES:
+                body, parsed = _download_observatorio_class(
+                    page,
+                    url,
+                    department,
+                    klass,
+                    slider,
+                    cut_pair,
+                )
+                slug = department.lower().replace(" ", "-")
+                path = _write(raw, f"{slug}_{klass.lower()}.xlsx", body)
+                saved.append(path.name)
+                pair[klass] = parsed["values"]
+                roster.update(parsed["districts"])
+            if pair["CONFIRMADO"].keys() != pair["PROBABLE"].keys():
+                raise FormatoCambiado(
+                    "observatorio",
+                    f"{department}: confirmed and probable keys differ",
+                )
+            for key, confirmed in pair["CONFIRMADO"].items():
+                values[key] = (confirmed, pair["PROBABLE"][key])
+        except Exception as exc:  # noqa: BLE001 - continue with the remaining departments
+            department_failures[department] = f"{type(exc).__name__}: {exc}"
+            event(
+                "observatorio-department-failed",
+                department=department,
+                error=type(exc).__name__,
+                message=str(exc),
+            )
+    if not values:
+        detail = "; ".join(f"{dep}={msg}" for dep, msg in sorted(department_failures.items()))
+        raise FormatoCambiado("observatorio", f"no department returned a district matrix; {detail}")
     payload = {
         **cut,
         "cut": (year, week),
@@ -132,6 +280,9 @@ def capture_observatorio(page, raw: Path) -> dict:
             sort_keys=True,
         ).encode()
     ).hexdigest()
+    if department_failures:
+        payload["department_failures"] = dict(sorted(department_failures.items()))
+        payload["missing_departments"] = sorted(department_failures)
     return payload
 
 
@@ -144,7 +295,7 @@ def _sala_download(page, sid: str, name: str) -> bytes:
 
 
 def capture_sala(page, raw: Path, roster: dict) -> dict:
-    cut = parse_sala(page.content())
+    cut = _wait_sala_cut_ready(page)
     sid = page.evaluate("Shiny.shinyapp.config.sessionId")
     set_select(page, "tab-sel_dep", "TODOS")
     page.evaluate("document.querySelector('a[data-value=\"Indicadores\"]').click()")
@@ -232,9 +383,18 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
             try:
                 connect(page, OBS_URL)
                 observatorio = capture_observatorio(page, raw / "observatorio")
-                observatorio["quality_ok"] = True
+                missing = observatorio.get("missing_departments") or []
+                observatorio["quality_ok"] = not missing
                 archive_capture(archive, "observatorio", observatorio["fecha_corte"], stamp, observatorio)
-                report["sources"]["observatorio"] = {"status": "ok", "cut": observatorio["cut"]}
+                if missing:
+                    report["sources"]["observatorio"] = {
+                        "status": "partial",
+                        "cut": observatorio["cut"],
+                        "missing_departments": missing,
+                        "department_failures": observatorio.get("department_failures"),
+                    }
+                else:
+                    report["sources"]["observatorio"] = {"status": "ok", "cut": observatorio["cut"]}
             except Exception as exc:  # noqa: BLE001 - Observatorio drift is a warning when Sala is ok
                 report["sources"]["observatorio"] = {
                     "status": "failed",
@@ -281,9 +441,7 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
     report["status"] = classify_status(report["sources"])
     if report["status"] == "partial":
         obs = report["sources"].get("observatorio") or {}
-        report["warnings"] = [
-            f"observatorio {obs.get('error')}: {obs.get('message')}"
-        ]
+        report["warnings"] = _observatorio_warnings(obs)
     sala_capture = None
     if sala_ok(report["sources"]):
         sala_capture = latest_sala_advance(archive)
@@ -295,6 +453,15 @@ def run_capture(archive: Path, roster_path: Path) -> dict:
 
 def sala_ok(sources: dict) -> bool:
     return (sources.get("sala_diaria") or {}).get("status") == "ok"
+
+
+def _observatorio_warnings(obs: dict) -> list[str]:
+    if obs.get("status") == "partial":
+        missing = obs.get("missing_departments") or []
+        return [f"observatorio missing district exports for {missing}"]
+    if obs.get("status") == "failed":
+        return [f"observatorio {obs.get('error')}: {obs.get('message')}"]
+    return []
 
 
 def classify_status(sources: dict) -> str:

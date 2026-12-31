@@ -20,10 +20,20 @@ def _sheet_rows(body: bytes) -> tuple[list[str], list]:
     return list(book.sheet_names), book
 
 
+def workbook_sheet_names(body: bytes) -> list[str]:
+    names, _ = _sheet_rows(body)
+    return names
+
+
+def is_pais_only_workbook(body: bytes) -> bool:
+    names = workbook_sheet_names(body)
+    return names == ["Pais"] or (len(names) == 1 and names[0].lower() == "pais")
+
+
 def inspect_workbook(body: bytes, *, department: str, case_class: str) -> dict:
     names, book = _sheet_rows(body)
     if "Distrito" not in names:
-        if names == ["Pais"] or (len(names) == 1 and names[0].lower() == "pais"):
+        if is_pais_only_workbook(body):
             raise FormatoCambiado(
                 SOURCE,
                 f"{department}/{case_class}: national Pais export only; district matrix not ready "
